@@ -149,3 +149,10 @@ html[data-theme=light] :is(#cardbox p){color:#33405f}
 html[data-theme=light] :is(#card){background:#eef1f8e8}
 html[data-theme=light] #looks button[aria-pressed=true]{color:#9a5200;border-color:#9a5200}
 html[data-theme=light] #tour button,html[data-theme=light] #keys button,html[data-theme=light] #cardbox .go{background:#dbe3f7;border-color:#14204030;color:#141b2e}
+/* a low window, such as half a phone beside the text in the Baukasten: only what is needed, left of the finished picture */
+@media (max-height:360px){
+  #msg{left:0;right:66%;top:8px;transform:none;padding:0 4px} #msg .okring,#msg .halo,#msg #fact,#msg small.best,#msg small.new,#msg #readmore{display:none}
+  #msg .t{font-size:14px;letter-spacing:.14em;padding-left:.14em} #msg small{font-size:12px;margin-top:4px;letter-spacing:0}
+  #msg #next{position:static;transform:none;margin:8px auto 0;padding:9px 12px;font-size:13px}
+  body.solved #bkoffer{left:auto;right:8px;top:60px;bottom:auto;transform:none}
+}
