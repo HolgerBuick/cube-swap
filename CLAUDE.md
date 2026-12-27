@@ -12,4 +12,4 @@ Cube Swap ist auch eine App im Baukasten (Repo `holgerbuick/baukasten`, Vertrag 
 
 - `baukasten.json`: welche Kennung welches Motiv puzzelt. Der Baukasten hält eine Abschrift (`inhalte/cubeswap.json`, erzeugt von `inhalte/bau.py`).
 - Adresse `#paket/kennung`, Nachrichten in `js/baukasten.js` (`bereit`, `gewaehlt`, `platz`).
-- Knöpfe 🧱 und ⋯ oben rechts, Hell/Dunkel im Menü; `aussehen.js` ist eine unveränderte Kopie aus dem Baukasten. Die Bühne mit dem Würfel bleibt dunkel.
+- Alle Apps des Baukastens sind ein System (dort „Gemeinsame Bedienung“): Lego-Knopf und ⋯ oben rechts, „Als App installieren“ im Menü, Hell/Dunkel im Menü; `aussehen.js` ist eine unveränderte Kopie aus dem Baukasten. Die Bühne mit dem Würfel bleibt dunkel.

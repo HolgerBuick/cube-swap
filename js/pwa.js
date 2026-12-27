@@ -75,10 +75,11 @@ const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platfo
 let installEvt = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!standalone && window.parent === window) $('install').hidden = false; });
 addEventListener('appinstalled', () => { $('install').hidden = true; toast(t('Installed – find Cube Swap on your home screen')); });
-if (isIOS && !standalone && window.parent === window) $('install').hidden = false;       // iOS has no install prompt: show how to do it
+if (!standalone && window.parent === window) $('install').hidden = false;       // always offered; without a prompt it says how
 $('install').onclick = async () => {
   if (installEvt){ installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === 'accepted') $('install').hidden = true; installEvt = null; }
-  else $('ioshint').hidden = false;
+  else if (isIOS) $('ioshint').hidden = false;
+  else toast(t('In the browser menu (⋮) choose “Install app” or “Add to home screen”.'));
 };
 if ('serviceWorker' in navigator){
   $('offline').hidden = false; $('offline').onclick = () => saveOffline();
