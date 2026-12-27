@@ -325,7 +325,7 @@ function layout(snap, fk = 1){
     u.mat.opacity = u.op * a;
     u.mat.visible = a > 0.02;
     u.edges.visible = a > 0.02;
-    u.edges.material.opacity = 0.9 * a * (grabSet ? grabSet.has(s) ? .5 : .25 : 1);      // while a part is held, the glass of the others steps back
+    u.edges.material.opacity = 0.6 * a * (grabSet ? grabSet.has(s) ? .5 : .25 : 1);      // while a part is held, the glass of the others steps back
     // Hint on + a cube selected: the place where it belongs blinks
     if (hintOn && selected !== null && !solved){
       const target = cubes[state[selected]].userData.home;
@@ -571,11 +571,11 @@ function refresh(){
     const {mat, edges, home, slot} = c.userData;
     const correct = home === slot;
     const sel = selected === slot, gr = grabSet !== null && grabSet.has(slot);
-    let op = 0.1;
+    let op = 0.025;                       // clear glass: up to six panes lie behind each other, more would turn into fog
     c.userData.op = op;
-    if (hintOn) { op = correct ? 0.08 : 0.6; }
+    if (hintOn) { op = correct ? 0.03 : 0.6; }
     const rw = rotHintOn && tracksRot();
-    if (rw) op = wrongRot(c) ? 0.6 : 0.08;
+    if (rw) op = wrongRot(c) ? 0.6 : 0.03;
     if (sel) op = 0.45;          // see-through, so the piece inside stays visible
     c.userData.op = op;
     const tc = rw && wrongRot(c) ? ORANGE : NEUTRAL;
