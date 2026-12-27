@@ -1,0 +1,7 @@
+{
+  "cardiovascular-system/heart": "heart",
+  "nervous-system/brain": "brain",
+  "skeletal-system/skull": "skull",
+  "skeletal-system/vertebral_column": "abdomen",
+  "skeletal-system/pelvic_girdle": "abdomen"
+}

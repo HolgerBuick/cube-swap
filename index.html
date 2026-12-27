@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Cube Swap">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
+<script src="aussehen.js"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -38,6 +39,7 @@
   <div class="sub" id="settings" hidden>
   <button id="sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg><span id="soundtxt">Sound: on</span></button>
   <button id="lang"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Language: English</span></button>
+  <div id="looks" role="group" aria-label="Colours"><span>Colours</span><button data-aussehen="dunkel">Dark</button><button data-aussehen="hell">Light</button><button data-aussehen="auto">Like the phone</button></div>
   <button id="keysbtn"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg>Mouse &amp; keyboard</button>
   <button id="offline" hidden><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4.3 4.3 0 0 1-.5 8.5M12 11v9M8.5 16.5L12 20l3.5-3.5"/></svg><span id="offlinetxt">Save all pictures for offline (40 MB)</span></button>
   <button id="install" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></svg>Install</button>
@@ -143,8 +145,13 @@
     </select></div>
   <button id="solvebtn" class="ibtn" aria-label="Solve"><svg viewBox="0 0 24 24"><path d="M6 21V4M6 5h12l-2.5 4L18 13H6"/></svg></button>
   <button id="update" class="ibtn" aria-label="Update" hidden>⟳</button>
-  <button id="menubtn" class="ibtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div>
+<div id="top">
+  <a class="bk-knopf" href="https://holgerbuick.github.io/baukasten/?apps=cubeswap" target="_blank" rel="noopener" aria-label="Open in the Baukasten" title="Open in the Baukasten">🧱</a>
+  <button id="menubtn" class="ibtn" aria-label="Menu" title="Menu">⋯</button>
+</div>
+<button id="bkoffer" hidden></button>
+<button id="bktext" hidden>📖 Show the text</button>
 <div id="motifpanel"></div>
 <div id="duelbar" hidden><span></span><span></span></div>
 <input id="photofile" type="file" accept="image/*" hidden>
@@ -170,6 +177,7 @@ import * as THREE from 'three';
 import { initTour } from './js/tour.js';
 import { initAlbum } from './js/albumui.js';
 import { initPwa, pageUrl, saveData } from './js/pwa.js';
+import { initBaukasten, embedded } from './js/baukasten.js';
 import { makeVolume } from './js/volume.js';
 import { SP, SIZE, CR, GRID, setGrid } from './js/consts.js';
 import { brainMat, makePattern, basePattern, unpackCells } from './js/motifs.js';
@@ -185,6 +193,9 @@ import { t, lang, setLang, translatePage, missing } from './js/i18n.js';
 import { play, soundOn, setSound, unlockSound, setMusic } from './js/sound.js';
 
 translatePage(document.body);
+for (const a of document.querySelectorAll('[title]')) a.title = t(a.title);
+window.Aussehen.male();
+const bk = await initBaukasten();
 /* ---------- setup ---------- */
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false});
@@ -659,9 +670,10 @@ function checkWin(again){                         // again: the saved game was s
     if (!again && ALL_MOTIFS.includes(shownMotif)) album = addSticker(earlier, ALL_MOTIFS, {motif:shownMotif, stars:puzzle.mode === 'normal' ? P.stars(moves, par) : 0, level:puzzle.level, mode:puzzle.mode, streak});
     if (album && album.fresh) result += `<small class="new">${t('New in your album')}</small>`;
     for (const x of album ? album.achievements : []) result += `<small class="new">${x.icon} ${x[lang]}</small>`;
+    bk.solved(shownMotif);
   }
   if (duel){ const [x, y] = duel.score; result = `<small class="best">${x === y ? t('A draw, {a} : {b}', {a:x, b:y}) : t('Player {n} wins, {a} : {b}', {n:x > y ? 1 : 2, a:Math.max(x, y), b:Math.min(x, y)})}</small>`; duelShow(); }
-  $('msg').innerHTML = `<div class="halo"></div><svg class="okring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><path d="M20 33l9 9 16-19"/></svg><div class="t">${t('Solved')}</div>${result}${fact(shownMotif) ? `<div id="fact"><b>${MOTIF_NAME[shownMotif]}</b>${fact(shownMotif)}</div>` : ''}<button id="next">${t('Next puzzle ›')}</button>`;
+  $('msg').innerHTML = `<div class="halo"></div><svg class="okring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28"/><path d="M20 33l9 9 16-19"/></svg><div class="t">${t('Solved')}</div>${result}${fact(shownMotif) ? `<div id="fact"><b>${MOTIF_NAME[shownMotif]}</b>${fact(shownMotif)}</div>` : ''}${bk.readUrl(shownMotif) ? `<a id="readmore" href="${bk.readUrl(shownMotif)}" target="_blank" rel="noopener">${t('Read about it ›')}</a>` : ''}<button id="next">${t('Next puzzle ›')}</button>`;
   $('next').onclick = () => { if (solved && !pending) newLevel(); };       // a new picture of the chosen motif
   $('msg').style.opacity = 1;
   spin = 0.004; spinT0 = performance.now(); if (shownMotif === 'photo'){ spin = 0; faceFront = true; } refresh();
@@ -689,7 +701,7 @@ $('glassmode').onclick = () => { preGlass = null; setGlassMode(GLASS_MODES[(GLAS
 // for the saved game: vectors and turns as plain numbers, and back
 const freeze = v => v && v.isVector3 ? {$v:v.toArray()} : v && v.isQuaternion ? {$q:v.toArray()} : Array.isArray(v) ? v.map(freeze) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, freeze(x)])) : v;
 const thaw = v => v && v.$v ? new THREE.Vector3().fromArray(v.$v) : v && v.$q ? new THREE.Quaternion().fromArray(v.$q) : Array.isArray(v) ? v.map(thaw) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, thaw(x)])) : v;
-function pushAction(h){ history.push(h); if (history.length > 200) history.shift(); }
+function pushAction(h){ if (h.type !== 'view' && h.type !== 'solve' && h.type !== 'pack') bk.moved(); history.push(h); if (history.length > 200) history.shift(); }
 function viewSnapshot(){ return {pos:root.position.clone(), dist, q:root.quaternion.clone(), offs:SOFF.map(o=>o.clone())}; }
 function autoSolve(){
   if (pending || notInDuel()) return;                              // the cubes glide home by themselves; Undo brings the puzzle back
@@ -963,7 +975,7 @@ async function applyMotif(restore){
   delete progress[m]; hidePending();
   if (failed) m = 'pebbles';                                        // what is shown is what counts (album, records, links)
   genSeed = seed; setPieces(res.geoms, res.mat ? MATERIALS[res.mat] : SCANS[m].mat(), res.live);
-  showCredit(m); $('motif').value = motifPref; shownMotif = m; updateMotifLabel();
+  showCredit(m); $('motif').value = motifPref; shownMotif = m; updateMotifLabel(); bk.shown(m);
   prepareNext.h = setTimeout(prepareNext, 2500);
   return true;
 }
@@ -1530,12 +1542,12 @@ const {closeAlbum} = initAlbum({ALL_MOTIFS, MOTIF_NAME, spriteAt, fact, pickMoti
 const {tour, startTour, endTour, tourEv, tourFrame, layerKind} = initTour({camera, root, cubes, slots, V, SOFF, AXDIR, pointers, pickCube, slotCoord, slotDisp, packTogether, clampDist, curMode,
   get pull(){ return pull; }, get busy(){ return busy; }, get state(){ return state; }, get dist(){ return dist; }, set dist(v){ dist = v; }});
 
-// ☰ menu: share, how to play, install
+// ⋯ menu: share, how to play, install
 $('menubtn').onclick = e => {
   e.stopPropagation(); const open = $('menu').classList.toggle('show'); if (!open) setTimeout(applyPendingLevel, 0);
   if (open){                                                  // pops up above the button
     const r = $('menubtn').getBoundingClientRect(), m = $('menu').style;
-    m.bottom = (innerHeight - r.top + 10) + 'px'; m.top = 'auto'; m.left = 'auto'; m.right = Math.max(8, innerWidth - r.right) + 'px';
+    m.top = (r.bottom + 8) + 'px'; m.bottom = 'auto'; m.left = 'auto'; m.right = Math.max(8, innerWidth - r.right) + 'px';
     prepareShare(); openSect(null);
     offlineLabel();
     const k = P.dailyStreak(); $('dailytxt').textContent = t('Puzzle of the day') + (P.dailyDone() ? ' ✓' : '') + (k > 1 ? t(' · {n} days', {n:k}) : '');
@@ -1660,10 +1672,16 @@ const inSave = savedGame && savedGame.state && savedGame.moves > 0 && !savedGame
 if (savedGame && savedGame.ownSettings) ownSettings = savedGame.ownSettings;
 if (linked && (!inSave || confirm(t('Open the shared puzzle? The one you were playing is replaced.')))){
   playPuzzle(linked).then(ok => { if (ok && beat > 0) toast(t(beat === 1 ? 'To beat: 1 move' : 'To beat: {n} moves', {n:beat})); });
+} else if (bk.wanted() && !inSave && !(savedGame && savedGame.shown === bk.wanted())){
+  motifPref = bk.wanted(); newLevel();
 } else newLevel(savedGame && savedGame.state ? savedGame : null).then(ok => { if (ok && savedGame && savedGame.state && moves > 0 && isSolved()) checkWin(savedGame.solved); });
 frame();
 let tourSeen = false; try { tourSeen = !!localStorage.getItem('cubeswap-tour'); } catch {}
-if (!tourSeen) setTimeout(function go(){ let closed = false; try { closed = !!localStorage.getItem('cubeswap-tour'); } catch {} if (!closed && !tour.on) pending ? setTimeout(go, 300) : startTour(); }, 1200);
+bk.start({motif:() => shownMotif, inProgress:() => gameInProgress(), pick:pickMotif,
+  offerText:m => t('Puzzle: {name}', {name:$('motif').querySelector(`option[value=${m}]`).textContent})});
+if (inSave && bk.wanted() && bk.wanted() !== savedGame.shown) dispatchEvent(new HashChangeEvent('hashchange'));
+if (embedded) $('install').hidden = true;
+if (!tourSeen && !embedded) setTimeout(function go(){ let closed = false; try { closed = !!localStorage.getItem('cubeswap-tour'); } catch {} if (!closed && !tour.on) pending ? setTimeout(go, 300) : startTour(); }, 1200);
 // debug / test hook
 window.__game = {get living(){return living}, get pull(){return pull}, layerOf, layersAt, pickHit, screenAxis, get dist(){return dist}, get grabSet(){return grabSet}, mark, SOFF, V, root, get pending(){return pending}, get nextUp(){return nextUp}, get workerOK(){return workerOK}, full, get slowMs(){return slowMs}, renderer, touch, get rotDrag(){return rotDrag}, setSuper, setMode, get superMode(){return superMode}, get rubikMode(){return rubikMode}, get layerTurn(){return layerTurn}, startTurn, commitTurn, rubikScramble, ROT24, isId, wrongRot, updateRotDrag, finishRotDrag, tour, startTour, endTour, checkForUpdate, get updateReady(){return pwa.updateReady}, makePattern, basePattern, get previewOn(){return previewOn}, pRoot, tryMerge, pickCube, slotDisp, get history(){return history}, get twoMode(){return twoMode}, missing, get puzzle(){return puzzle}, playPuzzle, get moves(){return moves}, get solved(){return solved}, get state(){return state;}, get grid(){return GRID}, slots, layerKind, wholeTurn, settleWholeTurn, scanGeoms, solveNow(){state=ALL();place();refresh();}, swapSlots, slice, applySlice, select, isSolved, cubes, camera, root};
 </script>

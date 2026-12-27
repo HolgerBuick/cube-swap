@@ -5,6 +5,8 @@ export function setLang(l){ try { localStorage.setItem('cubeswap-lang', l); } ca
 export const missing = new Set();                       // texts that were asked for but have no translation (for the test)
 
 const DE = {
+  // Baukasten and colours
+  'Open in the Baukasten':'Im Baukasten öffnen', 'Colours':'Farben', 'Dark':'Dunkel', 'Light':'Hell', 'Like the phone':'Wie Handy', 'Puzzle: {name}':'Puzzle: {name}', 'Read about it ›':'Dazu lesen ›', '📖 Show the text':'📖 Text zeigen',
   // menu and buttons
   'Level':'Level', 'Easier':'Leichter', 'Harder':'Schwerer', 'New puzzle':'Neues Rätsel', 'Puzzle of the day':'Rätsel des Tages', 'Share':'Teilen',
   'Super Heavy: off':'Super Heavy: aus', 'Super Heavy: on':'Super Heavy: an', "Rubik's Cube: off":'Zauberwürfel: aus', "Rubik's Cube: on":'Zauberwürfel: an', 'Small cube 2×2×2: off':'Kleiner Würfel 2×2×2: aus', 'Small cube 2×2×2: on':'Kleiner Würfel 2×2×2: an',
@@ -30,7 +32,7 @@ const DE = {
   'Installed – find Cube Swap on your home screen':'Installiert – Cube Swap liegt auf deinem Startbildschirm',
   // tour
   'Skip step':'Überspringen', '✕ Close':'✕ Schließen', '▶ Play':'▶ Spielen', "You're ready":'Alles klar',
-  'Bring every piece back to its place. Open ☰ → How to play to see this tour again.':'Bring jedes Teil an seinen Platz. Unter ☰ → Spielanleitung siehst du diese Einführung wieder.',
+  'Bring every piece back to its place. Open ⋯ → How to play to see this tour again.':'Bring jedes Teil an seinen Platz. Unter ⋯ → Spielanleitung siehst du diese Einführung wieder.',
   'Drag with one finger.':'Mit einem Finger ziehen.', 'Tap one cube, then another one.':'Tippe einen Würfel an, dann einen anderen.', 'Now tap a second cube.':'Jetzt tippe einen zweiten Würfel an.',
   'Two fingers: pinch open or closed. Twist and move the cube at the same time.':'Zwei Finger: auseinander oder zusammen. Drehen und Verschieben geht gleichzeitig.', 'Two fingers: twist them around each other.':'Zwei Finger umeinander drehen.',
   'Move a side layer':'Seitenschicht verschieben', 'Move the middle layer':'Mittelschicht verschieben',

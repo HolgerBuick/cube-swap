@@ -70,7 +70,7 @@ function tourNext(){
   // finished
   const el = $('tour'); el.classList.add('ok'); $('undo').classList.remove('pulse');
   el.querySelector('.ic').innerHTML = CHECK_SVG; el.querySelector('.tt').textContent = t("You're ready");
-  el.querySelector('.tx').textContent = t('Bring every piece back to its place. Open ☰ → How to play to see this tour again.');
+  el.querySelector('.tx').textContent = t('Bring every piece back to its place. Open ⋯ → How to play to see this tour again.');
   el.querySelector('.dots').innerHTML = tour.steps.map(() => '<i class="d"></i>').join('');
   $('tourskip').hidden = true; $('tourend').textContent = t('▶ Play');
   tour.done = true; tour.plan = null; showSpots([]); $('f0').style.opacity = $('f1').style.opacity = 0;
