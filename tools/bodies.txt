@@ -1,0 +1,438 @@
+# The one list of the models that tools/bodies.py knows. From it come js/bodies.js (names, colours, links, facts) and models/<name>.bin.
+#   name | icon | English | German | group
+#   source  hm (HumanMed; when missing) · hra <files> (HuBMAP Human Reference Atlas) · pdb <entry> (RCSB Protein Data Bank)
+#   whole   ids of the Baukasten the whole picture is about
+#   fact    English | German
+#   parts   P: = the following ids belong to reproductive-system/ and so on (letters in tools/bodies.py)
+#           id                              a part with its own id; its names come from the Baukasten texts
+#           id=pieces                       the same, with the pieces of the file it consists of
+#           key:English:German[:id]=pieces  a part with names of its own (_ is a space); without an id it belongs to the first id of "whole"
+#           pieces in pdb files: #3 entity, #1-44, #1:20-90 with residues, A chain, A:20-90, A/HEM a molecule in a chain
+# After a change: python3 tools/bodies.py <datasets of the Baukasten texts>, then the model tool named under "source", then node tools/links.js
+
+arteries | 🩸 | Arteries of the body | Arterien des Körpers | vessels
+  whole C:arterial_tree C:vascular_tree C:cardiovascular_system
+  fact The aorta is the widest artery: about as thick as a garden hose. From it blood reaches every part of the body. | Die Aorta ist die dickste Schlagader: etwa so weit wie ein Gartenschlauch. Von ihr aus erreicht das Blut jeden Teil des Körpers.
+  parts C: ascending_aorta aortic_arch descending_thoracic_aorta abdominal_aorta brachiocephalic_trunk right_common_carotid left_common_carotid external_carotid internal_carotid vertebral_artery right_subclavian_artery left_subclavian_artery axillary_artery brachial_artery radial_artery ulnar_artery palmar_arches internal_thoracic intercostal_arteries coeliac_trunk left_gastric_artery splenic_artery common_hepatic_artery superior_mesenteric_artery inferior_mesenteric_artery renal_artery gonadal_arteries lumbar_arteries common_iliac_artery external_iliac_artery internal_iliac_artery femoral_artery popliteal_artery anterior_tibial posterior_tibial fibular_artery dorsalis_pedis
+
+veins | 🔵 | Veins of the body | Venen des Körpers | vessels
+  whole C:venous_tree
+  fact At rest about two thirds of all your blood is in the veins. Valves in the legs keep it from flowing back down. | In Ruhe sind etwa zwei Drittel des Blutes in den Venen. Klappen in den Beinen verhindern, dass es zurückfließt.
+  parts C: superior_vena_cava inferior_vena_cava brachiocephalic_veins internal_jugular_vein external_jugular_vein subclavian_vein cephalic_vein basilic_vein median_cubital_vein brachial_veins azygos_vein hemiazygos_veins hepatic_veins hepatic_portal_vein splenic_vein superior_mesenteric_vein inferior_mesenteric_vein renal_veins gonadal_veins common_iliac_vein external_iliac_vein internal_iliac_vein femoral_vein great_saphenous_vein popliteal_vein small_saphenous_vein anterior_tibial_vein posterior_tibial_vein
+
+brainvessels | 🧠 | Vessels of the brain | Gefäße des Gehirns | vessels
+  whole C:circle_of_willis C:cerebral_venous_system C:dural_venous_sinuses C:vertebrobasilar_system
+  fact At the base of the brain the arteries form a ring, the circle of Willis. If one of them narrows, the others can often help out. | Unter dem Gehirn bilden die Arterien einen Ring, den Circulus Willisii. Wird eine enger, können die anderen oft aushelfen.
+  parts C: internal_carotid anterior_cerebral middle_cerebral posterior_cerebral posterior_communicating basilar_artery vertebral_artery superior_sagittal_sinus sigmoid_sinus
+
+nerves | ⚡ | Nerves of the body | Nerven des Körpers | vessels
+  whole N:pns N:spinal_nerves N:nervous_system
+  fact The sciatic nerve is the thickest nerve of the body, at its widest about as thick as a finger. | Der Ischiasnerv ist der dickste Nerv des Körpers, an seiner breitesten Stelle etwa so dick wie ein Finger.
+  parts N: spinal_cord cauda_equina cn10 sympathetic_trunk intercostal_nerves suprascapular_nerve long_thoracic_nerve thoracodorsal_nerve axillary_nerve musculocutaneous_nerve median_nerve ulnar_nerve radial_nerve iliohypogastric_nerve ilioinguinal_nerve genitofemoral_nerve lateral_femoral_cutaneous_nerve femoral_nerve obturator_nerve saphenous_nerve superior_gluteal_nerve posterior_femoral_cutaneous_nerve pudendal_nerve sciatic_nerve tibial_nerve common_fibular_nerve deep_fibular_nerve superficial_fibular_nerve sural_nerve medial_plantar_nerve lateral_plantar_nerve
+
+cranialnerves | 🧠 | Cranial nerves | Hirnnerven | vessels
+  whole N:cranial_nerves
+  fact Twelve pairs of nerves leave the brain directly. The tenth, the vagus nerve, runs as far as the belly. | Zwölf Nervenpaare kommen direkt aus dem Gehirn. Der zehnte, der Vagusnerv, zieht bis in den Bauch.
+  parts N: cn1 cn2 optic_chiasm cn3 cn4 cn5 cn6 cn7 cn8 cn9 cn10 cn11 cn12 midbrain pons medulla
+
+brainnuclei | 🧠 | Deep nuclei of the brain | Tiefe Kerne des Gehirns | organs
+  whole N:diencephalon N:striatum
+  fact Deep inside the brain lie groups of nerve cells that help to start and steer movements. In Parkinson's disease they get too little dopamine. | Tief im Gehirn liegen Gruppen von Nervenzellen, die Bewegungen mit starten und steuern. Bei Parkinson bekommen sie zu wenig Dopamin.
+  parts N: caudate_nucleus putamen globus_pallidus thalamus lgn mgn hypothalamus mammillary_bodies habenula E:pineal_gland N: septal_nuclei hippocampal_formation amygdala fornix anterior_commissure posterior_commissure red_nucleus superior_colliculus inferior_colliculus cerebral_aqueduct inferior_olivary_nucleus
+
+gyri | 🧠 | Folds of the cerebral cortex | Windungen der Großhirnrinde | organs
+  whole N:cerebral_cortex
+  fact About two thirds of the cerebral cortex lie hidden in the furrows between the folds. | Etwa zwei Drittel der Großhirnrinde liegen versteckt in den Furchen zwischen den Windungen.
+  parts N: superior_frontal_gyrus middle_frontal_gyrus inferior_frontal_gyrus precentral_gyrus postcentral_gyrus superior_parietal_lobule supramarginal_gyrus angular_gyrus superior_temporal_gyrus middle_temporal_gyrus inferior_temporal_gyrus temporal_pole precuneus cuneus calcarine_sulcus lingual_gyrus cingulate_gyrus insular_cortex
+
+spinaltracts | 🧬 | Tracts of the spinal cord | Bahnen des Rückenmarks | vessels
+  whole N:spinal_white_matter N:spinal_gray_matter
+  fact In the spinal cord every bundle of fibres has its task: some report touch or pain to the brain, others carry its orders to the muscles. | Im Rückenmark hat jedes Faserbündel seine Aufgabe: Manche melden Berührung oder Schmerz ans Gehirn, andere bringen Befehle zu den Muskeln.
+  parts N: fasciculus_gracilis fasciculus_cuneatus lateral_corticospinal_tract anterior_corticospinal_tract lateral_spinothalamic_tract anterior_spinothalamic_tract rubrospinal_tract tectospinal_tract lateral_reticulospinal_tract medial_reticulospinal_tract lateral_vestibulospinal_tract dorsal_horn ventral_horn dorsal_root dorsal_root_ganglion ventral_root
+
+lymph | 🛡️ | Lymphatic system | Lymphsystem | organs
+  whole I:immune_system I:lymph_vessel_system I:lymphoid_organs
+  fact The lymph has no pump like the heart: muscles, breathing and the vessels themselves move it along. | Die Lymphe hat keine Pumpe wie das Herz: Muskeln, Atmung und die Gefäße selbst schieben sie weiter.
+  parts I: thymus spleen tonsils lymph_node thoracic_duct right_lymphatic_duct lymph_trunks cisterna_chyli
+
+throat | 🗣️ | Throat and larynx | Hals und Kehlkopf | organs
+  whole R:larynx R:upper_airways R:pharynx E:thyroid_group
+  fact When you swallow, the larynx rises and the epiglottis covers the windpipe, so that food goes down the right way. | Beim Schlucken steigt der Kehlkopf hoch und der Kehldeckel deckt die Luftröhre ab, damit das Essen den richtigen Weg nimmt.
+  parts D:tongue R:epiglottis K:hyoid_bone E:thyroid_group E:parathyroid_glands R:trachea D:oesophagus M:pharyngeal_constrictors M:stylopharyngeus M:thyrohyoid M:sternohyoid M:sternothyroid M:omohyoid M:cricothyroid M:posterior_cricoarytenoid M:lateral_cricoarytenoid M:vocalis
+
+mouth | 👄 | Mouth, teeth and salivary glands | Mund, Zähne und Speicheldrüsen | organs
+  whole D:oral_cavity D:mouth_throat D:salivary_glands D:teeth
+  fact The salivary glands make about a litre of saliva a day, sometimes more. | Die Speicheldrüsen bilden am Tag etwa einen Liter Speichel, manchmal mehr.
+  parts D: tongue incisors canines premolars molars gums uvula I:tonsils D: parotid_gland submandibular_gland sublingual_gland K:mandible M:mylohyoid M:digastric
+
+liver | 🟤 | Liver, bile and pancreas | Leber, Galle und Bauchspeicheldrüse | organs
+  whole D:liver D:liver_segments D:biliary_tract D:liver_biliary D:pancreas_group
+  fact The liver is the largest gland of the body and can grow back when a part of it is removed. | Die Leber ist die größte Drüse des Körpers und kann nachwachsen, wenn ein Teil von ihr entfernt wird.
+  parts D: right_liver_lobe left_liver_lobe caudate_lobe quadrate_lobe gallbladder common_bile_duct pancreas_group pancreatic_duct accessory_pancreatic_duct C:hepatic_portal_vein C:splenic_vein C:superior_mesenteric_vein C:hepatic_veins
+
+bronchi | 🫁 | Bronchial tree | Bronchialbaum | organs
+  whole R:lower_airways R:main_bronchi R:segmental_bronchi R:lobar_bronchi
+  fact The airways divide more than twenty times until they end in the tiny air sacs. | Die Atemwege teilen sich über zwanzigmal, bis sie in den winzigen Lungenbläschen enden.
+  parts R: epiglottis trachea right_main_bronchus left_main_bronchus lobar_bronchi middle_lobar_bronchus segmental_bronchi
+
+male | ♂️ | Male organs | Männliche Organe | organs
+  whole P:male_organs P:male_accessory_glands P:penis
+  fact The testes lie outside the belly because sperm need it about two to four degrees cooler. | Die Hoden liegen außerhalb des Bauches, weil Spermien es etwa zwei bis vier Grad kühler brauchen.
+  parts P: testis epididymis ductus_deferens seminal_vesicle ejaculatory_duct prostate corpus_cavernosum_penis corpus_spongiosum glans_penis U:bladder U:urethra
+
+ear | 👂 | Ear | Ohr | organs
+  whole S:ear S:outer_ear S:middle_ear
+  fact The cochlea is wound up like a snail shell and turns sound into nerve signals. Next to it lies the organ of balance. | Die Hörschnecke ist aufgerollt wie ein Schneckenhaus und macht aus Schall Nervensignale. Daneben liegt das Gleichgewichtsorgan.
+  parts S: auricle_ear tympanic_membrane malleus incus stapes auditory_tube N:cochlea S:vestibule_ear N:cochlear_nerve N:vestibular_nerve
+
+eyesocket | 👁️ | Eye muscles and tear organs | Augenmuskeln und Tränenorgane | muscles
+  whole M:extraocular_muscles S:lacrimal_apparatus S:eye_accessories
+  fact Six muscles move each eye, a seventh lifts the upper eyelid. | Sechs Muskeln bewegen jedes Auge, ein siebter hebt das Oberlid.
+  parts M: superior_rectus inferior_rectus medial_rectus lateral_rectus superior_oblique inferior_oblique levator_palpebrae S: sclera cornea N:cn2 S: lacrimal_gland lacrimal_sac nasolacrimal_duct
+
+skeleton | 💀 | Whole skeleton | Ganzes Skelett | bones
+  whole K:skeletal_system K:axial_skeleton K:appendicular_skeleton
+  fact An adult has about 206 bones. A newborn has more, and some of them grow together later. | Ein Erwachsener hat etwa 206 Knochen. Ein Neugeborenes hat mehr, manche wachsen später zusammen.
+  parts K: skull mandible cervical_vertebrae thoracic_vertebrae lumbar_vertebrae sacrum coccyx ribs costal_cartilage sternum clavicle scapula humerus radius ulna carpals metacarpals hand_phalanges hip_bone femur patella tibia fibula tarsals metatarsals foot_phalanges
+
+hipjoint | 🦴 | Hip joint | Hüftgelenk | bones
+  whole K:hip_joint
+  fact The head of the thigh bone sits deep in its socket. That makes the hip more stable, but less mobile than the shoulder. | Der Kopf des Oberschenkelknochens sitzt tief in der Pfanne. Darum ist die Hüfte stabiler, aber weniger beweglich als die Schulter.
+  parts K: hip_bone femur hip_joint labrum fovea_capitis
+
+elbow | 💪 | Elbow | Ellenbogen | bones
+  whole K:elbow_joint
+  fact The elbow is really three joints in one capsule: it can bend, and the radius can turn beside the ulna. | Der Ellenbogen besteht aus drei Gelenken in einer Kapsel: Er kann sich beugen, und die Speiche kann sich neben der Elle drehen.
+  parts K: humerus radius ulna elbow_joint proximal_radioulnar_joint
+
+jaw | 😬 | Jaw and chewing muscles | Kiefer und Kaumuskeln | muscles
+  whole M:chewing_muscles K:temporomandibular_joint
+  fact Four pairs of muscles do the chewing. The masseter at the cheek is one of the strongest for its size. | Vier Muskelpaare kauen. Der Masseter an der Wange ist für seine Größe einer der stärksten.
+  parts K: mandible maxilla temporal_bone zygomatic_bone temporomandibular_joint M: masseter temporalis medial_pterygoid lateral_pterygoid
+
+armmuscles | 💪 | Arm muscles | Armmuskeln | muscles
+  whole M:upper_limb_muscles M:arm_flexors M:arm_extensors M:forearm_extensors M:superficial_flexors
+  fact The biceps does more than bend the arm: it also turns the palm upwards, as when you drive in a screw. | Der Bizeps beugt den Arm nicht nur: Er dreht auch die Handfläche nach oben, etwa beim Eindrehen einer Schraube.
+  parts M: deltoid biceps_brachii brachialis coracobrachialis triceps_brachii anconeus brachioradialis pronator_teres flexor_carpi_radialis palmaris_longus flexor_carpi_ulnaris flexor_digitorum_superficialis extensor_carpi_radialis_longus extensor_carpi_radialis_brevis extensor_digitorum extensor_carpi_ulnaris K: humerus radius ulna
+
+forearm | 💪 | Deep muscles of the forearm | Tiefe Unterarmmuskeln | muscles
+  whole M:deep_flexors M:deep_extensors M:forearm_flexors
+  fact Most muscles that move the fingers lie in the forearm and pull on long tendons. | Die meisten Muskeln, die die Finger bewegen, liegen im Unterarm und ziehen an langen Sehnen.
+  parts M: flexor_digitorum_profundus flexor_pollicis_longus pronator_teres pronator_quadratus supinator abductor_pollicis_longus extensor_pollicis_brevis extensor_pollicis_longus extensor_indicis extensor_digiti_minimi K: radius ulna
+
+handmuscles | ✋ | Muscles of the hand | Handmuskeln | muscles
+  whole M:hand_muscles M:thenar_muscles M:hypothenar_muscles
+  fact The small muscles in the hand make fine movements possible, and the thumb can touch every other finger. | Die kleinen Muskeln in der Hand machen feine Bewegungen möglich, und der Daumen kann jeden anderen Finger berühren.
+  parts M: abductor_pollicis_brevis flexor_pollicis_brevis opponens_pollicis adductor_pollicis abductor_digiti_minimi_hand flexor_digiti_minimi_hand opponens_digiti_minimi lumbricals_hand palmar_interossei dorsal_interossei_hand flexor_retinaculum_hand extensor_retinaculum_hand K: carpals metacarpals hand_phalanges
+
+trunkmuscles | 🧍 | Chest and abdominal muscles | Brust- und Bauchmuskeln | muscles
+  whole M:trunk_muscles M:abdominal_muscles M:breathing_muscles
+  fact The flat muscles of the belly lie in layers whose fibres run in different directions, a little like plywood. | Die flachen Bauchmuskeln liegen in Schichten, deren Fasern in verschiedene Richtungen laufen, ein wenig wie bei Sperrholz.
+  parts M: pectoralis_major pectoralis_minor subclavius serratus_anterior external_intercostals internal_intercostals rectus_abdominis pyramidalis linea_alba external_oblique internal_oblique transversus_abdominis inguinal_ligament
+
+backmuscles | 🧍 | Muscles of the back | Rückenmuskeln | muscles
+  whole M:back_muscles M:erector_spinae M:shoulder_girdle_muscles
+  fact The deep muscles along the spine keep you upright all day without you noticing. | Die tiefen Muskeln entlang der Wirbelsäule halten dich den ganzen Tag aufrecht, ohne dass du es merkst.
+  parts M: trapezius latissimus_dorsi rhomboids levator_scapulae serratus_posterior splenius iliocostalis longissimus spinalis multifidus quadratus_lumborum
+
+hipmuscles | 🍑 | Hip and buttock muscles | Hüft- und Gesäßmuskeln | muscles
+  whole M:hip_muscles M:deep_hip_rotators
+  fact The gluteus maximus is the largest muscle of the body. It lifts you when you climb stairs or stand up. | Der große Gesäßmuskel ist der größte Muskel des Körpers. Er hebt dich beim Treppensteigen und Aufstehen.
+  parts M: gluteus_maximus gluteus_medius gluteus_minimus piriformis gemelli obturator_internus obturator_externus quadratus_femoris iliacus psoas_major K: hip_bone sacrum femur
+
+thigh | 🦵 | Thigh muscles | Oberschenkelmuskeln | muscles
+  whole M:lower_limb_muscles M:quadriceps_femoris M:anterior_thigh M:posterior_thigh M:medial_thigh
+  fact The sartorius runs across the whole thigh and is the longest muscle of the body. | Der Schneidermuskel zieht quer über den ganzen Oberschenkel und ist der längste Muskel des Körpers.
+  parts M: rectus_femoris vastus_lateralis vastus_medialis vastus_intermedius sartorius gracilis pectineus adductor_longus adductor_brevis adductor_magnus biceps_femoris semitendinosus semimembranosus iliotibial_tract K: femur patella
+
+lowerleg | 🦵 | Lower leg muscles | Unterschenkelmuskeln | muscles
+  whole M:triceps_surae M:posterior_leg M:anterior_leg M:lateral_leg
+  fact The Achilles tendon is the strongest tendon of the body: when you run it bears several times your weight. | Die Achillessehne ist die stärkste Sehne des Körpers: Beim Laufen trägt sie ein Mehrfaches deines Gewichts.
+  parts M: gastrocnemius soleus plantaris popliteus tibialis_anterior extensor_digitorum_longus extensor_hallucis_longus fibularis_longus fibularis_brevis fibularis_tertius tibialis_posterior flexor_digitorum_longus flexor_hallucis_longus achilles_tendon K: tibia fibula
+
+footmuscles | 🦶 | Muscles of the foot | Fußmuskeln | muscles
+  whole M:foot_muscles M:sole_layer_1 M:sole_layer_2 M:sole_layer_3 M:sole_layer_4
+  fact The muscles in the sole lie in four layers and help to hold up the arch of the foot. | Die Muskeln der Fußsohle liegen in vier Schichten und helfen, das Fußgewölbe zu halten.
+  parts M: abductor_hallucis flexor_digitorum_brevis abductor_digiti_minimi_foot quadratus_plantae lumbricals_foot flexor_hallucis_brevis adductor_hallucis flexor_digiti_minimi_foot plantar_interossei dorsal_interossei_foot extensor_digitorum_brevis K: calcaneus metatarsals foot_phalanges
+
+womb | 🌸 | Womb, tubes and ovaries | Gebärmutter, Eileiter und Eierstöcke | organs
+  source hra VH_F_Uterus VH_F_Fallopian_Tube_L VH_F_Fallopian_Tube_R VH_F_Ovary_L VH_F_Ovary_R
+  whole P:female_organs P:uterus P:uterine_tube
+  fact The womb is about as big as a pear. By the end of a pregnancy it reaches up to the ribs. | Die Gebärmutter ist etwa so groß wie eine Birne. Am Ende einer Schwangerschaft reicht sie bis zu den Rippen.
+  parts P: uterine_fundus=fundus_of_uterus uterine_body=body_of_uterus,cornua uterine_isthmus=lower_uterine_segment cervix=VH_F_cervix external_os=external_cervical_os tube_isthmus=isthmus_of_fallopian tube_ampulla=ampulla_of_uterine_tube tube_infundibulum=uterine_tube_infundibulum fimbriae=fibria_of ovary=_ovary
+
+placenta | 🤰 | Placenta and umbilical cord | Plazenta und Nabelschnur | organs
+  source hra VH_F_Placenta
+  whole P:placenta P:placenta_membranes P:fetal_membranes P:placental_exchange
+  fact In the placenta the blood of mother and child flows close together but normally does not mix. | In der Plazenta fließt das Blut von Mutter und Kind dicht aneinander vorbei, vermischt sich normalerweise aber nicht.
+  parts P: umbilical_cord=umbilical_cord umbilical_vein=umbilical_vein umbilical_arteries=umbilical_artery amnion=amnion chorionic_villi=placenta_vessels chorionic_plate=chorionic_plate basal_plate_placenta=basal_plate
+
+breast | 🤱 | Breast from inside | Brust von innen | organs
+  source hra 3d-vh-f-mammary-gland-l
+  whole P:breast P:breast_lactation
+  fact The breast has about 15 to 20 lobes. Their ducts lead the milk to the nipple. | Die Brust hat etwa 15 bis 20 Drüsenlappen. Ihre Gänge führen die Milch zur Brustwarze.
+  parts P: mammary_lobes=mammary_lobes lactiferous_ducts=lactiferous_ducts sinuses:Lactiferous_sinuses:Milchseen:lactiferous_ducts=lactiferous_sinuses areola=areola_L,areolar_tubercles nipple=nipple ligaments:Suspensory_ligaments:Haltebänder:breast=suspensory_ligaments fat:Fatty_tissue:Fettgewebe:breast=VH_F_fat
+
+lymphnode | 🫘 | Lymph node cut open | Lymphknoten, aufgeschnitten | organs
+  source hra NIH_F_Lymph_Node
+  whole I:lymph_node I:secondary_lymphoid
+  fact You have several hundred lymph nodes. When defence cells multiply in them, they swell and can be felt. | Du hast mehrere hundert Lymphknoten. Wenn sich darin Abwehrzellen vermehren, schwellen sie an und sind tastbar.
+  parts I: capsule:Capsule:Kapsel:lymph_node=capsule_of node_paracortex=paracortex node_medulla=medulla_of lymphoid_follicle=follicles afferent_lymphatics=afferent_lymphatic efferent_lymphatics=efferent_lymph vessels:Blood_vessels:Blutgefäße:lymph_node=blood_vasculature
+
+kidneyinside | 🫘 | Kidney cut open | Niere, aufgeschnitten | organs
+  source hra VH_F_Kidney_L
+  whole U:kidney U:renal_medulla
+  fact Each kidney holds about a million tiny filters. The pyramids collect the finished urine. | Jede Niere enthält etwa eine Million winzige Filter. Die Pyramiden sammeln den fertigen Urin.
+  parts U: renal_capsule=kidney_capsule renal_cortex=outer_cortex renal_columns=renal_column renal_pyramids=renal_pyramid renal_sinus=hilum_of_kidney
+
+heartinside | 🫀 | Heart from inside: valves and walls | Herz von innen: Klappen und Wände | organs
+  source hra VH_M_Heart
+  whole C:heart C:valves C:atrioventricular_valves C:semilunar_valves
+  fact The heart sounds come from the valves: first the two between atria and ventricles close, then the two at the great arteries. | Die Herztöne kommen von den Klappen: Erst schließen die beiden zwischen Vorhöfen und Kammern, dann die beiden an den großen Schlagadern.
+  parts C: right_atrium=right_cardiac_atrium left_atrium=left_cardiac_atrium right_ventricle=heart_right_ventricle left_ventricle=heart_left_ventricle interventricular_septum=interventricular_septum tricuspid_valve=tricuspid_valve mitral_valve=mitral_valve pulmonary_valve=pulmonary_valve aortic_valve=aortic_valve papillary_muscles_rv=heart_posterior,heart_medial,heart_anterior$ papillary_muscles_lv=posteromedial,anterolateral
+
+prostate | ♂️ | Prostate and bladder | Prostata und Blase | organs
+  source hra VH_M_Prostate VH_M_Urethra VH_M_Urinary_Bladder
+  whole P:prostate U:male_urethra U:bph P:male_accessory_glands
+  fact The prostate surrounds the urethra. When its inner zone grows with age, passing water becomes harder. | Die Prostata umschließt die Harnröhre. Wächst ihre innere Zone im Alter, wird das Wasserlassen schwerer.
+  parts P: prostate_peripheral_zone=peripheral_zone prostate_transition_zone=transition_zone central:Central_zone:Zentralzone:prostate=central_zone stroma:Fibromuscular_stroma:Vordere_Muskelzone:prostate=fibromuscular_stroma seminal_vesicle=seminal_vesicle ductus_deferens=vas_deferens ejaculatory_duct=ejaculatory_duct U:prostatic_urethra=prostatic_urethra U:spongy_urethra=other_urethra U:bladder_body=base1,dome U:bladder_trigone=trigone U:bladder_neck=neck_smooth
+
+larynx | 🗣️ | Cartilages of the larynx | Knorpel des Kehlkopfs | organs
+  source hra 3d-vh-m-larynx 3d-vh-m-trachea
+  whole R:larynx R:laryngeal_skeleton
+  fact The arytenoid cartilages turn and tighten the vocal folds: that is how your voice gets higher or lower. | Die Stellknorpel drehen und spannen die Stimmlippen: So wird deine Stimme höher oder tiefer.
+  parts R: thyroid_cartilage=thyroid_cartilage cricoid_cartilage=cricoid_cartilage arytenoid_cartilages=arytenoid_cartilage corniculate_cartilages=corniculate_cartilage epiglottis=epiglottic_cartilage tracheal_cartilages=tracheal_cartilage trachea=VH_M_trachea$ carina=carina
+
+pancreas | 🌽 | Pancreas | Bauchspeicheldrüse | organs
+  source hra 3d-vh-m-pancreas
+  whole D:pancreas_group D:pancreas_parts
+  fact The pancreas does two jobs: it makes digestive juice for the gut and insulin for the blood. | Die Bauchspeicheldrüse hat zwei Aufgaben: Sie bildet Verdauungssaft für den Darm und Insulin für das Blut.
+  parts D: pancreatic_head=head_of uncinate:Uncinate_process:Hakenfortsatz:pancreatic_head=uncinate neck:Neck_of_the_pancreas:Pankreashals:pancreas_parts=neck_of pancreatic_body=body_of pancreatic_tail=tail_of
+
+hemoglobin | 🩸 | Haemoglobin | Hämoglobin | molecules
+  source pdb 4hhb-assembly1 George Fermi, Max Perutz et al.
+  whole B:hemoglobin C:haemoglobin_a C:haemoglobin_group R:haemoglobin_resp R:deoxyhaemoglobin
+  fact One red blood cell holds about 270 million of these molecules. Each can carry four molecules of oxygen, one at every haem. | Ein rotes Blutkörperchen enthält etwa 270 Millionen dieser Moleküle. Jedes kann vier Sauerstoffmoleküle tragen, eines an jedem Häm.
+  parts alpha:Alpha_chains:Alpha-Ketten=#1 beta:Beta_chains:Beta-Ketten=#2 heme:Haem_with_iron:Häm_mit_Eisen:B:heme=#3
+
+antibody | 🛡️ | Antibody (IgG) | Antikörper (IgG) | molecules
+  source pdb 1igt
+  whole I:antibody_structure I:igg I:fab_region I:antibody_classes B:antibody
+  fact An antibody has the shape of a Y. The two tips grasp the germ, the stem calls the rest of the defence. | Ein Antikörper sieht aus wie ein Y. Die beiden Spitzen greifen den Erreger, der Stiel ruft die übrige Abwehr.
+  parts heavy:Heavy_chains_(arms):Schwere_Ketten_(Arme):I:heavy_chains=#2:1-235 light:Light_chains:Leichte_Ketten:I:light_chains=#1 fc:Fc_region_(stem):Fc-Teil_(Stiel):I:fc_region=#2:236-999 sugar:Sugar_chains:Zuckerketten=#3,4
+
+nucleosome | 🧬 | DNA on its spool (nucleosome) | DNA auf ihrer Spule (Nukleosom) | molecules
+  source pdb 1kx5
+  whole Z:nucleosome Z:chromatin Z:histone B:histone B:double_helix B:dna Z:histone_acetylation
+  fact The DNA of a single cell is about two metres long. It fits into the nucleus because it is wound on millions of such spools. | Die DNA einer einzigen Zelle ist etwa zwei Meter lang. Sie passt in den Kern, weil sie auf Millionen solcher Spulen gewickelt ist.
+  parts dna:DNA:DNA:Z:dna=#1,2 h3:Histone_H3:Histon_H3=#3 h4:Histone_H4:Histon_H4=#4 h2a:Histone_H2A:Histon_H2A=#5 h2b:Histone_H2B:Histon_H2B=#6
+
+ribosome | 🏭 | Human ribosome | Ribosom des Menschen | molecules
+  source pdb 4v6x
+  whole Z:ribosome B:ribosome Z:rrna B:rrna
+  fact The ribosome builds all proteins of the body. Its core is made not of protein but of RNA. | Das Ribosom baut alle Proteine des Körpers. Sein Kern besteht nicht aus Protein, sondern aus RNA.
+  parts small:Small_subunit,_proteins:Kleine_Untereinheit,_Proteine:Z:small_subunit=#2-35 smallrna:Small_subunit,_RNA:Kleine_Untereinheit,_RNA:Z:small_subunit=#36 large:Large_subunit,_proteins:Große_Untereinheit,_Proteine:Z:large_subunit=#38-84 largerna:Large_subunit,_RNA:Große_Untereinheit,_RNA:Z:large_subunit=#85-87 trna:Transfer_RNA:Transfer-RNA:Z:trna=#37 ef2:Elongation_factor_2:Elongationsfaktor_2=#1
+
+atpsynthase | ⚙️ | ATP synthase | ATP-Synthase | molecules
+  source pdb 6j5i
+  whole Z:atp_synthase B:atp_synthase
+  fact This is a real motor: protons turn the ring, more than a hundred times a second, and the head makes ATP. In a day you make about your own weight of it. | Das ist ein echter Motor: Protonen drehen den Ring, über hundertmal in der Sekunde, und der Kopf macht ATP. Am Tag entsteht davon etwa dein Körpergewicht.
+  parts alpha:Head,_alpha:Kopf,_Alpha=#1 beta:Head,_beta:Kopf,_Beta=#2 axle:Axle:Achse=#4-6 ring:Turning_ring:Drehender_Ring=#18 stator:Side_stalk:Seitlicher_Halter=#7-10 membrane:Part_in_the_membrane:Teil_in_der_Membran=#11-17,19 inhibitor:Brake_(inhibitor):Bremse_(Hemmstoff)=#3
+
+respirasome | 🔋 | Respiratory chain | Atmungskette | molecules
+  source pdb 5xth
+  whole B:respiratory_chain Z:electron_transport_chain
+  fact Three machines of the respiratory chain stand together here. They use the oxygen you breathe to pump protons. | Drei Maschinen der Atmungskette stehen hier zusammen. Mit dem Sauerstoff, den du atmest, pumpen sie Protonen.
+  parts c1:Complex_I:Komplex_I:B:complex_1=#1-44 c3:Complex_III:Komplex_III:B:complex_3=#58-68 c4:Complex_IV:Komplex_IV:B:complex_4=#45-57
+
+sodiumpump | 🔁 | Sodium-potassium pump | Natrium-Kalium-Pumpe | molecules
+  source pdb 3b8e
+  whole Z:sodium_potassium_pump B:sodium_potassium_pump U:renal_na_k_atpase
+  fact At every step this pump moves three sodium ions out and two potassium ions in. At rest it uses about a fifth of your energy. | Bei jedem Schritt schafft diese Pumpe drei Natrium hinaus und zwei Kalium hinein. In Ruhe braucht sie etwa ein Fünftel deiner Energie.
+  parts alpha:Pump_(alpha):Pumpe_(Alpha)=A beta:Helper_(beta):Helfer_(Beta)=B gamma:Regulator_(gamma):Regler_(Gamma)=G ions:Potassium_sites_(rubidium):Kaliumplätze_(Rubidium)=A/RB
+
+protonpump | 🧪 | Proton pump (V-ATPase) | Protonenpumpe (V-ATPase) | molecules
+  source pdb 6wm3
+  whole Z:proton_pump U:h_atpase
+  fact This pump makes the inside of lysosomes sour and helps the kidney to get rid of acid. | Diese Pumpe macht das Innere der Lysosomen sauer und hilft der Niere, Säure loszuwerden.
+  parts a:Head,_part_A:Kopf,_Teil_A=#12 b:Head,_part_B:Kopf,_Teil_B=#13 axle:Axle:Achse=#11,15,16 stator:Side_stalks:Seitliche_Halter=#2-4,17 ring:Turning_ring:Drehender_Ring=#9,10 gate:Proton_channel:Protonenkanal=#1 helper:Helper_proteins:Helferproteine=#5-8
+
+spike | 🦠 | Coronavirus spike on its receptor | Corona-Stachel am Rezeptor | molecules
+  source pdb 7a94
+  whole X:covid X:long_covid I:viruses I:antigen I:mrna_vaccine
+  fact With its spike the coronavirus holds on to the protein ACE2 on our cells. The vaccines teach the defence to recognise the spike. | Mit dem Stachel hält sich das Coronavirus am Protein ACE2 unserer Zellen fest. Die Impfung lehrt die Abwehr, den Stachel zu erkennen.
+  parts rbd:Gripping_part_(RBD):Greifer_(RBD)=#1:330-528 ntd:Outer_part_(NTD):Äußerer_Teil_(NTD)=#1:1-305 s1:Rest_of_S1:Rest_von_S1=#1:306-329,#1:529-685 s2:Stem_(S2):Stamm_(S2)=#1:686-1300 ace2:Receptor_ACE2:Rezeptor_ACE2=#2 sugar:Sugar_coat:Zuckerhülle=#3
+
+flu | 🤧 | Influenza haemagglutinin | Grippe-Stachel (Hämagglutinin) | molecules
+  source pdb 1ruz
+  whole X:influenza I:antigenic_drift I:viruses
+  fact This is the spike of the 1918 influenza virus. The H in names like H1N1 stands for it. | Das ist der Stachel des Grippevirus von 1918. Das H in Namen wie H1N1 steht für ihn.
+  parts head:Head_(HA1):Kopf_(HA1)=#1 stem:Stem_(HA2):Stiel_(HA2)=#2 sugar:Sugars:Zucker=#3,4
+
+poliovirus | 🦠 | Poliovirus | Poliovirus | molecules
+  source pdb 1hxs-assembly1
+  whole X:polio I:viruses
+  fact The shell of the poliovirus is made of 60 copies of each of four proteins. Thanks to vaccination polio has almost disappeared. | Die Hülle des Poliovirus besteht aus je 60 Kopien von vier Proteinen. Dank der Impfung ist Kinderlähmung fast verschwunden.
+  parts vp1:Protein_VP1:Protein_VP1=#1 vp2:Protein_VP2:Protein_VP2=#2 vp3:Protein_VP3:Protein_VP3=#3 vp4:Protein_VP4_(inside):Protein_VP4_(innen)=#4
+
+hivcapsid | 🦠 | Capsid of HIV | Kapsid von HIV | molecules
+  source pdb 3j3q
+  whole X:hiv I:hiv I:viruses
+  fact The cone that protects the genes of HIV is built from about 1,300 copies of one protein, in rings of six and exactly twelve rings of five. | Der Kegel, der das Erbgut von HIV schützt, besteht aus etwa 1300 Kopien eines Proteins, in Sechserringen und genau zwölf Fünferringen.
+  parts six:Rings_of_six:Sechserringe=hex five:Rings_of_five:Fünferringe=pent
+
+gpcr | 📡 | Receptor for adrenaline | Rezeptor für Adrenalin | molecules
+  source pdb 3sn6
+  whole Z:gpcr_receptor E:gpcr C:beta2_receptor
+  fact About a third of all medicines act on receptors of this family. Here the receptor is just waking up its G protein. | Etwa ein Drittel aller Medikamente wirkt auf Rezeptoren dieser Familie. Hier weckt der Rezeptor gerade sein G-Protein.
+  parts receptor:Receptor_in_the_membrane:Rezeptor_in_der_Membran=#4:1-400 alpha:G_protein,_alpha:G-Protein,_Alpha:Z:g_protein=#1 beta:G_protein,_beta:G-Protein,_Beta:B:g_protein=#2 gamma:G_protein,_gamma:G-Protein,_Gamma:B:g_protein=#3 drug:Medicine:Wirkstoff=R/P0G
+
+tcellreceptor | 🤝 | T cell receptor and MHC | T-Zell-Rezeptor und MHC | molecules
+  source pdb 1ao7
+  whole I:t_cell_receptor I:mhc I:antigen_recognition I:antigen_processing
+  fact A cell shows a small piece of virus in its hand, and a T cell checks it. If it fits, the T cell strikes. | Eine Zelle zeigt ein Stückchen Virus vor, und eine T-Zelle prüft es. Passt es, schlägt die T-Zelle zu.
+  parts mhc:MHC_class_I:MHC-Klasse_I:I:mhc_1=#1 b2m:Beta-2_microglobulin:Beta-2-Mikroglobulin:I:mhc_1=#2 peptide:Piece_of_virus:Virusstückchen:I:antigen=#3 tcra:T_cell_receptor,_alpha:T-Zell-Rezeptor,_Alpha=#4 tcrb:T_cell_receptor,_beta:T-Zell-Rezeptor,_Beta=#5
+
+mac | 🕳️ | Membrane attack complex | Membranangriffskomplex | molecules
+  source pdb 6h03
+  whole I:membrane_attack_complex I:complement_system
+  fact The complement system drills this hole into the skin of bacteria. Water streams in and the germ bursts. | Das Komplementsystem bohrt dieses Loch in die Hülle von Bakterien. Wasser strömt ein und der Keim platzt.
+  parts c5b:C5b:C5b:I:c5b=#1 c6:C6:C6=#6 c7:C7:C7=#3 c8:C8:C8=#2,4,5 c9:C9_(18_copies):C9_(18-mal)=#7
+
+trna | 🧬 | Transfer RNA | Transfer-RNA | molecules
+  source pdb 1ehz
+  whole Z:trna B:trna
+  fact At one end it carries an amino acid, at the other it reads three letters of the genetic code. | An einem Ende trägt sie eine Aminosäure, am anderen liest sie drei Buchstaben des genetischen Codes.
+  parts acceptor:Stem_for_the_amino_acid:Stiel_für_die_Aminosäure=A:1-7,A:66-76 darm:D_arm:D-Arm=A:8-25 anticodon:Anticodon:Anticodon:Z:anticodon=A:34-36 anticodonarm:Anticodon_arm:Anticodon-Arm=A:26-33,A:37-43 variable:Variable_loop:Variable_Schleife=A:44-48 tarm:T_arm:T-Arm=A:49-65
+
+polymerase | 📝 | RNA polymerase copies a gene | RNA-Polymerase schreibt ein Gen ab | molecules
+  source pdb 5flm
+  whole Z:rna_polymerase_ii B:rna_polymerase
+  fact This machine opens the DNA and writes a copy of a gene in RNA. The poison of the death cap blocks exactly this step. | Diese Maschine öffnet die DNA und schreibt ein Gen als RNA ab. Das Gift des Knollenblätterpilzes blockiert genau das.
+  parts rpb1:Subunit_1:Untereinheit_1=#1 rpb2:Subunit_2:Untereinheit_2=#2 others:Other_subunits:Übrige_Untereinheiten=#3-12 dna:DNA:DNA:Z:dna=#13,15 rna:New_RNA:Neue_RNA:Z:mrna=#14
+
+nuclearpore | ⭕ | Nuclear pore | Kernpore | molecules
+  source pdb 7r5k-assembly1
+  whole Z:nuclear_pore
+  fact The pore in the cell nucleus is built from about a thousand protein molecules. It decides what may go in and out. | Die Pore im Zellkern besteht aus etwa tausend Proteinmolekülen. Sie entscheidet, was hinein und hinaus darf.
+  parts outer:Outer_rings:Äußere_Ringe=#13-22 inner:Inner_ring:Innerer_Ring=#4-7,9 channel:Central_channel:Zentraler_Kanal=#10-12,23 membrane:Anchor_in_the_membrane:Anker_in_der_Membran=#2,3,8 filaments:Filaments_towards_the_cell_fluid:Fäden_zum_Zellplasma=#1,24,25
+
+proteasome | 🗑️ | Proteasome | Proteasom | molecules
+  source pdb 5gjr
+  whole Z:proteasome B:ubiquitin_proteasome I:proteasome_immune
+  fact The proteasome is the shredder of the cell: it pulls worn-out proteins in and cuts them up. | Das Proteasom ist der Reißwolf der Zelle: Es zieht ausgediente Proteine hinein und zerschneidet sie.
+  parts lid:Caps_that_recognise_the_protein:Kappen,_die_das_Protein_erkennen=#7-18 motor:Motor_rings:Motorringe=#1-6 alpha:Gate_rings_(alpha):Torringe_(Alpha)=#19-25 beta:Cutting_rings_(beta):Schneideringe_(Beta)=#26-32
+
+chaperone | 🧺 | Folding helper (chaperone) | Faltungshelfer (Chaperon) | molecules
+  source pdb 1aon
+  whole Z:chaperone B:chaperone
+  fact In this barrel a new protein can fold in peace, without sticking to others. This one comes from bacteria; our mitochondria have a similar one. | In diesem Fass kann sich ein neues Protein in Ruhe falten, ohne mit anderen zu verkleben. Dieses stammt aus Bakterien; unsere Mitochondrien haben ein ähnliches.
+  parts lid:Lid:Deckel=#2 upper:Closed_ring:Geschlossener_Ring=A-G lower:Open_ring:Offener_Ring=H-N
+
+actomyosin | 💪 | Actin and myosin | Aktin und Myosin | molecules
+  source pdb 5jlh
+  whole M:myosin_ii M:muscle_actin
+  fact Every movement comes from this: the heads of the myosin pull on the thread of actin, again and again. | Jede Bewegung kommt daher: Die Köpfe des Myosins ziehen am Aktinfaden, immer wieder.
+  parts actin:Actin_thread:Aktinfaden:Z:actin=#1 myosin:Myosin_heads:Myosinköpfe:Z:myosin=#2 tropomyosin:Tropomyosin:Tropomyosin:M:tropomyosin=#3
+
+achreceptor | ⚡ | Receptor between nerve and muscle | Rezeptor zwischen Nerv und Muskel | molecules
+  source pdb 7qko
+  whole M:muscle_acetylcholine Z:ion_channel_receptor
+  fact When the nerve releases acetylcholine this channel opens and the muscle twitches. This one comes from the electric ray. | Schüttet der Nerv Acetylcholin aus, öffnet sich dieser Kanal und der Muskel zuckt. Dieser stammt vom Zitterrochen.
+  parts alpha:Alpha_(two):Alpha_(zwei)=#1 beta:Beta:Beta=#2 delta:Delta:Delta=#3 gamma:Gamma:Gamma=#4
+
+gabareceptor | 😴 | GABA receptor with anaesthetic | GABA-Rezeptor mit Narkosemittel | molecules
+  source pdb 6x3t
+  whole B:gaba
+  fact GABA calms nerve cells. Sleeping pills and the anaesthetic propofol, seen here in its place, strengthen its effect. | GABA beruhigt Nervenzellen. Schlafmittel und das Narkosemittel Propofol, hier an seinem Platz, verstärken die Wirkung.
+  parts alpha:Alpha_(two):Alpha_(zwei)=#2 beta:Beta_(two):Beta_(zwei)=#1 gamma:Gamma:Gamma=#3 transmitter:GABA:GABA=#10 propofol:Propofol:Propofol=#11
+
+potassiumchannel | 🚪 | Voltage-gated potassium channel | Spannungsgesteuerter Kaliumkanal | molecules
+  source pdb 2r9r-assembly1
+  whole Z:voltage_gated_channel Z:channel_protein
+  fact Such channels end every nerve impulse: they feel the voltage, open, and let potassium out. | Solche Kanäle beenden jeden Nervenimpuls: Sie spüren die Spannung, öffnen sich und lassen Kalium hinaus.
+  parts pore:Pore:Pore=#2:311-450 sensor:Voltage_sensors:Spannungsfühler=#2:145-310 t1:Connection_inside:Verbindung_innen=#2:1-144 beta:Beta_subunits:Beta-Untereinheiten=#1 ions:Potassium_in_the_pore:Kalium_in_der_Pore=#4
+
+aquaporin | 💧 | Water channel (aquaporin) | Wasserkanal (Aquaporin) | molecules
+  source pdb 1j4n-assembly1
+  whole Z:aquaporin U:aquaporin_1
+  fact Up to three billion water molecules a second pass through one such channel, in single file. | Durch einen solchen Kanal passen bis zu drei Milliarden Wassermoleküle in der Sekunde, eines hinter dem anderen.
+  parts one:First_channel:Erster_Kanal=A two:Second_channel:Zweiter_Kanal=A-2 three:Third_channel:Dritter_Kanal=A-3 four:Fourth_channel:Vierter_Kanal=A-4
+
+connexon | 🔗 | Gap junction between two cells | Verbindung zweier Zellen (Gap Junction) | molecules
+  source pdb 2zw3-assembly1
+  whole Z:connexon Z:gap_junction_cell C:gap_junction
+  fact Through such tunnels the heartbeat jumps from cell to cell. The one shown here works in the inner ear. | Durch solche Tunnel springt der Herzschlag von Zelle zu Zelle. Der hier gezeigte arbeitet im Innenohr.
+  parts one:Half_of_one_cell:Hälfte_der_einen_Zelle=A-F two:Half_of_the_other_cell:Hälfte_der_anderen_Zelle=copy2
+
+cftr | 🫁 | Chloride channel CFTR | Chloridkanal CFTR | molecules
+  source pdb 5uak
+  whole R:cftr R:cystic_fibrosis X:cystic_fibrosis
+  fact In cystic fibrosis this channel is faulty. In most patients a single amino acid is missing in the first motor part. | Bei Mukoviszidose ist dieser Kanal defekt. Bei den meisten Kranken fehlt eine einzige Aminosäure im ersten Motorteil.
+  parts tmd1:Membrane_part_1:Membranteil_1=A:1-389 nbd1:Motor_part_1:Motorteil_1=A:390-645 tmd2:Membrane_part_2:Membranteil_2=A:846-1173 nbd2:Motor_part_2:Motorteil_2=A:1174-1480 r:Regulator:Regler=#2
+
+glut1 | 🍬 | Glucose transporter GLUT1 | Glukose-Transporter GLUT1 | molecules
+  source pdb 4pyp
+  whole Z:glut_transporter B:glut_transporter
+  fact This door lets sugar into red blood cells and into the brain. It swings open to one side, then to the other. | Diese Tür lässt Zucker in rote Blutkörperchen und ins Gehirn. Sie öffnet sich mal zur einen, mal zur anderen Seite.
+  parts first:First_half:Erste_Hälfte=A:1-206 link:Link_inside_the_cell:Verbindung_in_der_Zelle=A:207-271 second:Second_half:Zweite_Hälfte=A:272-500 guest:Molecule_in_the_sugar_site:Molekül_am_Zuckerplatz=#2
+
+insulin | 💉 | Insulin (six together) | Insulin (sechs zusammen) | molecules
+  source pdb 4ins
+  whole B:insulin E:insulin D:insulin
+  fact In the pancreas insulin is stored in groups of six around zinc. In 1921 it was first isolated, and it still saves lives every day. | In der Bauchspeicheldrüse liegt Insulin zu sechst um Zink gelagert. 1921 wurde es erstmals gewonnen und rettet bis heute täglich Leben.
+  parts a:A_chains:A-Ketten=#1 b:B_chains:B-Ketten=#2 zinc:Zinc:Zink=#3
+
+insulinreceptor | 🔑 | Insulin at its receptor | Insulin am Rezeptor | molecules
+  source pdb 6pxv
+  whole B:insulin_receptor E:receptor_tyrosine_kinase Z:rtk_receptor
+  fact When insulin docks here, the receptor takes the shape of a T and tells the cell to take up sugar. | Dockt hier Insulin an, nimmt der Rezeptor die Form eines T an und sagt der Zelle, sie soll Zucker aufnehmen.
+  parts one:Receptor,_first_half:Rezeptor,_erste_Hälfte=A two:Receptor,_second_half:Rezeptor,_zweite_Hälfte=C insulin:Insulin:Insulin=#2
+
+growthhormone | 📏 | Growth hormone at its receptor | Wachstumshormon am Rezeptor | molecules
+  source pdb 1hwg
+  whole E:jak_stat_receptor
+  fact One hormone holds two receptors together. Only as a pair do they give the signal to grow. | Ein Hormon hält zwei Rezeptoren zusammen. Erst als Paar geben sie das Signal zum Wachsen.
+  parts hormone:Growth_hormone:Wachstumshormon:E:growth_hormone=#1 one:First_receptor:Erster_Rezeptor=B two:Second_receptor:Zweiter_Rezeptor=C
+
+p53 | 🚨 | p53 on DNA | p53 an der DNA | molecules
+  source pdb 1tup
+  whole Z:p53
+  fact p53 is called the guardian of the genome. In about half of all cancers it is damaged. | p53 heißt der Wächter des Erbguts. Bei etwa der Hälfte aller Krebserkrankungen ist es beschädigt.
+  parts one:First_p53:Erstes_p53=A two:Second_p53:Zweites_p53=B three:Third_p53:Drittes_p53=C dna:DNA:DNA:Z:dna=#1,2
+
+cox2 | 💊 | COX-2 with a painkiller | COX-2 mit Schmerzmittel | molecules
+  source pdb 5kir
+  whole B:cyclooxygenase
+  fact This enzyme makes messengers for pain and fever. Ibuprofen and aspirin block it; here rofecoxib sits in its place. | Dieses Enzym macht Botenstoffe für Schmerz und Fieber. Ibuprofen und Aspirin blockieren es; hier steckt Rofecoxib darin.
+  parts one:First_half:Erste_Hälfte=A two:Second_half:Zweite_Hälfte=B heme:Haem:Häm:B:heme=#4 drug:Rofecoxib:Rofecoxib=#3 sugar:Sugars:Zucker=#2,5
+
+tau | 🧠 | Tau fibril (Alzheimer) | Tau-Fibrille (Alzheimer) | molecules
+  source pdb 5o3l
+  whole X:alzheimer
+  fact In Alzheimer's disease the protein tau piles up like this in nerve cells. This picture was made from the brain of a patient. | Bei Alzheimer stapelt sich das Protein Tau so in den Nervenzellen. Dieses Bild wurde aus dem Gehirn eines Kranken gewonnen.
+  parts one:First_strand:Erster_Strang=strand1 two:Second_strand:Zweiter_Strang=strand2
+
+fibrinogen | 🩹 | Fibrinogen | Fibrinogen | molecules
+  source pdb 3ghg
+  whole C:fibrinogen
+  fact When you bleed, thrombin cuts off small caps from this molecule. Then the threads join and close the wound. | Wenn du blutest, schneidet Thrombin kleine Kappen von diesem Molekül. Dann verbinden sich die Fäden und schließen die Wunde.
+  parts alpha:Alpha_chains:Alpha-Ketten=A,D beta:Beta_chains:Beta-Ketten=B,E gamma:Gamma_chains:Gamma-Ketten=C,F
+
+albumin | 🥚 | Albumin | Albumin | molecules
+  source pdb 1ao6
+  whole C:albumin B:albumin
+  fact Albumin is the most common protein in the blood. It carries hormones, fats and medicines and keeps water in the vessels. | Albumin ist das häufigste Protein im Blut. Es trägt Hormone, Fette und Medikamente und hält Wasser in den Gefäßen.
+  parts one:First_part:Erster_Teil=A:1-195 two:Second_part:Zweiter_Teil=A:196-383 three:Third_part:Dritter_Teil=A:384-585
+
+ferritin | 🧲 | Ferritin, the iron store | Ferritin, der Eisenspeicher | molecules
+  source pdb 1fha-assembly1
+  whole B:ferritin
+  fact This hollow ball can store up to about 4,500 atoms of iron. A little ferritin in the blood shows how full the store is. | Diese Hohlkugel kann bis zu etwa 4500 Eisenatome speichern. Ein wenig Ferritin im Blut zeigt, wie voll der Speicher ist.
+  parts shell:Shell_(cut_open):Hülle_(geöffnet)=#1 iron:Iron_sites:Eisenplätze=#2
+
+collagen | 🪢 | Collagen | Kollagen | molecules
+  source pdb 1cag
+  whole Z:collagen B:collagen
+  fact Three chains wind round each other like a rope. Collagen is the most common protein of the body; without vitamin C it becomes weak. | Drei Ketten winden sich umeinander wie ein Seil. Kollagen ist das häufigste Protein des Körpers; ohne Vitamin C wird es schwach.
+  parts one:First_chain:Erste_Kette=A two:Second_chain:Zweite_Kette=B three:Third_chain:Dritte_Kette=C

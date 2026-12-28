@@ -5,6 +5,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { SIZE, SP, GRID } from './consts.js';
 import { cutLook } from './motifs.js';
+import { BODIES } from './bodies.js';
 
 const part = (key, name, bk, color) => ({key, name, bk, color});
 const N = 'nervous-system/', S = 'skin-and-senses/', R = 'respiratory-system/', U = 'urinary-system/';
@@ -121,6 +122,8 @@ export const PARTS = {
     part('outer_ear', 'Ear canal', S+'outer_ear', [.75,.6,.9]), part('atlas', 'Atlas', K+'atlas', [.95,.6,.45]), part('axis', 'Axis', K+'axis', [.6,.8,.55]), part('cervical_vertebrae', 'Cervical vertebrae', K+'cervical_vertebrae', [.7,.8,.85]),
     part('spinal_cord', 'Spinal cord', N+'spinal_cord', [.98,.85,.35]), part('internal_carotid', 'Internal carotid artery', C+'internal_carotid', [.95,.2,.15]), part('internal_jugular_vein', 'Internal jugular vein', C+'internal_jugular_vein', [.25,.45,.95])],
 };
+// the models of tools/bodies.txt
+for (const m in BODIES) PARTS[m] = BODIES[m].parts.map(([key, name, , bk, color]) => part(key, name, bk, color));
 
 export const HIGHLIGHT = new THREE.Color(1, .82, .1);
 const texture = (n, data) => { const x = new THREE.Data3DTexture(data, n, n, n); x.wrapS = x.wrapT = x.wrapR = THREE.RepeatWrapping; x.format = THREE.RedFormat; x.type = THREE.UnsignedByteType; x.minFilter = x.magFilter = THREE.NearestFilter; x.unpackAlignment = 1; x.needsUpdate = true; return x; };

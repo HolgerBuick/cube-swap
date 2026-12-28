@@ -187,7 +187,7 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
   const stored = () => o.evaluate(async () => (await (await caches.open('cube-swap-scans-1')).keys()).length);
   await o.waitForTimeout(11000);
   check('the browser does not fetch all scans by itself', await stored() < 3, String(await stored()));
-  const allScans = [...fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/const MODELS = \[(.*?)\]/)[1].matchAll(/'(.*?)'/g)].map(m => m[1]), inFolder = fs.readdirSync(path.join(ROOT, 'models')).map(f => 'models/' + f);
+  const allScans = [...fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/const MODELS = \[(.*?)\]/s)[1].matchAll(/'(.*?)'/g)].map(m => m[1]), inFolder = fs.readdirSync(path.join(ROOT, 'models')).map(f => 'models/' + f);
   check('every scan is stored offline', inFolder.every(f => allScans.includes(f)) && allScans.every(f => inFolder.includes(f)), inFolder.filter(f => !allScans.includes(f)).concat(allScans.filter(f => !inFolder.includes(f))).join());
   await o.click('#menubtn'); await o.click('[data-sect=settings]'); await o.click('#offline');
   for (let i=0;i<120 && await stored() < allScans.length;i++) await o.waitForTimeout(500);

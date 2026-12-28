@@ -43,7 +43,7 @@
   <button id="sound"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg><span id="soundtxt">Sound: on</span></button>
   <button id="lang"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Language: English</span></button>
   <button id="keysbtn"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg>Mouse &amp; keyboard</button>
-  <button id="offline" hidden><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4.3 4.3 0 0 1-.5 8.5M12 11v9M8.5 16.5L12 20l3.5-3.5"/></svg><span id="offlinetxt">Save all pictures for offline (60 MB)</span></button>
+  <button id="offline" hidden><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4.3 4.3 0 0 1-.5 8.5M12 11v9M8.5 16.5L12 20l3.5-3.5"/></svg><span id="offlinetxt">Save all pictures for offline (75 MB)</span></button>
   </div>
   <button id="tourbtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>How to play</button>
   <hb-menue name="Cube Swap"></hb-menue>
@@ -130,14 +130,16 @@
         <option value="canyons">🏜️ Canyons &amp; craters</option>
         <option value="dragon">🐉 Stanford dragon</option>
       </optgroup>
-      <optgroup label="Body models with names">
+      <optgroup label="Organs" data-bodies="organs">
         <option value="heartparts">🫀 Heart: chambers and vessels</option>
         <option value="lungs">🫁 Lungs</option>
         <option value="kidneys">🫘 Kidneys</option>
         <option value="eye">👁️ Eye</option>
         <option value="brainparts">🧠 Brain: lobes and inside</option>
-        <option value="skullparts">💀 Skull: every bone</option>
         <option value="digestion">🍽️ Digestive organs</option>
+      </optgroup>
+      <optgroup label="Bones &amp; joints" data-bodies="bones">
+        <option value="skullparts">💀 Skull: every bone</option>
         <option value="ribcage">🫁 Rib cage</option>
         <option value="shoulder">💪 Shoulder</option>
         <option value="hands">✋ Bones of the hand</option>
@@ -145,7 +147,13 @@
         <option value="feet">🦶 Bones of the foot</option>
         <option value="pelvis">🦴 Pelvis</option>
         <option value="neckspine">🦴 Neck and spine</option>
+      </optgroup>
+      <optgroup label="Muscles" data-bodies="muscles">
         <option value="face">😀 Face muscles</option>
+      </optgroup>
+      <optgroup label="Vessels &amp; nerves" data-bodies="vessels">
+      </optgroup>
+      <optgroup label="Molecules of life" data-bodies="molecules">
       </optgroup>
       <optgroup label="Medical (real scans)">
         <option value="brain">🧠 Brain</option>
@@ -208,15 +216,17 @@ import { SP, SIZE, CR, GRID, setGrid } from './js/consts.js';
 import { brainMat, makePattern, basePattern, unpackCells } from './js/motifs.js';
 import { MATERIALS, generate } from './js/generate.js';
 import { makeLive } from './js/live.js';
-import { buildScan } from './js/scanmesh.js';
+import { buildScan, unpackBody } from './js/scanmesh.js';
 import { buildRelief } from './js/relief.js';
 import * as P from './js/puzzle.js';
 import { photoMat, hasPhoto, storePhoto, photoPieces } from './js/photo.js';
 import { FACTS } from './js/facts.js';
+import { BODIES } from './js/bodies.js';
 import { addSticker } from './js/album.js';
 import { t, lang, setLang, translatePage, missing } from './js/i18n.js';
 import { play, soundOn, setSound, unlockSound, setMusic } from './js/sound.js';
 
+for (const m in BODIES) document.querySelector(`[data-bodies=${BODIES[m].group}]`).append(new Option(BODIES[m].icon + ' ' + BODIES[m].en, m));      // tools/bodies.txt
 translatePage(document.body);
 for (const a of document.querySelectorAll('[title]')) a.title = t(a.title);
 window.Aussehen.male();
@@ -537,6 +547,14 @@ let scored = false, ownSettings = null;                                 // alrea
 const GAME_KEY = embedded ? 'cubeswap-game-baukasten' : 'cubeswap-game', VIEW_KEY = 'cubeswap-view';
 let viewing = embedded, gameKeep = null; try { const v = localStorage.getItem(GAME_KEY); if (v) viewing = v === '0'; } catch {}
 const rememberView = () => { try { localStorage.setItem(VIEW_KEY, shownMotif); } catch {} };
+// how near a picture is looked at: a slim one (an arm, a whole skeleton) from closer by
+function lookFrom(){
+  const far = camera.userMin*.82; if (!isMesh(shownMotif)) return far;
+  let w = 0, h = 0; cubes.forEach((c, n) => { const p = c.userData.piece; if (!p || !p.geometry.attributes.position) return; const a = p.geometry.attributes.position, o = slots[n];
+    for (let i=0;i<a.count;i+=3){ w = Math.max(w, Math.hypot(a.getX(i) + o.x, a.getZ(i) + o.z)); h = Math.max(h, Math.abs(a.getY(i) + o.y)); } });
+  const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  return Math.min(far, Math.max(camera.userMin*.4, w + 1.05*w/(tan*Math.min(1, camera.aspect)), .4*w + 1.4*h/tan));
+}
 function setViewing(on, quiet){
   if (!quiet && (pending || on && gameInProgress() && !confirm(t('Stop this puzzle?')))) return;
   viewing = on; if (!quiet) try { localStorage.setItem(GAME_KEY, on ? '0' : '1'); } catch {}
@@ -545,7 +563,8 @@ function setViewing(on, quiet){
   else { setParts(false); if (gameKeep){ setGlassMode(gameKeep.glass); setMode(gameKeep.mode, true); gameKeep = null; } }
   hintOn = false; $('hint').classList.remove('on'); setMusic(relax && !on); if (quiet) return;
   const size = on ? 3 : sizePref; paintParts();
-  size === GRID && shownMotif ? newLevel(null, true) : newLevel(shownMotif ? {shown:shownMotif, seed:genSeed, size} : null);
+  const cut = isMesh(shownMotif); nextUp = null; for (const k in scanGeoms) if (isMesh(k)){ if (k !== shownMotif) for (const g of scanGeoms[k]) if (g) g.dispose(); delete scanGeoms[k]; }      // to look at: true proportions; to play: stretched, for fuller cubes
+  size === GRID && shownMotif && !cut ? newLevel(null, true) : newLevel(shownMotif ? {shown:shownMotif, seed:genSeed, size} : null);
 }
 $('gamebtn').onclick = $('playbtn').onclick = () => setViewing(!viewing);
 $('packbtn').onclick = () => packTogether();
@@ -588,7 +607,7 @@ async function newLevel(restore, keepPieces){
     cubes.forEach((c, i) => { const q = restore.rots && restore.rots[i]; if (q){ c.userData.rot.fromArray(q); c.userData.rotVis.fromArray(q); } });
     try { if (restore.history) history = thaw(restore.history); if (restore.soff) thaw(restore.soff).forEach((o, k) => SOFF[k].copy(o)); } catch { history = []; }
   }
-  if (viewing){ root.visible = true; V.intro = null; rememberView(); if (shownMotif === 'photo') root.quaternion.setFromEuler(new THREE.Euler(0.12, -0.2, 0)); }
+  if (viewing){ root.visible = true; V.intro = null; rememberView(); if (!keepPieces) dist = lookFrom(); if (shownMotif === 'photo') root.quaternion.setFromEuler(new THREE.Euler(0.12, -0.2, 0)); }
   else if (before) startMix(before); else { if (shownMotif === 'photo') root.quaternion.setFromEuler(new THREE.Euler(0.12, -0.2, 0)); startIntro(); }
   place(); refresh();
   return true;
@@ -874,15 +893,18 @@ $('newpuz').onclick = () => { pendingLevel = null; $('lvtxt').textContent = leve
 
 
 /* ---------- content: one piece per cube (brain model or generated pebbles) ---------- */
-const MOTIFS = ['mix','brain','pebbles','beads','crystals','bigcrystals','planet','lego','plants','forest','fish','town','hilbert','knot','pipes','coral','castle','voxel','space','octopus','ship','train','clockwork','volcano','christmas','fair','fruit','music','egypt','farm','marbles','ski','japan','cell','sea','orrery','gyroid','attractor','hopf','fractaltree','platonic','foam','romanesco','shells','klein','orbitals','lattice','rubik','skull','heart','lungs','kidneys','eye','abdomen','torso','headct','ctabdomen','mrihead','cthead','mni','mrit2','visiblehuman','iguana','mrisurface','mnibrain','mountains','canyons','dragon','heartparts','brainparts','skullparts','digestion','ribcage','shoulder','hands','knee','feet','pelvis','neckspine','face','ctbelly','photo'];      // 'photo' stays last: it has no picture in icons/motifs.webp
+const MOTIFS = ['mix','brain','pebbles','beads','crystals','bigcrystals','planet','lego','plants','forest','fish','town','hilbert','knot','pipes','coral','castle','voxel','space','octopus','ship','train','clockwork','volcano','christmas','fair','fruit','music','egypt','farm','marbles','ski','japan','cell','sea','orrery','gyroid','attractor','hopf','fractaltree','platonic','foam','romanesco','shells','klein','orbitals','lattice','rubik','skull','heart','lungs','kidneys','eye','abdomen','torso','headct','ctabdomen','mrihead','cthead','mni','mrit2','visiblehuman','iguana','mrisurface','mnibrain','mountains','canyons','dragon','heartparts','brainparts','skullparts','digestion','ribcage','shoulder','hands','knee','feet','pelvis','neckspine','face','ctbelly',...Object.keys(BODIES),'photo'];      // 'photo' stays last: it has no picture in icons/motifs.webp
 MATERIALS.photoMat = photoMat;
 const MOTIF_NAME = {mix:'Mix', brain:'Brain', pebbles:'Pebbles', beads:'Beads', crystals:'Crystals', bigcrystals:'Large crystals', planet:'Planet', lego:'Lego', plants:'Garden', fruit:'Fruit', christmas:'Christmas village', fair:'Fun fair', music:'Music', egypt:'Ancient Egypt', farm:'Farm', marbles:'Marble run', ski:'Ski mountain', japan:'Japanese garden', cell:'Living cell', sea:'Living sea', orrery:'Moving planets', mountains:'Famous mountains', canyons:'Canyons & craters', dragon:'Stanford dragon', gyroid:'Minimal surface', attractor:'Strange attractor', hopf:'Linked rings', fractaltree:'Fractal tree', platonic:"Kepler's solids", forest:'Forest', fish:'Fish', town:'Town', hilbert:'Hilbert snake', coral:'Coral reef', lattice:'Molecules', foam:'Voronoi foam', romanesco:'Romanesco', shells:'Seashells', klein:'Klein bottle', orbitals:'Atomic orbitals', skull:'Skull', heart:'Heart', lungs:'Lungs', kidneys:'Kidneys', eye:'Eye', abdomen:'CT abdomen', torso:'CT body surface', ctabdomen:'CT slices (chest & belly)', cthead:'CT head slices', mni:'MRI brain slices', mrit2:'MRI T2 slices', visiblehuman:'Visible Human', iguana:'Iguana CT', mrisurface:'MRI head surface', mnibrain:'MRI brain surface', mrihead:'MRI slices', headct:'CT head', rubik:"Rubik's Cube", knot:'Knots', pipes:'Pipes', castle:'Castle', voxel:'Voxel terrain', space:'Space', octopus:'Octopus', ship:'Sailing ship', train:'Steam train', clockwork:'Clockwork', volcano:'Volcano & dinosaurs', photo:'My photo', heartparts:'Heart: chambers and vessels', brainparts:'Brain: lobes and inside', skullparts:'Skull: every bone', digestion:'Digestive organs', ribcage:'Rib cage', shoulder:'Shoulder', hands:'Bones of the hand', knee:'Knee', feet:'Bones of the foot', pelvis:'Pelvis', neckspine:'Neck and spine', face:'Face muscles', ctbelly:'CT slices (belly & pelvis)'};
+for (const m in BODIES) MOTIF_NAME[m] = BODIES[m].en;
 for (const k in MOTIF_NAME) MOTIF_NAME[k] = t(MOTIF_NAME[k]);
 const ALL_MOTIFS = MOTIFS.filter(m => m !== 'mix' && m !== 'photo');          // the built-in pictures
 let motifPref = 'mix'; const scanGeoms = {};
 // scanned models from Wikimedia Commons (reduced with tools/reduce_model.py): file, colour, material, orientation, credit line
 const Z_ANATOMY = '<a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a>, CC BY-SA 4.0, and BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan (simplified, recoloured)';
 const bodyModel = (m, name, rot = [0,0,0]) => ({file:`models/${m}.bin`, color:[1,1,1], mat:() => partsMat, rot, credit:`${name}: ${Z_ANATOMY}`});       // built by tools/from_humanmed.py
+const bodySource = s => s === 'hm' ? Z_ANATOMY : s === 'hra' ? '<a href="https://humanatlas.io/3d-reference-library" target="_blank" rel="noopener">HuBMAP Human Reference Atlas</a>, CC BY 4.0 (simplified, recoloured)'
+  : `<a href="https://www.rcsb.org/structure/${s.slice(4)}" target="_blank" rel="noopener">Protein Data Bank ${s.slice(4)}</a>, measured atom by atom, CC0 (drawn as a surface)`;      // tools/from_humanmed.py, from_hra.py, from_pdb.py
 const SCANS = {
   heartparts: bodyModel('heartparts', 'Heart: chambers and vessels'),
   brainparts: bodyModel('brainparts', 'Brain: lobes and inside'),
@@ -928,6 +950,7 @@ const SCANS = {
           credit:'Micro-CT of a desert iguana: Dr. Jessie Maisano, University of Texas High-Resolution X-ray CT Facility (DigiMorph), CC BY-NC 4.0, via <a href="https://github.com/niivue/niivue-demo-images" target="_blank" rel="noopener">niivue-demo-images</a>'},
   dragon: {file:'models/dragon.bin', fill:true, color:[0.36,0.72,0.55], mat:() => MATERIALS.gemMat, rot:[0,0,0],
           credit:'Laser scan of a dragon figure: <a href="https://graphics.stanford.edu/data/3Dscanrep/" target="_blank" rel="noopener">Stanford 3D Scanning Repository</a> (Stanford Computer Graphics Laboratory), simplified'},
+  ...Object.fromEntries(Object.entries(BODIES).map(([m, b]) => [m, {file:`models/${m}.body`, packed:true, color:[1,1,1], mat:() => partsMat, rot:b.rot || [0,0,0], credit:`${b.en}: ${bodySource(b.source)}`}])),
   mountains: {file:'models/mountains.dem', relief:['matterhorn','everest','fuji'], mat:() => MATERIALS.plantMat,
           credit:'Everest, Matterhorn and Mount Fuji, real heights: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen / AWS open data; SRTM and 3DEP courtesy of the U.S. Geological Survey)'},
   canyons: {file:'models/canyons.dem', relief:['crater','meteor','canyon'], mat:() => MATERIALS.plantMat,
@@ -1016,7 +1039,7 @@ function paintProgress(f, text){
 /* ---------- choose and prepare the motif ---------- */
 let nextUp = null;                                                  // the puzzle after this one, prepared while you play
 const newSeed = () => (Math.random()*4294967295 >>> 0) || 1;
-function chooseMotif(){ if (motifPref !== 'mix') return motifPref; const all = ALL_MOTIFS.filter(x => x !== shownMotif && !(saveData() && SCANS[x] && SCANS[x].vol)); return all[Math.random()*all.length|0]; }
+function chooseMotif(){ if (motifPref !== 'mix') return motifPref; const body = Math.random() < .25, all = ALL_MOTIFS.filter(x => x !== shownMotif && !!BODIES[x] === body && !(saveData() && SCANS[x] && SCANS[x].vol)); return all[Math.random()*all.length|0]; }
 function prepareNext(){
   if (viewing || pending || nextUp || !workerOK || document.hidden || navigator.deviceMemory <= 2 || (navigator.connection && navigator.connection.saveData)) return;
   const m = chooseMotif(), seed = newSeed(), mine = nextUp = {pref:motifPref, m, seed};
@@ -1027,7 +1050,7 @@ async function applyMotif(restore){
   const mine = ++wanted; clearTimeout(prepareNext.h);
   const saved = restore && MOTIFS.includes(restore.shown) && restore.shown !== 'mix', ready = !saved && nextUp && (nextUp.pref === motifPref || nextUp.m === motifPref) ? nextUp : null;
   const m = ready ? ready.m : saved ? restore.shown : chooseMotif();
-  if (!ready && jobs.size && !scanJobs[m + GRID]) stopWorker('not wanted any more');       // something else was being worked out: do not wait for it
+  if (!ready && jobs.size && !scanJobs[jobKey(m)]) stopWorker('not wanted any more');       // something else was being worked out: do not wait for it
   nextUp = null;
   let seed = ready ? ready.seed : restore && restore.seed || newSeed(), res, failed = false;
   if (!ready) delete progress[m];
@@ -1048,7 +1071,7 @@ async function applyMotif(restore){
   return true;
 }
 let shownMotif = null;
-const MOTIF_ICON = {mix:'🎲', brain:'🧠', pebbles:'🪨', beads:'🔮', crystals:'💎', bigcrystals:'💠', planet:'🪐', lego:'🧱', plants:'🌻', fruit:'🍉', christmas:'🎄', fair:'🎡', music:'🎹', egypt:'🐫', farm:'🚜', marbles:'🔵', ski:'⛷️', japan:'🌸', cell:'🦠', sea:'🐠', orrery:'☀️', mountains:'🏔️', canyons:'🏜️', dragon:'🐉', gyroid:'🌀', attractor:'🦋', hopf:'🪢', fractaltree:'🌳', platonic:'⭐', forest:'🌲', fish:'🐟', town:'🏙️', hilbert:'🐍', coral:'🪸', lattice:'⚛️', foam:'🫧', romanesco:'🥦', shells:'🐚', klein:'♾️', orbitals:'🔴', skull:'💀', heart:'🫀', abdomen:'🩻', torso:'🧍', ctabdomen:'🔬', cthead:'🔭', mni:'🧠', mrit2:'🧲', visiblehuman:'🧍', iguana:'🦎', mrisurface:'🙂', mnibrain:'🧠', mrihead:'🧲', headct:'🗿', rubik:'🟧', knot:'➰', pipes:'🚰', castle:'🏰', voxel:'🟩', space:'🚀', octopus:'🐙', ship:'⛵', train:'🚂', clockwork:'⚙️', volcano:'🌋', photo:'📷', heartparts:'🫀', brainparts:'🧠', skullparts:'💀', digestion:'🍽️', ribcage:'🫁', shoulder:'💪', hands:'✋', knee:'🦵', feet:'🦶', pelvis:'🦴', neckspine:'🦴', face:'😀', ctbelly:'🔬'};
+const MOTIF_ICON = {...Object.fromEntries(Object.entries(BODIES).map(([m, b]) => [m, b.icon])), mix:'🎲', brain:'🧠', pebbles:'🪨', beads:'🔮', crystals:'💎', bigcrystals:'💠', planet:'🪐', lego:'🧱', plants:'🌻', fruit:'🍉', christmas:'🎄', fair:'🎡', music:'🎹', egypt:'🐫', farm:'🚜', marbles:'🔵', ski:'⛷️', japan:'🌸', cell:'🦠', sea:'🐠', orrery:'☀️', mountains:'🏔️', canyons:'🏜️', dragon:'🐉', gyroid:'🌀', attractor:'🦋', hopf:'🪢', fractaltree:'🌳', platonic:'⭐', forest:'🌲', fish:'🐟', town:'🏙️', hilbert:'🐍', coral:'🪸', lattice:'⚛️', foam:'🫧', romanesco:'🥦', shells:'🐚', klein:'♾️', orbitals:'🔴', lungs:'🫁', kidneys:'🫘', eye:'👁️', skull:'💀', heart:'🫀', abdomen:'🩻', torso:'🧍', ctabdomen:'🔬', cthead:'🔭', mni:'🧠', mrit2:'🧲', visiblehuman:'🧍', iguana:'🦎', mrisurface:'🙂', mnibrain:'🧠', mrihead:'🧲', headct:'🗿', rubik:'🟧', knot:'➰', pipes:'🚰', castle:'🏰', voxel:'🟩', space:'🚀', octopus:'🐙', ship:'⛵', train:'🚂', clockwork:'⚙️', volcano:'🌋', photo:'📷', heartparts:'🫀', brainparts:'🧠', skullparts:'💀', digestion:'🍽️', ribcage:'🫁', shoulder:'💪', hands:'✋', knee:'🦵', feet:'🦶', pelvis:'🦴', neckspine:'🦴', face:'😀', ctbelly:'🔬'};
 function updateMotifLabel(){      // the button shows the motif on screen; with "Mix" the list says which one it is
   const o = $('motif').querySelector('option[value=mix]'); if (o) o.textContent = '🎲 ' + (shownMotif && motifPref === 'mix' ? t('Mix: {name}', {name:MOTIF_NAME[shownMotif]}) : t('Mix'));
   $('motifico').textContent = MOTIF_ICON[shownMotif || motifPref] || '🎲';
@@ -1141,20 +1164,21 @@ async function download(file, report){
   const all = new Uint8Array(n); let o = 0; for (const p of parts){ all.set(p, o); o += p.length; }
   return all.buffer;
 }
+const isMesh = m => !!SCANS[m] && !SCANS[m].vol && !SCANS[m].relief, jobKey = m => m + GRID + (viewing ? 'v' : '');
 const scanJobs = {};                                               // running downloads: a second request joins the first
 function loadScan(key){
   if (scanGeoms[key]) return Promise.resolve(scanGeoms[key]);
-  const size = GRID;                                               // cut for this size of cube
-  return scanJobs[key + size] ||= (async () => {
-    const S = SCANS[key], buf = await download(S.file, (f, mb) => showProgress(key, f, f === null ? t('Loading scan – {mb} MB', {mb:mb.toFixed(1)}) : t('Loading scan')));
-    if (size !== GRID) throw new Error('other size chosen');
-    const colors = !S.vol && PARTS[key] ? PARTS[key].map(p => p.color) : null;
-    const geoms = S.vol ? volumePieces(key, buf) : (await inBackground({scan:{buf, color:S.color, rot:S.rot, relief:S.relief, fill:S.fill, colors}}, f => showProgress(key, f, cutting()), () => ({geoms:S.relief ? buildRelief(buf, S.relief) : buildScan(buf, S.color, S.rot, S.fill, colors), mat:'brainMat'}))).geoms;
+  const job = jobKey(key), natural = viewing;                      // cut for this size of cube, and for looking or playing
+  return scanJobs[job] ||= (async () => {
+    const S = SCANS[key], file = await download(S.file, (f, mb) => showProgress(key, f, f === null ? t('Loading scan – {mb} MB', {mb:mb.toFixed(1)}) : t('Loading scan')));
+    if (job !== jobKey(key)) throw new Error('other size chosen');
+    const buf = S.packed ? await unpackBody(file) : file, colors = !S.vol && PARTS[key] ? PARTS[key].map(p => p.color) : null;
+    const geoms = S.vol ? volumePieces(key, buf) : (await inBackground({scan:{buf, color:S.color, rot:S.rot, relief:S.relief, fill:S.fill, colors, natural}}, f => showProgress(key, f, cutting()), () => ({geoms:S.relief ? buildRelief(buf, S.relief) : buildScan(buf, S.color, S.rot, S.fill, colors, natural), mat:'brainMat'}))).geoms;
     if (S.lab) try { geoms.lab = await unpackGrid(await download(S.lab, () => {})); } catch (err){ console.warn('No names for this scan', err); }
     geoms.forEach(g => { if (g) g.userData.keep = true; });
-    if (size !== GRID) throw new Error('other size chosen');
+    if (job !== jobKey(key)) throw new Error('other size chosen');
     return scanGeoms[key] = geoms;
-  })().finally(() => { delete scanJobs[key + size]; });                    // after a failure it is tried again the next time it is picked
+  })().finally(() => { delete scanJobs[job]; });                    // after a failure it is tried again the next time it is picked
 }
 
 /* ---------- input: rotate, zoom, tap-to-select ---------- */
@@ -1450,7 +1474,7 @@ canvas.addEventListener('wheel', e=>{
   dist = clampDist(dist * (1 + (e.deltaY || e.deltaX)*0.001)); tourEv('zoom');
 }, {passive:false});
 canvas.addEventListener('dblclick', e => { if (!pickCube(e.clientX, e.clientY)) packTogether(); });
-function clampDist(d){ return Math.min(camera.userMin*1.6, Math.max(camera.userMin*0.55, d)); }
+function clampDist(d){ return Math.min(camera.userMin*1.6, Math.max(camera.userMin*(viewing ? .3 : .55), d)); }
 
 // Two-finger gestures are evaluated once per frame, when both fingers' positions are up to date
 // (the browser reports the two fingers one after the other, which would look like a turn for a moment).
@@ -1599,7 +1623,7 @@ $('share').onclick = async () => {
 };
 
 /* ---------- a particular puzzle: from a link, or the puzzle of the day ---------- */
-const DAILY_MOTIFS = ALL_MOTIFS.filter(m => !(SCANS[m] && SCANS[m].vol));       // no big download just to take part
+const DAILY_MOTIFS = ALL_MOTIFS.filter(m => !(SCANS[m] && SCANS[m].vol) && !BODIES[m]);       // no big download just to take part; the list stays as it was, so everybody has the same puzzle
 function playPuzzle(p){
   if (viewing) setViewing(false, true);
   if (duel) setDuel(false);

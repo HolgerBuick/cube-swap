@@ -10,14 +10,14 @@ export function initPwa(g){
 const {toast, SCANS} = g;
 let swReg = null;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(r => swReg = r).catch(() => {});
-// The scans are big (about 60 MB): an installed app fetches them for offline use by itself, in the browser only on request.
+// The scans are big (about 75 MB): an installed app fetches them for offline use by itself, in the browser only on request.
 let offlineBusy = false;
 async function offlineState(){                      // are all scans on the device?
   if (!('caches' in window)) return false;
   for (const k in SCANS) if (!(await caches.match(SCANS[k].file, {ignoreSearch:true}))) return false;
   return true;
 }
-async function offlineLabel(){ if (!offlineBusy) $('offlinetxt').textContent = t(await offlineState() ? 'All pictures work offline ✓' : 'Save all pictures for offline (60 MB)'); }
+async function offlineLabel(){ if (!offlineBusy) $('offlinetxt').textContent = t(await offlineState() ? 'All pictures work offline ✓' : 'Save all pictures for offline (75 MB)'); }
 async function saveOffline(quiet){
   if (offlineBusy) return;
   const reg = await navigator.serviceWorker.ready; if (!reg.active) return;
@@ -33,7 +33,7 @@ async function saveOffline(quiet){
 // ---- automatic update: compare the page we are running with the one on the server ----
 // The page we run is the copy stored by the service worker (or, without it, the first one we fetch).
 const hashText = t => { let h = 2166136261; for (let i=0;i<t.length;i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-const CODE_FILES = [pageUrl, new URL('js/consts.js', pageUrl).href, new URL('js/motifs.js', pageUrl).href, new URL('js/mathmotifs.js', pageUrl).href, new URL('js/scenes.js', pageUrl).href, new URL('js/scenes2.js', pageUrl).href, new URL('js/scenes3.js', pageUrl).href, new URL('js/scenes4.js', pageUrl).href, new URL('js/living.js', pageUrl).href, new URL('js/live.js', pageUrl).href, new URL('js/relief.js', pageUrl).href, new URL('js/mathmotifs2.js', pageUrl).href, new URL('js/mathmotifs3.js', pageUrl).href, new URL('js/generate.js', pageUrl).href, new URL('js/genworker.js', pageUrl).href, new URL('js/scanmesh.js', pageUrl).href, new URL('js/puzzle.js', pageUrl).href, new URL('js/sound.js', pageUrl).href, new URL('js/i18n.js', pageUrl).href, new URL('js/facts.js', pageUrl).href, new URL('js/album.js', pageUrl).href, new URL('js/photo.js', pageUrl).href, new URL('style.css', pageUrl).href, new URL('js/volume.js', pageUrl).href, new URL('js/tour.js', pageUrl).href, new URL('js/albumui.js', pageUrl).href, new URL('js/pwa.js', pageUrl).href, new URL('js/baukasten.js', pageUrl).href, new URL('js/parts.js', pageUrl).href, new URL('baukasten.json', pageUrl).href, new URL('aussehen.js', pageUrl).href];   // the game is more than one file: all of them count for updates
+const CODE_FILES = [pageUrl, new URL('js/consts.js', pageUrl).href, new URL('js/motifs.js', pageUrl).href, new URL('js/mathmotifs.js', pageUrl).href, new URL('js/scenes.js', pageUrl).href, new URL('js/scenes2.js', pageUrl).href, new URL('js/scenes3.js', pageUrl).href, new URL('js/scenes4.js', pageUrl).href, new URL('js/living.js', pageUrl).href, new URL('js/live.js', pageUrl).href, new URL('js/relief.js', pageUrl).href, new URL('js/mathmotifs2.js', pageUrl).href, new URL('js/mathmotifs3.js', pageUrl).href, new URL('js/generate.js', pageUrl).href, new URL('js/genworker.js', pageUrl).href, new URL('js/scanmesh.js', pageUrl).href, new URL('js/puzzle.js', pageUrl).href, new URL('js/sound.js', pageUrl).href, new URL('js/i18n.js', pageUrl).href, new URL('js/facts.js', pageUrl).href, new URL('js/album.js', pageUrl).href, new URL('js/photo.js', pageUrl).href, new URL('style.css', pageUrl).href, new URL('js/volume.js', pageUrl).href, new URL('js/tour.js', pageUrl).href, new URL('js/albumui.js', pageUrl).href, new URL('js/pwa.js', pageUrl).href, new URL('js/baukasten.js', pageUrl).href, new URL('js/parts.js', pageUrl).href, new URL('js/bodies.js', pageUrl).href, new URL('baukasten.json', pageUrl).href, new URL('aussehen.js', pageUrl).href];   // the game is more than one file: all of them count for updates
 let runningHash = null, updateReady = false;
 async function runningPageHash(){
   try { if ('caches' in window){

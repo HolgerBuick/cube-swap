@@ -8,10 +8,12 @@ Usage: pip install numpy trimesh scipy networkx shapely fast_simplification
 The parts and their order come from js/parts.js. HumanMed says in modelle/verweise.json which pieces belong to an id of the
 Baukasten ("skeletal-system/femur"), so a part is found by its id; PIECES names other ids where one is not enough or too much.
 Writes models/<motif>.bin: like tools/reduce_model.py, followed by one byte per point, the number of the part (1.. ).
+The models of tools/bodies.txt (source hm) are written as models/<motif>.body (tools/meshfile.py), which is much smaller.
 """
 import gzip, json, os, struct, subprocess, sys, numpy as np, trimesh
 
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, f'{here}/tools'); import bodies, meshfile
 folder, only = sys.argv[1], sys.argv[2:]
 PARTS = json.loads(subprocess.run(['node', '--input-type=module', '-e', f"import('{here}/js/parts.js').then(m => console.log(JSON.stringify(m.PARTS)))"], check=True, capture_output=True, text=True).stdout)
 REFS = json.load(open(f'{folder}/verweise.json')); NAMES = json.load(open(f'{folder}/namen.json'))
@@ -34,6 +36,8 @@ side = lambda system, k: (NAMES[system][k] + ['', '', ''])[2]
 
 # the motifs this tool builds; triangles: about how many
 MOTIFS = {m: 60000 for m in ('lungs', 'kidneys', 'eye', 'heartparts', 'digestion', 'ribcage', 'shoulder', 'hands', 'knee', 'feet', 'pelvis', 'neckspine', 'face')} | {'brainparts': 80000, 'skullparts': 80000}
+NEW = {m for m, b in bodies.read().items() if b['source'] == ['hm']}; MOTIFS |= {m: 48000 for m in NEW}
+RIGHT = {'armmuscles', 'forearm', 'handmuscles', 'hipmuscles', 'hipjoint', 'elbow', 'thigh', 'lowerleg', 'footmuscles', 'eyesocket', 'ear', 'spinaltracts'}          # one side is enough, it can be larger then
 # the pieces of a part: other ids than its own, or numbers of pieces {system: [...]}
 PIECES = {
     'lungs': {'right_upper_lobe': {'organe': [112]}, 'right_middle_lobe': {'organe': [113]}, 'right_lower_lobe': {'organe': [111]}, 'left_upper_lobe': {'organe': [110]}, 'left_lower_lobe': {'organe': [109]},
@@ -43,6 +47,10 @@ PIECES = {
     'heartparts': {'aorta': [C+'ascending_aorta', C+'aortic_arch', C+'descending_thoracic_aorta'], 'pulmonary_trunk': [C+'pulmonary_trunk', C+'left_pulmonary_artery', C+'right_pulmonary_artery'], 'inferior_vena_cava': {'kreislauf': [622]},
                    'coronary_vessels': [C+'left_coronary_artery', C+'lad_artery', C+'circumflex_artery', C+'right_coronary_artery'], 'coronary_sinus': [C+'coronary_sinus', C+'middle_cardiac_vein', C+'great_cardiac_vein']},
     'digestion': {'small_intestine': ['digestive-system/jejunum']},
+    'hipjoint': {'labrum': {'baender': [113]}},
+    'liver': {'right_liver_lobe': {'organe': [6, 8, 10, 11]}, 'left_liver_lobe': {'organe': [5, 9]}, 'quadrate_lobe': {'organe': [4]}, 'caudate_lobe': {'organe': [7]}},
+    'ear': {'malleus': {'skelett': [133]}, 'incus': {'skelett': [129]}, 'stapes': {'skelett': [134]}, 'vestibule_ear': {'nerven': [578]}},
+    'spinaltracts': {'dorsal_horn': {'nerven': [277]}, 'ventral_horn': {'nerven': [282]}},
     'neckspine': {'spinal_cord': {'nerven': [262]}},              # its outside; the 27 tracts lie inside
 }
 # what is left away. c: centres of the triangles, s: 'r', 'l' or '' for the side of the body
@@ -52,6 +60,7 @@ def keep(motif, part, c, s):
     x, y, z = c.T; every = np.ones(len(c), bool)
     if motif == 'eye' and part in ('cornea', 'sclera', 'retina'): return ~((x < EYE[0]) & (y > EYE[1]))      # opened as in a textbook: the outer upper quarter of the coats (right eye: outer = smaller x)
     if motif == 'brainparts' and part not in DEEP: return every & (s != 'l')        # the left half of the cortex is away, so the inner parts show
+    if motif in RIGHT: return every & (s != 'l')
     if motif in ('shoulder', 'hands', 'knee'): return every & (s == 'r')            # one is enough, it can be larger then
     return every
 # clean cuts: (axis, from, to) in cm, for a whole motif or for single parts of it
@@ -60,7 +69,10 @@ CUTS = {
     'heartparts': {'aorta': [(1, 127, None)], 'inferior_vena_cava': [(1, 121, None)], 'superior_vena_cava': [(1, None, 139)], **{k: [(0, -4, 7), (1, 126, 142)] for k in ('pulmonary_veins', 'pulmonary_trunk')}},
     'digestion': {'oesophagus': [(1, None, 125)]}, 'shoulder': [(1, 119, None)], 'hands': [(1, None, 88)], 'knee': [(1, 34, 54)], 'feet': [(1, None, 14)],
     'pelvis': [(1, 76, None)], 'neckspine': {'occipital_bone': [(1, 154, None)], '': [(1, 141, None)]}, 'face': [(1, 141, None)],
+    'hipjoint': [(1, 74, None)], 'hipmuscles': {'femur': [(1, 68, None)]}, 'elbow': [(1, 99, 121)], 'spinaltracts': [(1, 146.4, 148.4)], 'cranialnerves': [(1, 149, None)], 'brainvessels': [(1, 150, None)],
 }
+# very thin vessels and nerves of the whole body would hardly be seen: so much thicker (cm)
+THICK = {'arteries': .3, 'veins': .3, 'nerves': .4, 'lymph': .45, 'cranialnerves': .04}
 def cut(motif, part, v, f):
     r = CUTS.get(motif, []); r = r.get(part, r.get('', [])) if isinstance(r, dict) else r
     for axis, lo, hi in r:
@@ -106,9 +118,11 @@ for motif, size in MOTIFS.items():
         v, f = smooth(v, f, size * seen ** .7 / area * whole / seen)
         v, f = cut(motif, parts[num]['key'], v, f[keep(motif, parts[num]['key'], v[f].mean(1), s)])
         if not len(f): continue
+        if motif in THICK: v = v + trimesh.Trimesh(v, f, process=False).vertex_normals * THICK[motif]
         used = np.unique(f); re = np.full(len(v), -1); re[used] = np.arange(len(used))
         V.append(place(motif, v[used], s)); F.append(re[f] + n); ID.append(np.full(len(used), num + 1, np.uint8)); n += len(used)
     V, F, ID = np.concatenate(V), np.concatenate(F), np.concatenate(ID)
+    if motif in NEW: meshfile.save(motif, V, F, ID, [p['key'] for p in parts]); continue
     lost = [p['key'] for i, p in enumerate(parts) if not (ID == i + 1).any()]
     if lost: sys.exit(f'{motif}: nothing found for {lost}')
     lo, hi = V.min(0), V.max(0); V = (V - (lo + hi) / 2) / (hi - lo).max()

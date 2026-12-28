@@ -30,9 +30,9 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     check('tapping swaps nothing', await sorted(f));
     await f.evaluate(() => { for (let s = 0; s < 9; s++) __game.SOFF[s].x -= 1; }); await f.waitForSelector('#packbtn', {state:'visible'}); await f.click('#packbtn'); await f.waitForSelector('#packbtn', {state:'hidden'}); check('pulled apart, a button puts it together', true);
     await f.click('#menubtn'); await shot(page, 'menu'); check('the menu has no game in it', !await f.isVisible('#newpuz') && !await f.isVisible('#lvlrow') && await f.isVisible('#gamebtn'));
-    await f.click('#gamebtn'); await f.waitForFunction(() => !__game.viewing && !__game.V.intro, null, {timeout:20000}); check('switched on: mixed, with undo and solve', !await sorted(f) && await f.isVisible('#undo') && await f.isVisible('#solvebtn')); await shot(page, 'game');
+    await f.click('#gamebtn'); await f.waitForFunction(() => !__game.viewing && !__game.pending && !__game.V.intro, null, {timeout:20000}); check('switched on: mixed, with undo and solve', !await sorted(f) && await f.isVisible('#undo') && await f.isVisible('#solvebtn')); await shot(page, 'game');
     await page.reload(); await page.waitForFunction(() => frames_.contentWindow.__game); const g = page.frames().at(-1); await ready(g); check('the choice is remembered', !await g.evaluate(() => __game.viewing));
-    await g.click('#menubtn'); await g.click('#gamebtn'); await g.waitForFunction(() => __game.viewing); check('and off again: whole', await sorted(g));
+    await g.click('#menubtn'); await g.click('#gamebtn'); await g.waitForFunction(() => __game.viewing && !__game.pending); check('and off again: whole', await sorted(g));
     check('all texts in German', !(await g.evaluate(() => [...__game.missing])).length, (await g.evaluate(() => [...__game.missing])).join()); await ctx.close();
   };
   const outside = async () => {
@@ -44,6 +44,12 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     check('from the small turning cube: looking is whole and 3×3×3', await sorted(s.f)); await s.f.evaluate(() => __game.setViewing(false)); await s.f.waitForFunction(() => __game.grid === 2 && !__game.pending && __game.rubikMode, null, {timeout:60000}); check('and back to it', true); await s.ctx.close();
     const w = await open('frame#nervous-system/cerebellum', undefined, {width:800, height:360}); check('sideways: the part asked for is marked', await sel(w.f) > 0); await w.f.click('#partsname'); await shot(w.page, 'wide'); await w.ctx.close();
   };
-  await Promise.all([inside(), outside()]);
+  // a whole skeleton: to look at it stands upright and slim, as a puzzle it is stretched, so more cubes have something in them
+  const proportions = async () => {
+    const {ctx, f} = await open('frame#skeletal-system/skeletal_system'), size = () => f.evaluate(() => { const m = [0,0,0]; __game.cubes.forEach((c, n) => { const a = c.userData.piece && c.userData.piece.geometry.attributes.position, o = __game.slots[n].toArray(); if (a) for (let i=0;i<a.count;i++) [a.getX(i),a.getY(i),a.getZ(i)].forEach((v, k) => m[k] = Math.max(m[k], Math.abs(v + o[k]))); }); return m; });
+    check('the whole skeleton is there', await f.evaluate(() => __game.puzzle.m) === 'skeleton'); const a = await size(); check('to look at: true proportions', a[0] < a[1]*.45 && a[2] < a[1]*.3, a.join());
+    await f.evaluate(() => __game.setViewing(false)); await f.waitForFunction(() => !__game.viewing && !__game.pending); const b = await size(); check('as a puzzle: broader, for more filled cubes', b[0] > b[1]*.6 && b[2] > b[1]*.4, b.join()); await ctx.close();
+  };
+  await Promise.all([inside(), outside(), proportions()]);
   check('no errors on the page', !errors.length, [...new Set(errors)].join(' | ')); await browser.close(); server.close(); process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

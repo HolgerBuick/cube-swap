@@ -1,4 +1,5 @@
 // The game speaks English and German. The English text is the key; a text without a translation stays as it is.
+import { BODIES } from './bodies.js';
 let stored = null; try { stored = localStorage.getItem('cubeswap-lang'); } catch {}
 export const lang = stored === 'de' || stored === 'en' ? stored : /^de\b/i.test(navigator.language || '') ? 'de' : 'en';
 export function setLang(l){ try { localStorage.setItem('cubeswap-lang', l); } catch {} }
@@ -44,7 +45,7 @@ const DE = {
   'How to play':'Spielanleitung', 'Mouse & keyboard':'Maus & Tastatur', 'Mouse and keyboard':'Maus und Tastatur', 'Share puzzle':'Rätsel teilen', 'Install as app':'Als App installieren', 'In the browser menu (⋮) choose “Install app” or “Add to home screen”.':'Im Menü des Browsers (⋮) „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.', 'Undo':'Rückgängig', 'Hint':'Tipp', 'Show wrongly turned cubes':'Falsch gedrehte Würfel zeigen',
   'Glass':'Glas', 'Glass on':'Glas an', 'Glass off':'Glas aus', 'Slice mode':'Schnittmodus', 'Pattern':'Motiv', 'Solve':'Lösen', 'Update':'Aktualisieren', 'Menu':'Menü',
   'Preview of the finished picture (tap to hide / show)':'Vorschau des fertigen Bildes (antippen zum Aus- und Einblenden)',
-  'All pictures work offline ✓':'Alle Bilder auch offline ✓', 'Save all pictures for offline (60 MB)':'Alle Bilder offline speichern (60 MB)', 'Saving the pictures for offline use …':'Die Bilder werden gespeichert …', 'Saving … {k} of {n}':'Speichern … {k} von {n}', 'Not all pictures could be saved – try again later':'Nicht alle Bilder konnten gespeichert werden – später noch einmal versuchen',
+  'All pictures work offline ✓':'Alle Bilder auch offline ✓', 'Save all pictures for offline (75 MB)':'Alle Bilder offline speichern (75 MB)', 'Saving the pictures for offline use …':'Die Bilder werden gespeichert …', 'Saving … {k} of {n}':'Speichern … {k} von {n}', 'Not all pictures could be saved – try again later':'Nicht alle Bilder konnten gespeichert werden – später noch einmal versuchen',
   'Album':'Album', '{k} of {n}':'{k} von {n}', 'Play this picture':'Dieses Bild spielen', 'Back':'Zurück', 'Solve this picture to learn something about it.':'Löse dieses Bild, um etwas darüber zu erfahren.', 'Solved once':'Einmal gelöst', 'Solved {n} times':'{n}-mal gelöst', 'New in your album':'Neu im Album',
   'Your own':'Eigenes', 'My photo':'Mein Foto', 'Puzzle from my photo':'Rätsel aus meinem Foto', 'This picture could not be read':'Dieses Bild konnte nicht gelesen werden', 'Look straight at the front to see the whole photo':'Schau gerade von vorn, dann siehst du das ganze Foto',
   'Duel for two: off':'Duell zu zweit: aus', 'Duel for two: on':'Duell zu zweit: an', 'Player {n}: {k}':'Spieler {n}: {k}', 'Player {n} wins, {a} : {b}':'Spieler {n} gewinnt, {a} : {b}', 'A draw, {a} : {b}':'Unentschieden, {a} : {b}', 'Not in a duel':'Nicht im Duell', 'Take turns. A swap that brings a cube home scores – and you go again.':'Abwechselnd. Ein Tausch, der einen Würfel an seinen Platz bringt, gibt Punkte – und du bist nochmal dran.',
@@ -112,6 +113,8 @@ const DE = {
   'CT slices':'CT-Schnitte', 'CT head slices':'CT-Kopfschnitte', 'MRI brain slices':'MRT-Hirnschnitte', 'MRI T2 slices':'MRT-T2-Schnitte', 'MRI slices':'MRT-Schnitte'
 };
 
+for (const b of Object.values(BODIES)) for (const [en, de] of [[b.en, b.de], ...b.parts.map(p => [p[1], p[2]])]) DE[en] ??= de;
+Object.assign(DE, {'Organs':'Organe', 'Bones & joints':'Knochen & Gelenke', 'Muscles':'Muskeln', 'Vessels & nerves':'Gefäße & Nerven', 'Molecules of life':'Moleküle des Lebens'});
 DE.Close = 'Schließen';
 Object.assign(DE, {'Puzzle game: on':'Puzzeln: an', 'Puzzle game: off':'Puzzeln: aus (nur ansehen)', 'Play as a puzzle':'Als Puzzle spielen', 'Put together again':'Wieder zusammensetzen', 'Stop this puzzle?':'Dieses Rätsel beenden?',
   '{n} parts':'{n} Teile', 'All in colour':'Alles bunt', 'Previous part':'Voriges Teil', 'Next part':'Nächstes Teil'});

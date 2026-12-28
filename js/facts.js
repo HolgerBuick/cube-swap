@@ -1,3 +1,4 @@
+import { BODIES } from './bodies.js';
 // A sentence or two about what each picture shows: [English, German]. Shown when it is solved and in the album.
 export const FACTS = {
   brain:["A human brain weighs about 1.4 kg. Its folds make room for far more surface than a smooth ball would have.", "Ein menschliches Gehirn wiegt etwa 1,4 kg. Durch die Falten passt viel mehr Oberfläche hinein als in eine glatte Kugel."],
@@ -81,3 +82,4 @@ export const FACTS = {
   canyons:["Three real places, measured by satellite and laser. From top to bottom: Crater Lake, Meteor Crater and the Grand Canyon.", "Drei echte Orte, mit Satellit und Laser vermessen. Von oben nach unten: Crater Lake, Meteor Crater und Grand Canyon."],
   dragon:["One of the most famous 3D scans: Stanford University measured this figure with a laser in 1996.", "Einer der berühmtesten 3D-Scans: Die Universität Stanford hat diese Figur 1996 mit einem Laser vermessen."]
 };
+for (const m in BODIES) FACTS[m] = BODIES[m].fact;

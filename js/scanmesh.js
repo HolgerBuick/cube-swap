@@ -30,20 +30,31 @@ function treasure(P){
       if (R(0,1) < .45) B.add(cylTpl(24,false), p, q, [r*1.1,r*.22,r*1.1], col(.125,.85,.55)); else B.add(sphereTpl(24,16), p, q, [r,r,r], hue < .55 ? col(.1,.35,.9) : hue < .75 ? col(.98,.75,.45) : hue < .9 ? col(.6,.75,.5) : col(.8,.55,.55)); p.sub(o); break; } });
   return B.mesh();
 }
+// models/*.body (tools/meshfile.py): the same as a .bin with parts, but in whole numbers, each one as the difference to the one before, and zipped
+export async function unpackBody(file){
+  const raw = await new Response(new Blob([file]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), [nv, nf] = new Uint32Array(raw, 0, 2);
+  const dp = new Int16Array(raw, 8, nv*3), df = new Uint16Array(raw, 8 + nv*6, nf*3), out = new ArrayBuffer(8 + nv*12 + nf*12 + nv), P = new Float32Array(out, 8, nv*3), F = new Uint32Array(out, 8 + nv*12, nf*3);
+  new Uint32Array(out, 0, 2).set([nv, nf]);
+  for (let k=0;k<3;k++) for (let i=k,q=0;i<nv*3;i+=3){ q = (q + dp[i]) << 16 >> 16; P[i] = q/65534; }
+  for (let i=0,q=0;i<nf*3;i++){ q = (q + df[i]) & 65535; F[i] = q; }
+  new Uint8Array(out, 8 + nv*12 + nf*12, nv).set(new Uint8Array(raw, 8 + nv*6 + nf*6, nv));
+  return out;
+}
 // colors: for a model with named parts, one colour per part (the file then ends with the number of the part of every point)
-export function buildScan(buf, color, rotation, fill, colors){
+// natural: only to look at, so it stands upright in its true proportions; for the puzzle it is stretched and turned, so that as few cubes as possible are empty
+export function buildScan(buf, color, rotation, fill, colors, natural){
   const [nv, nf] = new Uint32Array(buf, 0, 2);
   const F = new Uint32Array(buf, 8 + nv*12, nf*3), src = new Float32Array(buf, 8, nv*3), v = new THREE.Vector3();
   // turn upright, then stretch each axis a little so the model fills the 3x3x3 grid better
   const fitted = (tx, ty, tz) => {
     const P = new Float32Array(nv*3), rot = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(tx, ty, tz)).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rotation))), lo = [1e9,1e9,1e9], hi = [-1e9,-1e9,-1e9];
     for (let i=0;i<nv;i++){ v.set(src[i*3],src[i*3+1],src[i*3+2]).applyMatrix4(rot); P[i*3] = v.x; P[i*3+1] = v.y; P[i*3+2] = v.z; for (let k=0;k<3;k++){ lo[k] = Math.min(lo[k],P[i*3+k]); hi[k] = Math.max(hi[k],P[i*3+k]); } }
-    const ext = [0,1,2].map(k => hi[k]-lo[k]), st = ext.map(e => Math.pow(1/e, 0.6)), fit = 3*CP*0.97/Math.max(...ext.map((e,k) => e*st[k])), cnt = new Array(27).fill(0);
+    const ext = [0,1,2].map(k => hi[k]-lo[k]), st = ext.map(e => natural ? 1 : Math.pow(1/e, 0.6)), fit = 3*CP*0.97/Math.max(...ext.map((e,k) => e*st[k])), cnt = new Array(27).fill(0);
     for (let i=0;i<nv;i++){ let c = 0; for (let k=0;k<3;k++){ P[i*3+k] = (P[i*3+k] - (lo[k]+hi[k])/2) * st[k] * fit; c = c*3 + Math.max(0, Math.min(2, Math.floor(P[i*3+k]/CP + 1.5))); } cnt[c]++; }
     return {P, least:Math.min(...cnt.filter((_, c) => c !== 13)), hollow:cnt[13] === 0};
   };
   let best = fitted(0,0,0);                                        // an empty cube could not be placed by looking at it: then try slightly turned
-  search: for (const a of [.15,.3,.45,.6]) for (const [x,y,z] of [[0,1,0],[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],[0,1,1],[0,1,-1],[0,-1,1],[0,-1,-1]]){ if (best.least >= 25) break search; const t = fitted(x*a,y*a,z*a); if (t.least > best.least) best = t; }
+  search: for (const a of [.15,.3,.45,.6]) for (const [x,y,z] of [[0,1,0],[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[1,1,0],[-1,1,0],[1,-1,0],[-1,-1,0],[0,1,1],[0,1,-1],[0,-1,1],[0,-1,-1]]){ if (natural || best.least >= 25) break search; const t = fitted(x*a,y*a,z*a); if (t.least > best.least) best = t; }
   const P = best.P;
   // smooth vertex normals
   const N = new Float32Array(nv*3), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
@@ -59,7 +70,7 @@ export function buildScan(buf, color, rotation, fill, colors){
   for (let i=0;i<nv;i++){ if (ids) color = colors[ids[i]-1]; const h = hollow[i], dark = Math.max(0, h), k = 1 - .62*dark + .16*Math.max(0, -h);       // furrows darker and redder, ridges lighter
     C[i*3] = Math.min(1, color[0]*(k + .12*dark)); C[i*3+1] = Math.min(1, color[1]*k*(1 - .16*dark)); C[i*3+2] = Math.min(1, color[2]*k*(1 - .14*dark)); }
   if (ids){ const pieces = cutMesh(P, N, C, F); pieces.lab = labelGrid(P, F, ids); return pieces; }
-  if (best.hollow && !fill && GRID === 3){                                                // nothing at all in the middle cube: a small, darker inner layer goes there
+  if (best.hollow && !fill && !natural && GRID === 3){                                                // nothing at all in the middle cube: a small, darker inner layer goes there
     const twice = (a, f) => { const r = new a.constructor(a.length*2); r.set(a); for (let i=0;i<a.length;i++) r[a.length+i] = f(a[i]); return r; };
     return cutMesh(twice(P, x => x*.38), twice(N, x => x), twice(C, x => x*.7), twice(F, i => i+nv));
   }

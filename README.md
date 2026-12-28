@@ -47,6 +47,12 @@ The game can be switched off (⋯ menu, or 🧩 below the picture): then a pictu
 Many pictures can name their parts (🏷 button, or a tap in slice mode): the body models, the living cell, the CT and MRI scans. `js/parts.js` is the one list of all parts; each has the id of its text in the Baukasten.
 
 - Body models (lungs, kidneys, eye, heart, brain, skull, digestion, rib cage, shoulder, hand, knee, foot, pelvis, neck, face): from HumanMed, `tools/from_humanmed.py`.
+- 76 more models (organs, bones, muscles, vessels and nerves, molecules of life): all named in **`tools/bodies.txt`**, the one list to edit; `tools/bodies.py` turns it into `js/bodies.js` (menu, names, facts, parts and links follow by themselves). The shapes, `models/*.body` (packed by `tools/meshfile.py`), come from
+  - HumanMed / Z-Anatomy (CC BY-SA 4.0): `tools/from_humanmed.py`
+  - [HuBMAP Human Reference Atlas](https://humanatlas.io/3d-reference-library) (CC BY 4.0): `tools/from_hra.py`
+  - [Protein Data Bank](https://www.rcsb.org) (CC0), the entry is named below each picture: `tools/from_pdb.py`
+- To look at, a body model stands upright in its true proportions; as a puzzle it is stretched and turned, so that few cubes are empty (`natural` in `js/scanmesh.js`).
+- New pictures for the list: `tools/thumbs.js`, then `tools/sprite.py`.
 - CT scans: `tools/label_ct.py` with TotalSegmentator (only its free tasks). The belly scan is Task03 Liver of the Medical Segmentation Decathlon (CC BY-SA 4.0).
 - MRI scans: `tools/make_labels.py` with BrainChop.
 
@@ -59,7 +65,7 @@ The names in the scans (`models/*.lab`) were found automatically, not checked by
 ## Drawing and offline storage
 
 - The picture is only drawn when something changes. While things move the resolution drops automatically if the device is slow; at rest the picture is drawn once more in full resolution (and the see-through scans with more samples).
-- `sw.js` keeps the program (`cube-swap-v…`) and the scans (`cube-swap-scans-…`) in separate caches, so an update does not download about 60 MB of scans again. The installed app fetches all scans by itself; in the browser they are kept as they are played, or all at once with ⋯ → *Save all pictures for offline*. When a file in `models/` is **replaced**, raise the number in `SCANS`; new files only need an entry in `MODELS`.
+- `sw.js` keeps the program (`cube-swap-v…`) and the scans (`cube-swap-scans-…`) in separate caches, so an update does not download about 75 MB of scans again. The installed app fetches all scans by itself; in the browser they are kept as they are played, or all at once with ⋯ → *Save all pictures for offline*. When a file in `models/` is **replaced**, raise the number in `SCANS`; new files only need an entry in `MODELS`.
 
 ## Working out the pictures
 

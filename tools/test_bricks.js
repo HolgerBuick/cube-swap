@@ -27,7 +27,7 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
   const said = page => page.evaluate(() => said.filter(d => d && d.method === 'gewaehlt').map(d => d.params.id));
   // taps on the picture until one hits a part; gives the ids that were told
   const touchPart = async (page, f) => { for (const [x, y] of [[195,330],[180,300],[215,350],[160,340],[230,300],[195,390],[195,270],[150,290],[240,380]]){ const n = (await said(page)).length; await page.touchscreen.tap(x, y); await page.waitForTimeout(250); const s = await said(page); if (s.length > n) return s.at(-1); } return null; };
-  const names = Object.keys(PARTS), half = k => names.filter((_, i) => i % 2 === k);
+  const names = Object.keys(PARTS), [,, K = 1, OF = 1] = process.argv, share = names.filter((_, i) => i % OF === K - 1), half = k => share.filter((_, i) => i % 2 === k);      // node tools/test_bricks.js 1 4 … 4 4: a quarter each
   const parts = async list => {
     const {page, f, ctx} = await open('');
     for (const m of list){
@@ -59,7 +59,7 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
       await ctx.close();
     }
   };
-  await Promise.all([parts(half(0)), parts(half(1)).then(choice)]);
+  await Promise.all([parts(half(0)), parts(half(1)).then(() => +K === 1 && choice())]);
   check('no errors on the page', !errors.length, [...new Set(errors)].join(' | '));
   await browser.close(); server.close(); process.exit(failed ? 1 : 0);
 })();
