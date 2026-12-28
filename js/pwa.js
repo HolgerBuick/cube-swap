@@ -72,21 +72,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 addEventListener('online', checkForUpdate);
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let installEvt = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!standalone && window.parent === window) $('install').hidden = false; });
-addEventListener('appinstalled', () => { $('install').hidden = true; toast(t('Installed – find Cube Swap on your home screen')); });
-if (!standalone && window.parent === window) $('install').hidden = false;       // always offered; without a prompt it says how
-$('install').onclick = async () => {
-  if (installEvt){ installEvt.prompt(); const r = await installEvt.userChoice; if (r.outcome === 'accepted') $('install').hidden = true; installEvt = null; }
-  else if (isIOS) $('ioshint').hidden = false;
-  else toast(t('In the browser menu (⋮) choose “Install app” or “Add to home screen”.'));
-};
 if ('serviceWorker' in navigator){
   $('offline').hidden = false; $('offline').onclick = () => saveOffline();
   if (standalone && !saveData()) setTimeout(() => saveOffline(true), 9000);
   addEventListener('appinstalled', () => saveOffline(true));
 }
-$('ioshintclose').onclick = () => { $('ioshint').hidden = true; };
 
 return {offlineLabel, checkForUpdate, get updateReady(){ return updateReady; }};
 }

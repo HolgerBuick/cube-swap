@@ -11,7 +11,7 @@ const DE = {
   'Level':'Level', 'Easier':'Leichter', 'Harder':'Schwerer', 'New puzzle':'Neues Rätsel', 'Puzzle of the day':'Rätsel des Tages', 'Share':'Teilen',
   'Super Heavy: off':'Super Heavy: aus', 'Super Heavy: on':'Super Heavy: an', "Rubik's Cube: off":'Zauberwürfel: aus', "Rubik's Cube: on":'Zauberwürfel: an', 'Small cube 2×2×2: off':'Kleiner Würfel 2×2×2: aus', 'Small cube 2×2×2: on':'Kleiner Würfel 2×2×2: an',
   'Scan view: see-through':'Scan-Ansicht: durchsichtig', 'Reset slice':'Schnitt zurücksetzen', 'Sound: on':'Ton: an', 'Sound: off':'Ton: aus', 'Language: English':'Sprache: Deutsch',
-  'How to play':'Spielanleitung', 'Mouse & keyboard':'Maus & Tastatur', 'Mouse and keyboard':'Maus und Tastatur', 'Install as app':'Als App installieren', 'In the browser menu (⋮) choose “Install app” or “Add to home screen”.':'Im Menü des Browsers (⋮) „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.', 'Undo':'Rückgängig', 'Hint':'Tipp', 'Show wrongly turned cubes':'Falsch gedrehte Würfel zeigen',
+  'How to play':'Spielanleitung', 'Mouse & keyboard':'Maus & Tastatur', 'Mouse and keyboard':'Maus und Tastatur', 'Share puzzle':'Rätsel teilen', 'Install as app':'Als App installieren', 'In the browser menu (⋮) choose “Install app” or “Add to home screen”.':'Im Menü des Browsers (⋮) „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.', 'Undo':'Rückgängig', 'Hint':'Tipp', 'Show wrongly turned cubes':'Falsch gedrehte Würfel zeigen',
   'Glass':'Glas', 'Glass on':'Glas an', 'Glass off':'Glas aus', 'Slice mode':'Schnittmodus', 'Pattern':'Motiv', 'Solve':'Lösen', 'Update':'Aktualisieren', 'Menu':'Menü',
   'Preview of the finished picture (tap to hide / show)':'Vorschau des fertigen Bildes (antippen zum Aus- und Einblenden)',
   'All pictures work offline ✓':'Alle Bilder auch offline ✓', 'Save all pictures for offline (40 MB)':'Alle Bilder offline speichern (40 MB)', 'Saving the pictures for offline use …':'Die Bilder werden gespeichert …', 'Saving … {k} of {n}':'Speichern … {k} von {n}', 'Not all pictures could be saved – try again later':'Nicht alle Bilder konnten gespeichert werden – später noch einmal versuchen',
@@ -97,8 +97,8 @@ export function translatePage(root){
     const m = /^([^A-Za-z]+ )(.+)$/.exec(core); if (m && m[2] in DE) return text.replace(core, () => m[1] + DE[m[2]]);
     missing.add(core); return text;
   };
-  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode:n => /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode:n => /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName) || n.parentNode.closest('hb-menue') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
   for (let n; (n = walk.nextNode());) n.nodeValue = one(n.nodeValue);
-  for (const el of root.querySelectorAll('[aria-label]')) el.setAttribute('aria-label', one(el.getAttribute('aria-label')));
+  for (const el of root.querySelectorAll('[aria-label]')) if (!el.closest('hb-menue')) el.setAttribute('aria-label', one(el.getAttribute('aria-label')));
   for (const el of root.querySelectorAll('optgroup')) el.label = one(el.label);
 }
