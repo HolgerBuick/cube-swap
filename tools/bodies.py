@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reads tools/bodies.txt (the list of the models with named parts) and writes js/bodies.js.
 
-Usage: python3 tools/bodies.py path/to/colab-knowledge-graph/learning-app/datasets
+Usage: python3 tools/bodies.py path/to/colab-knowledge-graph/buecher
 """
 import colorsys, json, os, re, sys
 
