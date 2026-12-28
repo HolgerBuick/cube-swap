@@ -221,12 +221,26 @@ export const cylTpl  = (seg, open) => cached('c'+seg+open, () => new THREE.Cylin
 
 // Collects transformed template shapes into one mesh, then cuts it into the 27 cells.
 // taper [r0,r1] narrows a cylinder from bottom (r0) to top (r1).
+// which part lies where in the finished cube (js/parts.js): the surfaces are dotted into a grid and widened a little
+export function labelGrid(P, F, ids){
+  const n = 96, data = new Uint8Array(n*n*n), w = 3*CP, ix = x => Math.max(0, Math.min(n-1, Math.floor((x/w + .5)*n)));
+  for (let t=0;t<F.length;t+=3){
+    const a = F[t]*3, b = F[t+1]*3, c = F[t+2]*3, id = ids[F[t]]; if (!id) continue;
+    const m = Math.max(1, Math.ceil(Math.max(Math.hypot(P[a]-P[b],P[a+1]-P[b+1],P[a+2]-P[b+2]), Math.hypot(P[a]-P[c],P[a+1]-P[c+1],P[a+2]-P[c+2]))/(w/n)*1.5));
+    for (let i=0;i<=m;i++) for (let j=0;i+j<=m;j++){ const u = i/m, v = j/m, q = k => P[a+k]*(1-u-v) + P[b+k]*u + P[c+k]*v; data[ix(q(0)) + n*(ix(q(1)) + n*ix(q(2)))] = id; }
+  }
+  for (let it=0;it<2;it++){ const old = data.slice(); for (const s of [1, -1, n, -n, n*n, -n*n]) for (let i=n*n;i<data.length-n*n;i++) if (!data[i] && old[i+s]) data[i] = old[i+s]; }
+  return {n, data};
+}
+
 export function meshBuilder(){
-  const P = [], N = [], C = [], F = [], G = [], lit = [], v = new THREE.Vector3(), n = new THREE.Vector3();
+  const P = [], N = [], C = [], F = [], G = [], lit = [], ids = [], v = new THREE.Vector3(), n = new THREE.Vector3();
   let gid = 0;
   return {
     raw:false,                                                     // true: the points added now stay without ambient shadow (lamps, the inside of fruit)
+    part:0,                                                        // number of the named part (js/parts.js) the points added now belong to
     add(T, pos, q, s, col, taper){
+      if (this.part) for (let i=0;i<T.n;i++) ids[P.length/3 + i] = this.part;
       if (this.raw) for (let i=0;i<T.n;i++) lit[P.length/3 + i] = 1;
       const base = P.length/3;
       for (let i=0;i<T.n;i++){
@@ -247,7 +261,11 @@ export function meshBuilder(){
       return cnt.flatMap((n, c) => n < min ? [new THREE.Vector3((Math.floor(c/9)-1)*CP, (Math.floor(c/3)%3-1)*CP, (c%3-1)*CP)] : []);
     },
     mesh(){ return {P, N, C, F}; },                                // uncut (parts that move, see living.js)
-    cut(shadow){ return cutMesh(new Float32Array(P), new Float32Array(N), new Float32Array(C), Uint32Array.from(F), Uint32Array.from(G), shadow, lit); }
+    cut(shadow){
+      const pts = new Float32Array(P), pieces = cutMesh(pts, new Float32Array(N), new Float32Array(C), Uint32Array.from(F), Uint32Array.from(G), shadow, lit);
+      if (ids.length) pieces.lab = labelGrid(new Float32Array(P), F, Uint8Array.from({length:P.length/3}, (_, i) => ids[i] || 0));
+      return pieces;
+    }
   };
 }
 export const rnd = (a,b) => a + Math.random()*(b-a);

@@ -1,7 +1,7 @@
 // Turns a scanned surface (models/*.bin: counts, points, triangles) into the 27 pieces.
 import * as THREE from '../vendor/three.module.min.js';
 import { CP, GRID, CELL, cellCentre } from './consts.js';
-import { cutMesh, meshBuilder, sphereTpl, cylTpl } from './motifs.js';
+import { cutMesh, labelGrid, meshBuilder, sphereTpl, cylTpl } from './motifs.js';
 
 // how deep every point lies in a furrow (+1) or on a ridge (-1): compare the point with its smoothed surroundings, fine and coarse
 function hollowness(P, N, F, nv){
@@ -31,17 +31,6 @@ function treasure(P){
   return B.mesh();
 }
 // colors: for a model with named parts, one colour per part (the file then ends with the number of the part of every point)
-// which part lies where in the finished cube (js/parts.js): the surfaces are dotted into a grid and widened a little
-function labelGrid(P, F, ids){
-  const n = 96, data = new Uint8Array(n*n*n), w = 3*CP, ix = x => Math.max(0, Math.min(n-1, Math.floor((x/w + .5)*n)));
-  for (let t=0;t<F.length;t+=3){
-    const a = F[t]*3, b = F[t+1]*3, c = F[t+2]*3, id = ids[F[t]];
-    const m = Math.max(1, Math.ceil(Math.max(Math.hypot(P[a]-P[b],P[a+1]-P[b+1],P[a+2]-P[b+2]), Math.hypot(P[a]-P[c],P[a+1]-P[c+1],P[a+2]-P[c+2]))/(w/n)*1.5));
-    for (let i=0;i<=m;i++) for (let j=0;i+j<=m;j++){ const u = i/m, v = j/m, q = k => P[a+k]*(1-u-v) + P[b+k]*u + P[c+k]*v; data[ix(q(0)) + n*(ix(q(1)) + n*ix(q(2)))] = id; }
-  }
-  for (let it=0;it<2;it++){ const old = data.slice(); for (const s of [1, -1, n, -n, n*n, -n*n]) for (let i=n*n;i<data.length-n*n;i++) if (!data[i] && old[i+s]) data[i] = old[i+s]; }
-  return {n, data};
-}
 export function buildScan(buf, color, rotation, fill, colors){
   const [nv, nf] = new Uint32Array(buf, 0, 2);
   const F = new Uint32Array(buf, 8 + nv*12, nf*3), src = new Float32Array(buf, 8, nv*3), v = new THREE.Vector3();

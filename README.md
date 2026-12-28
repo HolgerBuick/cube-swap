@@ -42,16 +42,22 @@ Run locally: `python3 -m http.server` and open http://localhost:8000 · Test: `n
 
 ## Names of the parts
 
-Lungs, kidneys, eye and the two MRI head scans can name their parts (🏷 button, `js/parts.js`). The three surface models come from HumanMed (`tools/from_humanmed.py`); which voxel of a head scan is which structure was worked out with BrainChop (`tools/make_labels.py`, `models/*.lab`). The list is automatic, not checked by a radiologist.
+Many pictures can name their parts (🏷 button, or a tap in slice mode): the body models, the living cell, the CT and MRI scans. `js/parts.js` is the one list of all parts; each has the id of its text in the Baukasten.
+
+- Body models (lungs, kidneys, eye, heart, brain, skull, digestion, rib cage, shoulder, hand, knee, foot, pelvis, neck, face): from HumanMed, `tools/from_humanmed.py`.
+- CT scans: `tools/label_ct.py` with TotalSegmentator (only its free tasks). The belly scan is Task03 Liver of the Medical Segmentation Decathlon (CC BY-SA 4.0).
+- MRI scans: `tools/make_labels.py` with BrainChop.
+
+The names in the scans (`models/*.lab`) were found automatically, not checked by a radiologist. Tests: `node tools/test.js` and `node tools/test_bricks.js`.
 
 ## Baukasten
 
-- Also an app inside the Baukasten (github.com/HolgerBuick/baukasten): `js/baukasten.js`, mapping in `baukasten.json`; see CLAUDE.md.
+- Also an app inside the Baukasten (github.com/HolgerBuick/baukasten): `js/baukasten.js`, mapping in `baukasten.json` (made by `node tools/links.js`); see CLAUDE.md.
 
 ## Drawing and offline storage
 
 - The picture is only drawn when something changes. While things move the resolution drops automatically if the device is slow; at rest the picture is drawn once more in full resolution (and the see-through scans with more samples).
-- `sw.js` keeps the program (`cube-swap-v…`) and the scans (`cube-swap-scans-…`) in separate caches, so an update does not download about 40 MB of scans again. The installed app fetches all scans by itself; in the browser they are kept as they are played, or all at once with ⋯ → *Save all pictures for offline*. When a file in `models/` is **replaced**, raise the number in `SCANS`; new files only need an entry in `MODELS`.
+- `sw.js` keeps the program (`cube-swap-v…`) and the scans (`cube-swap-scans-…`) in separate caches, so an update does not download about 60 MB of scans again. The installed app fetches all scans by itself; in the browser they are kept as they are played, or all at once with ⋯ → *Save all pictures for offline*. When a file in `models/` is **replaced**, raise the number in `SCANS`; new files only need an entry in `MODELS`.
 
 ## Working out the pictures
 
@@ -63,4 +69,4 @@ Lungs, kidneys, eye and the two MRI head scans can name their parts (🏷 button
 
 Right-drag (or Shift + drag) on a cube pulls the layer of that side out; holding 2 or 1 takes only the row or the cube, a right-click puts the part back. Shift + arrow keys move the layer of the selected cube. Arrow keys turn, Q/E roll, +/- zoom, space packs, Z undoes, ? shows the whole list.
 
-The pictures in the motif list are one file, `icons/motifs.webp`, in the order of `MOTIFS`. After adding a motif: serve the folder on port 8123, run `node thumbs.js 0 1` and `python3 sprite.py` (both in `tools/`).
+The pictures in the motif list are one file, `icons/motifs.webp`, in the order of `MOTIFS`. After adding a motif: serve the folder on port 8123, run `node tools/thumbs.js 0 1 newmotif` and `python3 tools/sprite.py` from the same folder; motifs without a new picture keep theirs. New motifs go to the end of `MOTIFS`, before `photo`.

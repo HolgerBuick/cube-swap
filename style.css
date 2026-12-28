@@ -130,9 +130,7 @@ body.solved #pvbox{visibility:hidden}
 .bk-knopf{display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;width:44px;height:44px;padding:0;border-radius:50%;font-size:20px;line-height:1;text-decoration:none}
 .bk-knopf{background:#ffffff0f;border:1px solid #ffffff22}
 #top .ibtn{width:44px;height:44px;font-size:20px}
-#bkoffer{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 60px);z-index:3;max-width:55vw;min-height:44px;padding:8px 14px;font-size:14px;background:#24345ee6;border-color:#9fb6ff88}
 #bktext{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 8px);z-index:3;min-height:44px;padding:8px 14px;font-size:14px}
-body.solved #bkoffer{top:auto;bottom:calc(env(safe-area-inset-bottom) + 160px);left:50%;transform:translateX(-50%);white-space:nowrap;max-width:none}
 #readmore{display:inline-block;margin-top:10px;padding:8px 14px;pointer-events:auto;font-size:14px;font-weight:600;letter-spacing:normal;color:#a9c8ff}
 #looks{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 12px;font-size:15px;max-width:240px} #looks span{width:100%}
 #menu #looks button{width:auto;min-height:36px;padding:4px 10px;font-size:13px;border:1px solid #ffffff30}
@@ -155,7 +153,6 @@ html[data-theme=light] #tour button,html[data-theme=light] #keys button,html[dat
   #msg{left:0;right:66%;top:8px;transform:none;padding:0 4px} #msg .okring,#msg .halo,#msg #fact,#msg small.best,#msg small.new,#msg #readmore{display:none}
   #msg .t{font-size:14px;letter-spacing:.14em;padding-left:.14em} #msg small{font-size:12px;margin-top:4px;letter-spacing:0}
   #msg #next{position:static;transform:none;margin:8px auto 0;padding:9px 12px;font-size:13px}
-  body.solved #bkoffer{left:auto;right:8px;top:60px;bottom:auto;transform:none}
 }
 @media(max-width:700px){#menu.hb-blatt{padding:10px 12px calc(env(safe-area-inset-bottom) + 10px)}}
 /* the tour with a mouse: an arrow where the finger would be; pressed, it gets a ring */
@@ -172,4 +169,13 @@ html[data-theme=light] #tour button,html[data-theme=light] #keys button,html[dat
 #parts button.on{background:#ffd21a;border-color:#ffd21a;color:#141000;font-weight:600}
 #parts a{color:#ffd21a;border:1px solid #ffd21a88;background:#0d1420e6;text-decoration:none}
 body.naming #msg > :not(#next), body.naming #pvbox{visibility:hidden}   /* while the names are shown the picture stays free */
-@media (max-height:480px){ #parts{top:calc(env(safe-area-inset-top) + 6px);right:56px} #parts button,#parts a{padding:5px 10px} }
+#parts button.plain::before{display:none}
+/* all pictures of one structure (js/baukasten.js), the names of the parts move down below them */
+#bkpics{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 64px);display:flex;gap:6px;overflow-x:auto;padding:4px 10px;z-index:3;scrollbar-width:none}
+#bkpics > :first-child{margin-left:auto} #bkpics > :last-child{margin-right:auto}
+#bkpics button{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:3px 12px 3px 4px;border-radius:12px;font:inherit;font-size:13px;line-height:1.2;color:#dfe8f2;background:#0d1420e6;border:1px solid #ffffff2b;cursor:pointer;max-width:190px;text-align:left}
+#bkpics i{flex:none;width:36px;height:36px;border-radius:9px;background:#161d33 url(icons/motifs.webp) 0 0/800% auto}
+#bkpics button.on{border-color:#ffd21a;color:#ffd21a}
+body.choice #parts{top:calc(env(safe-area-inset-top) + 120px)}
+@media (max-height:480px){ #parts{top:calc(env(safe-area-inset-top) + 6px);right:56px} #parts button,#parts a{padding:5px 10px;min-height:36px}
+  #bkpics{top:calc(env(safe-area-inset-top) + 4px);right:56px} #bkpics button{min-height:36px} #bkpics i{width:28px;height:28px} body.choice #parts{top:calc(env(safe-area-inset-top) + 42px);right:0} }
