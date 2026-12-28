@@ -10,14 +10,18 @@ export function initTour(g){
 const {camera, root, cubes, slots, V, SOFF, AXDIR, pointers, pickCube, slotCoord, slotDisp, packTogether, clampDist, curMode} = g;
 
 /* ---------- interactive tour: fingers show each gesture, the step is done when the player does it ---------- */
-const TOUCH = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
-const SMALL_SIDE = TOUCH ? 'Hold one finger on a dot until the layer of that side shimmers. Then slide it out.' : 'Hold the mouse button on a dot until the layer of that side shimmers, then drag. Or drag with the right button at once. A right-click puts it back.';      // the small cube has no middle cubes
+// Finger or mouse: what the player last used counts; before the first click, what the device mainly has. A screen that could be
+// touched says nothing: a laptop with a touchscreen, closed and worked with a mouse on another monitor, has one too.
+let hand = matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse';
+let used = null;
+addEventListener('pointerdown', e => { used = e.pointerType === 'mouse' ? 'mouse' : 'touch'; }, true);
+const smallSide = () => hand === 'touch' ? 'Hold one finger on a dot until the layer of that side shimmers. Then slide it out.' : 'Hold the mouse button on a dot until the layer of that side shimmers, then drag. Or drag with the right button at once. A right-click puts it back.';      // the small cube has no middle cubes
 const TOUR_TOUCH = [
   {ic:'👆', t:'Turn the cube', x:'Drag with one finger.', ev:'rotate', demo:'rotate'},
   {ic:'🔀', t:'Swap two cubes', x:'Tap one cube, then another one.', x2:'Now tap a second cube.', ev:'swap', demo:'swap', not:'rubik'},
   {ic:'🔍', t:'Zoom', x:'Two fingers: pinch open or closed. Twist and move the cube at the same time.', ev:'zoom', demo:'zoom'},
   {ic:'⟳', t:'Roll', x:'Two fingers: twist them around each other.', ev:'roll', demo:'roll'},
-  {ic:'✥', t:'Move a side layer', x:'Hold one finger on a dot – the middle cube of a side – until its layer shimmers. Then slide it out.', ev:'side', demo:'side', not:'rubik', small:SMALL_SIDE},
+  {ic:'✥', t:'Move a side layer', x:'Hold one finger on a dot – the middle cube of a side – until its layer shimmers. Then slide it out.', ev:'side', demo:'side', not:'rubik', small:true},
   {ic:'🧲', t:'Join again', x:'Tap the moved part and its neighbour with two fingers at the same time.', ev:'merge', demo:'merge', not:'rubik'},
   {ic:'✥', t:'Move the middle layer', x:'Hold one finger on a dot – the middle cube of an edge – until the layer in between shimmers. Then slide it out. A finger on the seam between two cubes holds both layers.', ev:'middle', demo:'middle', not:'rubik'},
   {ic:'📦', t:'Pack together', x:'Double-tap beside the cube: everything goes back to its place.', ev:'pack', demo:'pack'},
@@ -28,7 +32,7 @@ const TOUR_TOUCH = [
 const TOUR_MOUSE = [
   {ic:'🖱️', t:'Turn the cube', x:'Drag with the mouse.', ev:'rotate', demo:'rotate'},
   {ic:'🔀', t:'Swap two cubes', x:'Click one cube, then another one.', x2:'Now click a second cube.', ev:'swap', demo:'swap', not:'rubik'},
-  {ic:'✥', t:'Move a side layer', x:'Hold the mouse button on a dot – the middle cube of a side – until its layer shimmers, then drag. Or drag with the right button at once. A right-click puts it back.', ev:'side', demo:'side', not:'rubik', small:SMALL_SIDE},
+  {ic:'✥', t:'Move a side layer', x:'Hold the mouse button on a dot – the middle cube of a side – until its layer shimmers, then drag. Or drag with the right button at once. A right-click puts it back.', ev:'side', demo:'side', not:'rubik', small:true},
   {ic:'✥', t:'Move the middle layer', x:'Hold the mouse button on a dot – the middle cube of an edge – until the layer in between shimmers, then drag.', ev:'middle', demo:'middle', not:'rubik'},
   {ic:'🔍', t:'Zoom', x:'Turn the mouse wheel.', ev:'zoom', demo:null},
   {ic:'📦', t:'Pack together', x:'Double-click beside the cube: everything goes back to its place.', ev:'pack', demo:'pack'},
@@ -37,12 +41,12 @@ const TOUR_MOUSE = [
   {ic:'↩', t:'Undo', x:'Undo takes back any step.', ev:'undo', demo:'undo'},
 ];
 const CHECK_SVG = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></svg>';
-const tour = {on:false, steps:TOUCH ? TOUR_TOUCH : TOUR_MOUSE, i:0, acc:0, done:false, t0:0, plan:null};
+const tour = {on:false, steps:[], i:0, acc:0, done:false, t0:0, plan:null};
 function tourShow(){
   const el = $('tour'), st = tour.steps[tour.i];
   el.classList.add('show'); el.classList.remove('ok');
   $('tourskip').hidden = false; $('tourend').textContent = t('✕ Close');
-  el.querySelector('.ic').textContent = st.ic; el.querySelector('.tt').textContent = t(st.t); el.querySelector('.tx').textContent = t(GRID === 2 && st.small || st.x);
+  el.querySelector('.ic').textContent = st.ic; el.querySelector('.tt').textContent = t(st.t); el.querySelector('.tx').textContent = t(GRID === 2 && st.small ? smallSide() : st.x);
   el.querySelector('.dots').innerHTML = tour.steps.map((_,k) => `<i class="${k<tour.i?'d':k===tour.i?'c':''}"></i>`).join('');
   $('undo').classList.toggle('pulse', st.ev === 'undo');
   tour.acc = 0; tour.done = false; tour.t0 = performance.now(); tour.plan = null;
@@ -55,10 +59,20 @@ function layerKind(slots){
   const a = slots.length === GRID*GRID ? [0,1,2].find(k => slots.every(t => slotCoord(t, k) === slotCoord(slots[0], k))) : undefined;
   return a === undefined ? 'other' : GRID === 3 && slotCoord(slots[0], a) === 1 ? 'middle' : 'side';
 }
-function startTour(){
-  tour.steps = (TOUCH ? TOUR_TOUCH : TOUR_MOUSE).filter(st => (!st.only || st.only === curMode()) && st.not !== curMode() && (GRID === 3 || st.ev !== 'middle'));
-  tour.on = true; tour.i = 0; tourShow();
+function stepsFor(){
+  $('f0').classList.toggle('mouse', hand === 'mouse');                    // the demo shows a mouse pointer, not a finger
+  return (hand === 'touch' ? TOUR_TOUCH : TOUR_MOUSE).filter(st => (!st.only || st.only === curMode()) && st.not !== curMode() && (GRID === 3 || st.ev !== 'middle'));
 }
+function startTour(){
+  if (used) hand = used;
+  tour.steps = stepsFor(); tour.on = true; tour.i = 0; tourShow();
+}
+// the other hand takes over while the tour runs: the same step, told for it
+addEventListener('pointerdown', e => {
+  if (!tour.on || tour.done || $('tour').contains(e.target) || used === hand) return;
+  const ev = tour.steps[tour.i].ev; hand = used; tour.steps = stepsFor();
+  tour.i = Math.max(0, tour.steps.findIndex(st => st.ev === ev)); tourShow();
+});
 function endTour(){
   tour.on = false; showSpots([]); $('tour').classList.remove('show'); $('undo').classList.remove('pulse');
   $('f0').style.opacity = $('f1').style.opacity = 0;
