@@ -36,8 +36,8 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
       const lost = seen ? PARTS[m].filter((p, i) => !seen.includes(i + 1)).map(p => p.key) : ['no grid'];
       check(m + ': all ' + PARTS[m].length + ' parts are in the picture', !lost.length, lost.join());
       const scan = await f.isVisible('#slicebtn'), before = await f.evaluate(() => __game.state.join());
-      if (scan){ if (await f.isVisible('#parts')) await f.click('#partsbtn'); await f.click('#slicebtn'); }       // without the names: the slice mode alone is enough
-      else { await f.evaluate(() => __game.solveNow()); if (!await f.isVisible('#parts')) await f.click('#partsbtn'); } await page.waitForTimeout(300);
+      if (scan){ if (await f.isVisible('#partsbtn') && await f.isVisible('#parts')) await f.click('#partsbtn'); await f.click('#slicebtn'); }       // without the names: the slice mode alone is enough
+      else { await f.evaluate(() => __game.solveNow()); if (await f.isVisible('#partsbtn') && !await f.isVisible('#parts')) await f.click('#partsbtn'); } await page.waitForTimeout(300);
       const id = await touchPart(page, f);
       check(m + ': a tap ' + (scan ? 'in slice mode ' : '') + 'tells the Baukasten', PARTS[m].some(p => p.bk === id), String(id));
       if (scan){ check(m + ': and swaps nothing', before === await f.evaluate(() => __game.state.join())); await f.click('#slicebtn'); }

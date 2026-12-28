@@ -113,6 +113,8 @@ const DE = {
 };
 
 DE.Close = 'Schließen';
+Object.assign(DE, {'Puzzle game: on':'Puzzeln: an', 'Puzzle game: off':'Puzzeln: aus (nur ansehen)', 'Play as a puzzle':'Als Puzzle spielen', 'Put together again':'Wieder zusammensetzen', 'Stop this puzzle?':'Dieses Rätsel beenden?',
+  '{n} parts':'{n} Teile', 'All in colour':'Alles bunt', 'Previous part':'Voriges Teil', 'Next part':'Nächstes Teil'});
 
 export function t(text, vars){
   let out = text;

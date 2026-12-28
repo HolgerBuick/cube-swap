@@ -21,6 +21,7 @@
 <span id="lvl" hidden>1</span><span id="moves" hidden>0</span>
 <div id="menu" class="hb-blatt">
   <div class="hb-kopf"><b class="hb-titel">Cube Swap</b><button type="button" class="hb-zu" aria-label="Close">✕</button></div>
+  <button id="gamebtn"><svg viewBox="0 0 24 24"><path d="M9 4.5h2.2a1.8 1.8 0 1 1 3.6 0H19v5.2a1.8 1.8 0 1 0 0 3.6V19H5v-4.2a1.8 1.8 0 1 1 0-3.6V4.5z"/></svg><span id="gametxt">Puzzle game: on</span></button>
   <div id="lvlrow"><svg viewBox="0 0 24 24"><path d="M4 20V14M10 20V9M16 20V5M22 20H2"/></svg><span>Level</span><button id="lvdn" aria-label="Easier">−</button><b id="lvtxt">1</b><button id="lvup" aria-label="Harder">+</button></div>
   <button id="newpuz"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3.5V8h-4.5"/></svg>New puzzle</button>
   <button id="daily"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span id="dailytxt">Puzzle of the day</span></button>
@@ -48,6 +49,8 @@
   <hb-menue name="Cube Swap"></hb-menue>
 </div>
 <div id="tools">
+  <button id="playbtn" class="ibtn" aria-label="Play as a puzzle" hidden><svg viewBox="0 0 24 24"><path d="M9 4.5h2.2a1.8 1.8 0 1 1 3.6 0H19v5.2a1.8 1.8 0 1 0 0 3.6V19H5v-4.2a1.8 1.8 0 1 1 0-3.6V4.5z"/></svg></button>
+  <button id="packbtn" class="ibtn" aria-label="Put together again" hidden><svg viewBox="0 0 24 24"><path d="M4 4l5 5M9 5v4H5M20 4l-5 5M15 5v4h4M4 20l5-5M9 19v-4H5M20 20l-5-5M15 19v-4h4"/></svg></button>
   <button id="undo" class="ibtn" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button>
   <button id="hint" class="ibtn" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
   <button id="rothint" class="ibtn" aria-label="Show wrongly turned cubes" hidden><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3.5V8h-4.5"/><path d="M12 8.5l3 1.7v3.6l-3 1.7-3-1.7v-3.6z"/></svg></button>
@@ -172,7 +175,7 @@
   <button id="menubtn" class="ibtn hb-rund hb-mehr" aria-label="Menu" title="Menu">⋯</button>
 </div>
 <div id="bkpics" role="group" aria-label="Pictures of this" hidden></div>
-<div id="parts" hidden></div>
+<div id="parts" hidden><div id="partsrow"></div><div id="partslist" role="group" aria-label="Names of the parts" data-hb-zurueck="#partsname" hidden></div></div>
 <button id="bktext" hidden>📖 Show the text</button>
 <div id="motifpanel"></div>
 <div id="duelbar" hidden><span></span><span></span></div>
@@ -528,9 +531,28 @@ function rubikScramble(n){
 }
 // resolves to true when the new puzzle is on the screen (false: something else was chosen meanwhile)
 let scored = false, ownSettings = null;                                 // already counted · level and mode to go back to after a link or daily puzzle
+/* ---------- only looking, or playing ----------
+   Without the game the picture is whole from the start: nothing is mixed, flies in, is counted or solved. Turning, pulling out layers, slicing and
+   the names of the parts work in both. In the Baukasten looking is the normal case, on its own playing; each remembers its own choice. */
+const GAME_KEY = embedded ? 'cubeswap-game-baukasten' : 'cubeswap-game', VIEW_KEY = 'cubeswap-view';
+let viewing = embedded, gameKeep = null; try { const v = localStorage.getItem(GAME_KEY); if (v) viewing = v === '0'; } catch {}
+const rememberView = () => { try { localStorage.setItem(VIEW_KEY, shownMotif); } catch {} };
+function setViewing(on, quiet){
+  if (!quiet && (pending || on && gameInProgress() && !confirm(t('Stop this puzzle?')))) return;
+  viewing = on; if (!quiet) try { localStorage.setItem(GAME_KEY, on ? '0' : '1'); } catch {}
+  document.body.classList.toggle('viewing', on); $('playbtn').hidden = !on; $('gametxt').textContent = t(on ? 'Puzzle game: off' : 'Puzzle game: on'); $('gamebtn').classList.toggle('active', !on);
+  if (on){ dist = camera.userMin*.82; endTour(); if (duel) setDuel(false); gameKeep = {mode:curMode(), glass:preGlass || glassMode}; preGlass = null; setMode('normal', true); setGlassMode('off'); }
+  else { setParts(false); if (gameKeep){ setGlassMode(gameKeep.glass); setMode(gameKeep.mode, true); gameKeep = null; } }
+  hintOn = false; $('hint').classList.remove('on'); setMusic(relax && !on); if (quiet) return;
+  const size = on ? 3 : sizePref; paintParts();
+  size === GRID && shownMotif ? newLevel(null, true) : newLevel(shownMotif ? {shown:shownMotif, seed:genSeed, size} : null);
+}
+$('gamebtn').onclick = $('playbtn').onclick = () => setViewing(!viewing);
+$('packbtn').onclick = () => packTogether();
 let puzzle = null, elapsed = 0, par = 0;                             // what is on the screen (js/puzzle.js), the time spent on it, swaps needed
 async function newLevel(restore, keepPieces){
-  if (keepPieces){ ownSettings = null; setSizePref(GRID); }             // level or mode chosen by hand
+  if (viewing){ ownSettings = null; if (!keepPieces) restore = {...restore, size:3, state:null}; }
+  else if (keepPieces){ ownSettings = null; setSizePref(GRID); }             // level or mode chosen by hand
   else if (!restore && ownSettings){ level = ownSettings.level; setMode(ownSettings.mode, true); ownSettings = null; }
   if (!keepPieces) showSize(restore ? restore.size || 3 : sizePref);
   if (!keepPieces && !(await applyMotif(restore))) return false;
@@ -540,7 +562,8 @@ async function newLevel(restore, keepPieces){
   const n = GRID === 2 ? 2 + Math.ceil(level/2) : 3 + level*2;      // swaps needed: 5 at level 1, 23 at level 10; small cube 3 to 7 (more is not possible with 8 cubes)
   layerTurn = null; busy = false; rubDrag = null;
   P.withSeed(mix, () => {
-  if (rubikMode){ cubes.forEach(c => { c.userData.rot.set(0,0,0,1); c.userData.rotVis.set(0,0,0,1); }); rubikScramble(GRID === 2 ? 3 + level : 8 + level*2); }
+  if (viewing){ state = ALL(); cubes.forEach(c => { c.userData.rot.identity(); c.userData.rotVis.identity(); }); }      // only to look at: whole, not mixed
+  else if (rubikMode){ cubes.forEach(c => { c.userData.rot.set(0,0,0,1); c.userData.rotVis.set(0,0,0,1); }); rubikScramble(GRID === 2 ? 3 + level : 8 + level*2); }
   else {
   // Super Heavy: some pieces start turned the wrong way (more of them in higher levels)
   const pTurn = Math.min(0.85, 0.35 + level*0.05);
@@ -565,7 +588,8 @@ async function newLevel(restore, keepPieces){
     cubes.forEach((c, i) => { const q = restore.rots && restore.rots[i]; if (q){ c.userData.rot.fromArray(q); c.userData.rotVis.fromArray(q); } });
     try { if (restore.history) history = thaw(restore.history); if (restore.soff) thaw(restore.soff).forEach((o, k) => SOFF[k].copy(o)); } catch { history = []; }
   }
-  if (before) startMix(before); else { if (shownMotif === 'photo') root.quaternion.setFromEuler(new THREE.Euler(0.12, -0.2, 0)); startIntro(); }
+  if (viewing){ root.visible = true; V.intro = null; rememberView(); if (shownMotif === 'photo') root.quaternion.setFromEuler(new THREE.Euler(0.12, -0.2, 0)); }
+  else if (before) startMix(before); else { if (shownMotif === 'photo') root.quaternion.setFromEuler(new THREE.Euler(0.12, -0.2, 0)); startIntro(); }
   place(); refresh();
   return true;
 }
@@ -673,7 +697,7 @@ function clearSolved(){                          // the player turns the puzzle 
 }
 const fact = m => FACTS[m] ? FACTS[m][lang === 'de' ? 1 : 0] : '';
 function checkWin(again){                         // again: the saved game was solved before, it is only shown once more
-  if (solved || !isSolved()) return; settleWholeTurn();
+  if (viewing || solved || !isSolved()) return; settleWholeTurn();
   solved = true; hintOn = false; selected = null; $('hint').classList.remove('on');
   if (glassMode !== 'off'){ preGlass = glassMode; setGlassMode('off'); }          // the finished picture is shown without glass (the glass button brings it back)
   const own = !duel && puzzle && !scored && moves > 0 && history.length && !history.some(h => h.type === 'solve');       // solved by the player (not with the Solve button), for the first time
@@ -723,10 +747,10 @@ $('glassmode').onclick = () => { preGlass = null; setGlassMode(GLASS_MODES[(GLAS
 // for the saved game: vectors and turns as plain numbers, and back
 const freeze = v => v && v.isVector3 ? {$v:v.toArray()} : v && v.isQuaternion ? {$q:v.toArray()} : Array.isArray(v) ? v.map(freeze) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, freeze(x)])) : v;
 const thaw = v => v && v.$v ? new THREE.Vector3().fromArray(v.$v) : v && v.$q ? new THREE.Quaternion().fromArray(v.$q) : Array.isArray(v) ? v.map(thaw) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, thaw(x)])) : v;
-function pushAction(h){ if (h.type !== 'view' && h.type !== 'solve' && h.type !== 'pack') bk.moved(); history.push(h); if (history.length > 200) history.shift(); }
+function pushAction(h){ if (!viewing && h.type !== 'view' && h.type !== 'solve' && h.type !== 'pack') bk.moved(); history.push(h); if (history.length > 200) history.shift(); }
 function viewSnapshot(){ return {pos:root.position.clone(), dist, q:root.quaternion.clone(), offs:SOFF.map(o=>o.clone())}; }
 function autoSolve(){
-  if (pending || notInDuel()) return;                              // the cubes glide home by themselves; Undo brings the puzzle back
+  if (viewing || pending || notInDuel()) return;                              // the cubes glide home by themselves; Undo brings the puzzle back
   const shifted = slice.some(v => v > 0.0005);                  // the scan was slid through the cube: Solve slides it back home too
   if (busy || layerTurn || (isSolved() && !shifted)) return;
   if (isSolved()){ pushAction({type:'solve', state:state.slice(), rots:cubes.map(c => c.userData.rot.clone()), soff:SOFF.map(o => o.clone()), moves, slice:slice.slice()}); slice.fill(0); applySlice(); return; }
@@ -769,7 +793,7 @@ function setMode(m, quiet){
   if (m === curMode()) return;
   if (m !== 'normal' && duel) setDuel(false);
   if (!quiet && moves > 0 && !solved && !confirm(t('Start a new level in this mode?'))) return;
-  superMode = m === 'heavy'; rubikMode = m === 'rubik'; try { localStorage.setItem('cubeswap-mode', m); } catch {}
+  superMode = m === 'heavy'; rubikMode = m === 'rubik'; if (!viewing) try { localStorage.setItem('cubeswap-mode', m); } catch {}
   $('heavytxt').textContent = t(superMode ? 'Super Heavy: on' : 'Super Heavy: off'); $('heavy').classList.toggle('active', superMode);
   $('rubiktxt').textContent = t(rubikMode ? "Rubik's Cube: on" : "Rubik's Cube: off"); $('rubik').classList.toggle('active', rubikMode);
   $('rothint').hidden = m === 'normal';
@@ -813,11 +837,11 @@ function buildMotifPanel(){
     if (single){ const o = opts[0], b = document.createElement('button'); b.className = 'item' + (o.value === cur ? ' cur' : ''); b.textContent = o.textContent; b.onclick = () => pickMotif(o.value); b.style.fontWeight = '600'; panel.appendChild(b); continue; }
     const d = document.createElement('div'); d.className = 'grp' + (openCats.has(g.label) || opts.some(o => o.value === cur) && !openCats.has('~'+g.label) || cur === 'mix' && !openCats.size && g.label === t('Nature') ? ' open' : '');
     d.innerHTML = '<button class="head"><span class="chev">▸</span><span></span><span class="cnt"></span></button><div class="items"></div>';
-    d.querySelector('.head span:nth-child(2)').textContent = g.label; { const k = opts.filter(o => doneMotifs.has(o.value)).length; d.querySelector('.cnt').textContent = k ? t('{k} of {n} solved', {k, n:opts.length}) : opts.length; }
+    d.querySelector('.head span:nth-child(2)').textContent = g.label; { const k = viewing ? 0 : opts.filter(o => doneMotifs.has(o.value)).length; d.querySelector('.cnt').textContent = k ? t('{k} of {n} solved', {k, n:opts.length}) : opts.length; }
     d.querySelector('.head').onclick = () => { const open = d.classList.toggle('open'); openCats.delete(g.label); openCats.delete('~'+g.label); openCats.add(open ? g.label : '~'+g.label); };
     for (const o of opts){
       const b = document.createElement('button'), name = o.textContent.replace(/^\S+ /, '');
-      b.className = 'tile' + (o.value === cur ? ' cur' : '') + (doneMotifs.has(o.value) ? ' done' : ''); b.innerHTML = '<i></i><span></span>'; b.lastChild.textContent = name; if (doneMotifs.has(o.value)) b.setAttribute('aria-label', t('{name}, solved', {name}));
+      b.className = 'tile' + (o.value === cur ? ' cur' : '') + (!viewing && doneMotifs.has(o.value) ? ' done' : ''); b.innerHTML = '<i></i><span></span>'; b.lastChild.textContent = name; if (!viewing && doneMotifs.has(o.value)) b.setAttribute('aria-label', t('{name}, solved', {name}));
       b.firstChild.style.backgroundPosition = spriteAt(o.value); b.onclick = () => pickMotif(o.value); d.querySelector('.items').appendChild(b);
     }
     panel.appendChild(d);
@@ -994,7 +1018,7 @@ let nextUp = null;                                                  // the puzzl
 const newSeed = () => (Math.random()*4294967295 >>> 0) || 1;
 function chooseMotif(){ if (motifPref !== 'mix') return motifPref; const all = ALL_MOTIFS.filter(x => x !== shownMotif && !(saveData() && SCANS[x] && SCANS[x].vol)); return all[Math.random()*all.length|0]; }
 function prepareNext(){
-  if (pending || nextUp || !workerOK || document.hidden || navigator.deviceMemory <= 2 || (navigator.connection && navigator.connection.saveData)) return;
+  if (viewing || pending || nextUp || !workerOK || document.hidden || navigator.deviceMemory <= 2 || (navigator.connection && navigator.connection.saveData)) return;
   const m = chooseMotif(), seed = newSeed(), mine = nextUp = {pref:motifPref, m, seed};
   mine.job = makeMotif(m, seed); mine.job.catch(() => { if (nextUp === mine) nextUp = null; });
 }
@@ -1075,17 +1099,27 @@ function updateSliceDrag(x, y){
 /* ---------- names of the parts (js/parts.js) ---------- */
 let partsOn = false, named = false; const NOSHIFT = new THREE.Vector3();
 const partsHere = () => named && PARTS[shownMotif] || null;            // named: the picture on the screen has a grid of its parts
+const naming = () => !!partsHere() && (viewing || partsOn); let listOpen = false, readAt = null;      // readAt: link to the text of the part (on its own only)
+// One row says which part is marked; its button unfolds the list of all of them, the arrows go from one to the next, "All in colour" ends it.
 function paintParts(){
-  const list = partsHere(), box = $('parts'); $('partsbtn').hidden = !list; $('partsbtn').classList.toggle('on', partsOn && !!list);
-  box.hidden = !list || !partsOn; document.body.classList.toggle('naming', !box.hidden); if (box.hidden) return; box.textContent = '';
-  list.forEach((p, i) => { const b = document.createElement('button'); b.textContent = t(p.name); b.dataset.key = p.key;
-    if (p.color) b.style.setProperty('--c', `rgb(${p.color.map(v => Math.round(v*255))})`); else b.classList.add('plain'); b.classList.toggle('on', uSel.value === i+1); b.onclick = () => pickPart(uSel.value === i+1 ? 0 : i+1); box.append(b); });
+  const list = partsHere(), box = $('parts'), on = naming(), k = on ? uSel.value : 0; $('partsbtn').hidden = !list || viewing; $('partsbtn').classList.toggle('on', on);
+  box.hidden = !on; document.body.classList.toggle('naming', on); if (!on){ listOpen = false; return; }
+  const row = $('partsrow'), all = $('partslist'), mk = (cls, text, act, label) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; if (label) b.setAttribute('aria-label', t(label)); b.onclick = act; return b; };
+  const paint = (b, p) => { if (p && p.color) b.style.setProperty('--c', `rgb(${p.color.map(v => Math.round(v*255))})`); else b.classList.add(p ? 'plain' : 'every'); return b; };
+  const step = d => () => { listOpen = false; pickPart((k - 1 + d + list.length) % list.length + 1); };
+  const name = paint(mk('name' + (k ? ' on' : ''), '', () => { listOpen = !listOpen; paintParts(); }), k ? list[k-1] : null);
+  name.id = 'partsname'; name.append(Object.assign(document.createElement('span'), {textContent:k ? t(list[k-1].name) : t('{n} parts', {n:list.length})}), Object.assign(document.createElement('i'), {textContent:listOpen ? '▴' : '▾'})); name.setAttribute('aria-expanded', listOpen);
+  row.replaceChildren(...k ? [mk('step', '‹', step(-1), 'Previous part'), name, mk('step', '›', step(1), 'Next part'), mk('allback', '✕ ' + t('All in colour'), () => { listOpen = false; pickPart(0); })] : [name]);
+  if (k && readAt){ const a = document.createElement('a'); a.href = readAt; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t('Read about it ›'); row.append(a); }
+  all.hidden = !listOpen; if (!listOpen) return;
+  const top = all.scrollTop;
+  all.replaceChildren(paint(mk(k ? '' : 'on', t('All in colour'), () => { listOpen = false; pickPart(0); }), null), ...list.map((p, i) => { const b = paint(mk(k === i+1 ? 'on' : '', t(p.name), () => { listOpen = false; pickPart(k === i+1 ? 0 : i+1); }), p); b.dataset.key = p.key; return b; }));
+  all.scrollTop = top; const cur = all.querySelector('.on'); if (cur && k) cur.scrollIntoView({block:'nearest'});
 }
-function pickPart(k, told){                        // k: place in the list, 0 = none; told: the Baukasten asked for it, it need not be told back
-  const list = partsHere(); if (!list) return; uSel.value = k; touch(); full.pr = full.max; paintParts(); if (!k) return;
-  const p = list[k-1], url = told ? null : bk.picked(p.bk), box = $('parts'), on = box.querySelector('.on');
-  if (on){ box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth)/2;
-    if (url){ const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t('Read about it ›'); on.after(a); } }
+addEventListener('pointerdown', e => { if (listOpen && !$('parts').contains(e.target)){ listOpen = false; paintParts(); } });
+function pickPart(k, told){                        // k: place in the list, 0 = none (all in colour); told: the Baukasten asked for it, it need not be told back
+  const list = partsHere(); if (!list) return; uSel.value = k; touch(); full.pr = full.max;
+  readAt = k && !told ? bk.picked(list[k-1].bk) : null; paintParts();
 }
 function setParts(on){ partsOn = on; if (!on) uSel.value = 0; touch(); paintParts(); }
 $('partsbtn').onclick = () => { setParts(!partsOn); if (partsOn && !solved) toast(t('Tap a name or a part – while the names are shown, a tap does not swap')); };
@@ -1238,6 +1272,7 @@ addEventListener('keydown', e => {
   if (ARROWS[k]){ e.preventDefault(); if (e.shiftKey) nudge(ARROWS[k]); else { held.add(k); spin = 0; vel.x = vel.y = 0; } return; }
   if (['q','e','+','=','-'].includes(k)){ e.preventDefault(); held.add(k); return; }
   if (e.repeat) return;
+  if (viewing && ['h','n'].includes(k)) return;
   if (k === 'Enter' && solved && e.target.tagName !== 'BUTTON'){ $('next').click(); return; }
   if (k === ' '){ if (e.target.tagName === 'BUTTON') return; e.preventDefault(); packTogether(); }
   else if (k === 'z' || k === 'Backspace') $('undo').onclick();
@@ -1498,17 +1533,18 @@ function tap(x, y, now = performance.now()){                      // now: when t
   const hits = ray.intersectObjects(cubes, false);
   if (!hits.length){
     selected = null; refresh();
+    if (naming() && uSel.value){ pickPart(0); lastEmptyTap.t = 0; return; }      // beside the picture: all in colour again
     const isVol = !$('seethru').hidden;                    // scan slice motif: a tap on the background cycles the scan view
     if (now - lastEmptyTap.t < 380 && Math.hypot(x-lastEmptyTap.x, y-lastEmptyTap.y) < 50){ if (isVol) cycleSee(-1, true); packTogether(); lastEmptyTap.t = 0; }   // double tap = pack together (undo the view change of the first tap)
     else { lastEmptyTap = {t:now, x, y}; if (isVol) cycleSee(1); }
     return;
   }
-  if (partsHere() && (partsOn || solved || sliceMode)){   // naming instead of swapping
+  if (partsHere() && (viewing || partsOn || solved || sliceMode)){   // naming instead of swapping
     const k = partAt(ray, ray.intersectObjects(cubes.map(c => c.userData.piece).filter(Boolean), false), volMats[shownMotif] ? volMats[shownMotif].uniforms.uShift.value : NOSHIFT);
-    if (k){ partsOn = true; pickPart(k); } else if (partsOn) pickPart(0);
+    if (k){ partsOn = true; pickPart(k === uSel.value ? 0 : k); } else if (naming()) pickPart(0);
     return;
   }
-  if (sliceMode || rubikMode) return;                     // no swapping while slicing and in Rubik's Cube mode
+  if (viewing || sliceMode || rubikMode) return;                     // no swapping while slicing and in Rubik's Cube mode
   // always the front cube; tapping the selected cube again just deselects it
   select(hits[0].object.userData.slot);
 }
@@ -1517,12 +1553,12 @@ function tap(x, y, now = performance.now()){                      // now: when t
 function toast(t){ const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.opacity = 0, 2200); }
 const history_ = window.history;
 const pwa = initPwa({toast, SCANS, save:() => saveGame(), inProgress:() => gameInProgress(),
-  settings:() => ({level, motif: motifPref, glass: glassMode, preview: previewOn, mode: curMode()})});
+  settings:() => ({level, motif: motifPref, glass: gameKeep ? gameKeep.glass : glassMode, preview: previewOn, mode: gameKeep ? gameKeep.mode : curMode()})});
 const {offlineLabel, checkForUpdate} = pwa;
 const gameInProgress = () => moves > 0 && !solved;
 /* ---------- keep the game when the phone discards the page in the background ---------- */
 function saveGame(){
-  if (!shownMotif || pending) return;                               // while a new puzzle is prepared the last saved one stays valid
+  if (!shownMotif || pending || viewing) return;                               // while a new puzzle is prepared the last saved one stays valid
   try {
     const base = {mode: curMode(), motif: motifPref, glass: glassMode, preview: previewOn};
     localStorage.setItem('cubeswap-save', JSON.stringify(
@@ -1565,6 +1601,7 @@ $('share').onclick = async () => {
 /* ---------- a particular puzzle: from a link, or the puzzle of the day ---------- */
 const DAILY_MOTIFS = ALL_MOTIFS.filter(m => !(SCANS[m] && SCANS[m].vol));       // no big download just to take part
 function playPuzzle(p){
+  if (viewing) setViewing(false, true);
   if (duel) setDuel(false);
   ownSettings ||= {level, mode:curMode()};
   setMode(p.mode, true); level = p.level; pendingLevel = null;
@@ -1583,7 +1620,7 @@ $('duel').onclick = () => {
 let relax = false;
 function setRelax(on){
   relax = on; try { localStorage.setItem('cubeswap-relax', on ? '1' : '0'); } catch {}
-  $('relaxtxt').textContent = t(on ? 'Relax: on' : 'Relax: off'); $('relax').classList.toggle('active', on); setMusic(on);
+  $('relaxtxt').textContent = t(on ? 'Relax: on' : 'Relax: off'); $('relax').classList.toggle('active', on); setMusic(on && !viewing);
 }
 $('relax').onclick = () => { setRelax(!relax); if (relax) toast(t('Calm music, no clock, no stars')); };
 try { if (localStorage.getItem('cubeswap-relax') === '1') setRelax(true); } catch {}
@@ -1653,7 +1690,7 @@ function touch(){ dirty = 3; }
 const seen = new Float64Array(10 + 27*13);
 function sceneChanged(){
   let i = 0, ch = false; const put = v => { if (Math.abs(seen[i] - v) > 1e-6){ seen[i] = v; ch = true; } i++; };
-  const q = root.quaternion, o = root.position; put(q.x); put(q.y); put(q.z); put(q.w); put(o.x); put(o.y); put(o.z); put(dist); put(mark.g.visible ? 1 + mark.size.x + mark.size.y*3 + mark.size.z*7 + mark.count*11 : 0); put(previewOn && !solved && !document.body.classList.contains('naming') ? 1 : 0); put(previewOn ? Math.round(pFit*2000) : 0);
+  const q = root.quaternion, o = root.position; put(q.x); put(q.y); put(q.z); put(q.w); put(o.x); put(o.y); put(o.z); put(dist); put(mark.g.visible ? 1 + mark.size.x + mark.size.y*3 + mark.size.z*7 + mark.count*11 : 0); put(previewOn && !viewing && !solved && !document.body.classList.contains('naming') ? 1 : 0); put(previewOn ? Math.round(pFit*2000) : 0);
   for (const c of cubes){ const u = c.userData, p = c.position, r = c.quaternion, e = u.edges.material; put(p.x); put(p.y); put(p.z); put(r.x); put(r.y); put(r.z); put(r.w); put(c.scale.x);
     put(u.mat.visible ? u.mat.opacity : -1); put(u.mat.color.r + u.mat.color.b*7); put(u.mat.emissive.r); put(u.edges.visible ? e.opacity : -1); put(e.color.r + e.color.b*7); }
   return ch;
@@ -1688,6 +1725,7 @@ function frame(){
   if (Math.abs(camera.near - nearWanted) > 0.02){ camera.near = nearWanted; camera.far = dist + 40; camera.updateProjectionMatrix(); }
   camera.position.set(0,0,dist);
   camera.lookAt(0,0,0);
+  if (viewing){ const apart = !V.packing && (root.position.lengthSq() > 1e-4 || SOFF.some(o => o.lengthSq() > 1e-4)); if ($('packbtn').hidden === apart) $('packbtn').hidden = !apart; }
   const moving = sceneChanged() || dirty > 0;
   if (moving){ if (dirty > 0) dirty--; still = 0; } else still++;
   if (living && (moving || nowT - liveT > 30)){                    // the picture itself moves: about 30 pictures per second are enough for that
@@ -1700,7 +1738,7 @@ function frame(){
   renderer.setScissorTest(false);
   renderer.setViewport(0, 0, innerWidth, innerHeight);
   renderer.render(scene, camera);
-  if (previewOn && !solved && !document.body.classList.contains('naming') && pRoot.children.length){
+  if (previewOn && !viewing && !solved && !document.body.classList.contains('naming') && pRoot.children.length){
     const rc = $('pvbox').getBoundingClientRect(), size = Math.round(rc.width), x = Math.round(rc.left), y = Math.round(innerHeight - rc.bottom);
     pRoot.quaternion.copy(root.quaternion);
     {                                                      // scale the picture so that it fills the box whatever the turn (smoothly)
@@ -1740,17 +1778,20 @@ const inSave = savedGame && savedGame.state && savedGame.moves > 0 && !savedGame
 if (savedGame && savedGame.ownSettings) ownSettings = savedGame.ownSettings;
 if (linked && (!inSave || confirm(t('Open the shared puzzle? The one you were playing is replaced.')))){
   playPuzzle(linked).then(ok => { if (ok && beat > 0) toast(t(beat === 1 ? 'To beat: 1 move' : 'To beat: {n} moves', {n:beat})); });
+} else if (viewing){
+  setViewing(true, true); let last = null; try { last = localStorage.getItem(VIEW_KEY); } catch {}
+  motifPref = bk.wanted() || (ALL_MOTIFS.includes(last) ? last : savedGame && ALL_MOTIFS.includes(savedGame.shown) ? savedGame.shown : 'heartparts'); newLevel();
 } else if (bk.wanted() && !inSave && !(savedGame && savedGame.shown === bk.wanted())){
   motifPref = bk.wanted(); newLevel();
 } else newLevel(savedGame && savedGame.state ? savedGame : null).then(ok => { if (ok && savedGame && savedGame.state && moves > 0 && isSolved()) checkWin(savedGame.solved); });
 frame();
 let tourSeen = false; try { tourSeen = !!localStorage.getItem('cubeswap-tour'); } catch {}
-bk.start({part:key => { const list = partsHere(), k = list ? list.findIndex(p => p.key === key) + 1 : 0; if (k){ partsOn = true; pickPart(k, true); } }, motif:() => shownMotif, inProgress:() => shownMotif ? gameInProgress() : inSave,
+bk.start({part:key => { const list = partsHere(), k = list ? list.findIndex(p => p.key === key) + 1 : 0; if (k){ partsOn = true; listOpen = false; pickPart(k, true); } }, motif:() => shownMotif, inProgress:() => shownMotif ? gameInProgress() : inSave && !viewing,
   pick:(m, ask) => { if (!ask || !gameInProgress() || confirm(t('Start a new puzzle?'))) pickMotif(m); },
   tile:m => { const b = document.createElement('button'); b.innerHTML = '<i></i><span></span>'; b.firstChild.style.backgroundPosition = spriteAt(m); b.lastChild.textContent = MOTIF_NAME[m]; return b; }});
-if (!tourSeen && !embedded) setTimeout(function go(){ let closed = false; try { closed = !!localStorage.getItem('cubeswap-tour'); } catch {} if (!closed && !tour.on) pending ? setTimeout(go, 300) : startTour(); }, 1200);
+if (!tourSeen && !embedded && !viewing) setTimeout(function go(){ let closed = false; try { closed = !!localStorage.getItem('cubeswap-tour'); } catch {} if (!closed && !tour.on) pending ? setTimeout(go, 300) : startTour(); }, 1200);
 // debug / test hook
-window.__game = {partGrid, get living(){return living}, get pull(){return pull}, layerOf, layersAt, pickHit, screenAxis, get dist(){return dist}, get grabSet(){return grabSet}, mark, SOFF, V, root, get pending(){return pending}, get nextUp(){return nextUp}, get workerOK(){return workerOK}, full, get slowMs(){return slowMs}, renderer, touch, get rotDrag(){return rotDrag}, setSuper, setMode, get superMode(){return superMode}, get rubikMode(){return rubikMode}, get layerTurn(){return layerTurn}, startTurn, commitTurn, rubikScramble, ROT24, isId, wrongRot, updateRotDrag, finishRotDrag, tour, startTour, endTour, checkForUpdate, get updateReady(){return pwa.updateReady}, makePattern, basePattern, get previewOn(){return previewOn}, pRoot, tryMerge, pickCube, slotDisp, get history(){return history}, get twoMode(){return twoMode}, missing, get puzzle(){return puzzle}, playPuzzle, get moves(){return moves}, get solved(){return solved}, get state(){return state;}, get grid(){return GRID}, slots, layerKind, wholeTurn, settleWholeTurn, scanGeoms, solveNow(){state=ALL();place();refresh();}, swapSlots, slice, applySlice, select, isSolved, cubes, camera, root};
+window.__game = {partGrid, uSel, get viewing(){return viewing}, setViewing, get living(){return living}, get pull(){return pull}, layerOf, layersAt, pickHit, screenAxis, get dist(){return dist}, get grabSet(){return grabSet}, mark, SOFF, V, root, get pending(){return pending}, get nextUp(){return nextUp}, get workerOK(){return workerOK}, full, get slowMs(){return slowMs}, renderer, touch, get rotDrag(){return rotDrag}, setSuper, setMode, get superMode(){return superMode}, get rubikMode(){return rubikMode}, get layerTurn(){return layerTurn}, startTurn, commitTurn, rubikScramble, ROT24, isId, wrongRot, updateRotDrag, finishRotDrag, tour, startTour, endTour, checkForUpdate, get updateReady(){return pwa.updateReady}, makePattern, basePattern, get previewOn(){return previewOn}, pRoot, tryMerge, pickCube, slotDisp, get history(){return history}, get twoMode(){return twoMode}, missing, get puzzle(){return puzzle}, playPuzzle, get moves(){return moves}, get solved(){return solved}, get state(){return state;}, get grid(){return GRID}, slots, layerKind, wholeTurn, settleWholeTurn, scanGeoms, solveNow(){state=ALL();place();refresh();}, swapSlots, slice, applySlice, select, isSolved, cubes, camera, root};
 </script>
 </body>
 </html>

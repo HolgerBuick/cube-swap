@@ -42,6 +42,8 @@ Run locally: `python3 -m http.server` and open http://localhost:8000 · Test: `n
 
 ## Names of the parts
 
+The game can be switched off (⋯ menu, or 🧩 below the picture): then a picture is whole from the start, nothing is mixed, flies in or is counted; `setViewing` in `index.html`. Inside the Baukasten that is the default, on its own the game is. Each remembers its own choice.
+
 Many pictures can name their parts (🏷 button, or a tap in slice mode): the body models, the living cell, the CT and MRI scans. `js/parts.js` is the one list of all parts; each has the id of its text in the Baukasten.
 
 - Body models (lungs, kidneys, eye, heart, brain, skull, digestion, rib cage, shoulder, hand, knee, foot, pelvis, neck, face): from HumanMed, `tools/from_humanmed.py`.

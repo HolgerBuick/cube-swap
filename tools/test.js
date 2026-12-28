@@ -22,8 +22,14 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
     return p;
   };
   const ready = p => p.waitForFunction(() => window.__game && !__game.pending && __game.puzzle && __game.root.visible, null, {timeout:90000});
-  // the same link gives the same picture and the same mixing on two devices
   const print = p => p.evaluate(() => JSON.stringify([__game.puzzle.m, __game.state, __game.cubes.map(c => c.userData.piece ? c.userData.piece.geometry.attributes.position.count : 0)]));
+  const drawn = page => page.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 400, 300); bg.addColorStop(0, '#1d4ed8'); bg.addColorStop(1, '#fde68a'); g.fillStyle = bg; g.fillRect(0, 0, 400, 300);
+    g.fillStyle = '#dc2626'; g.beginPath(); g.arc(200, 150, 90, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 90px sans-serif'; g.fillText('AB', 140, 185); return c.toDataURL('image/png'); });
+  // the sections do not need each other: node tools/test.js 2 4 runs the second of four shares (all four at once are quicker), node tools/test.js photo only that one
+  const [,, k, n] = process.argv, LIST = ['links', 'german', 'album', 'facts', 'photo', 'daily', 'shared', 'once', 'duel', 'small', 'rubik', 'undo', 'offline', 'files'], mine = x => !k || (n ? LIST.indexOf(x) % n === k - 1 : x === k);
+  // the same link gives the same picture and the same mixing on two devices
+  if (mine('links')){
   for (const code of ['forest.3.0.abc123.xyz789', 'pebbles.5.1.77.88', 'lego.4.2.5.6']){
     const a = await open('?p=' + code), b = await open('?p=' + code);
     check('link ' + code + ' is the same puzzle twice', await print(a) === await print(b));
@@ -44,7 +50,9 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
   const before = await print(p); await p.waitForTimeout(2500); await p.reload(); await ready(p);
   check('it is still there after a reload', before === await print(p) && await p.evaluate(() => !!__game.puzzle.daily));
   for (const mode of ['rubik', 'heavy', 'normal']){ await p.evaluate(m => __game.setMode(m), mode); await p.waitForTimeout(300); await ready(p); check('mode ' + mode, await p.evaluate(() => __game.puzzle.mode) === mode); }
+  }
   // German: every text of the page has a translation
+  if (mine('german')){
   const de = await open('?p=gyroid.1.0.5.9', {locale:'de-DE'});
   await de.click('#menubtn'); await de.click('[data-sect=modes]'); await de.click('[data-sect=settings]'); await de.click('#tourbtn');
   for (let i=0;i<12 && await de.isVisible('#tourskip');i++){ await de.click('#tourskip'); await de.waitForTimeout(100); }
@@ -53,12 +61,14 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
   check('German is complete', !words.length, JSON.stringify(words));
   check('German is shown', /Gelöst/i.test(await de.evaluate(() => document.getElementById('msg').textContent)));
   await de.screenshot({path:process.env.SHOT || require('os').tmpdir() + '/cube-swap-de.png'});
+  }
   // the album: a solved picture is in it, with its text
+  if (mine('album')){
   const al = await open('?p=town.1.0.5.9', {locale:'de-DE'});
   await al.evaluate(async () => { for (;;){ const s = __game.state, i = s.findIndex((c, k) => c !== k); if (i < 0 || __game.solved) break; __game.swapSlots(i, s.indexOf(i)); await new Promise(r => setTimeout(r, 600)); } });
   check('new sticker and achievements announced', /Neu im Album/.test(await al.evaluate(() => document.getElementById('msg').textContent)) && /Erstes Bild/.test(await al.evaluate(() => document.getElementById('msg').textContent)));
   await al.click('#menubtn'); await al.click('#albumbtn');
-  check('album counts it', await al.textContent('#albumcount') === '1 von 80', await al.textContent('#albumcount'));
+  check('album counts it', await al.textContent('#albumcount') === '1 von ' + await al.evaluate(() => document.querySelectorAll('#motif option').length - 2), await al.textContent('#albumcount'));
   await al.click('#album .card:not(.open)');
   check('its card tells something', /Städten/.test(await al.textContent('#cardbox')));
   await al.screenshot({path:require('os').tmpdir() + '/cube-swap-card.png'});
@@ -66,14 +76,16 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
   check('album texts translated', !(await al.evaluate(() => [...__game.missing])).length, JSON.stringify(await al.evaluate(() => [...__game.missing])));
   await al.click('#albumclose'); await al.waitForTimeout(2500); await al.reload(); await ready(al); await al.waitForTimeout(500);
   check('a reload does not count it twice', await al.evaluate(() => JSON.parse(localStorage.getItem('cubeswap-album')).town.n) === 1);
+  }
   // every motif has its sentence
-  const facts = await p.evaluate(async () => { const {FACTS} = await import('./js/facts.js'); return [...document.querySelectorAll('#motif option')].map(o => o.value).filter(m => m !== 'mix' && m !== 'photo' && !(FACTS[m] && FACTS[m].length === 2)); });
+  if (mine('facts')){
+  const p = await open('?p=town.1.0.5.9'), facts = await p.evaluate(async () => { const {FACTS} = await import('./js/facts.js'); return [...document.querySelectorAll('#motif option')].map(o => o.value).filter(m => m !== 'mix' && m !== 'photo' && !(FACTS[m] && FACTS[m].length === 2)); });
   check('a text for every motif', !facts.length, facts.join());
+  }
   // a puzzle from an own photo: 27 different pieces, stays after a reload
+  if (mine('photo')){
   const ph = await open('?p=town.1.0.5.9');
-  const shot = await ph.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d');
-    const bg = g.createLinearGradient(0, 0, 400, 300); bg.addColorStop(0, '#1d4ed8'); bg.addColorStop(1, '#fde68a'); g.fillStyle = bg; g.fillRect(0, 0, 400, 300);
-    g.fillStyle = '#dc2626'; g.beginPath(); g.arc(200, 150, 90, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 90px sans-serif'; g.fillText('AB', 140, 185); return c.toDataURL('image/png'); });
+  const shot = await drawn(ph);
   await ph.setInputFiles('#photofile', {name:'a.png', mimeType:'image/png', buffer:Buffer.from(shot.split(',')[1], 'base64')});
   await ph.waitForFunction(() => !__game.pending && __game.puzzle.m === 'photo', null, {timeout:60000});
   check('photo puzzle with 27 pieces', await ph.evaluate(() => __game.cubes.filter(c => c.userData.piece).length) === 27);
@@ -83,14 +95,18 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
   await ph.click('#solvebtn'); await ph.waitForTimeout(6000);
   check('the solved photo faces the player', await ph.evaluate(() => Math.abs(__game.root.quaternion.w) > .999));
   await ph.screenshot({path:require('os').tmpdir() + '/cube-swap-photo-solved.png'});
+  }
   // the puzzle of the day is the same for everybody, and each press gives the same again
+  if (mine('daily')){
   const days = [];
   for (let n=0;n<2;n++){ const d = await open('?p=town.1.0.5.9'); await d.click('#menubtn'); await d.click('#daily'); await d.waitForTimeout(300); await ready(d); days.push(await print(d));
     if (!n){ await d.click('#menubtn'); await d.click('#daily'); await d.waitForTimeout(300); await ready(d); days.push(await print(d)); }
     else { await d.click('#menubtn'); await d.click('#newpuz'); await d.waitForTimeout(300); await ready(d); check('the own level comes back after the daily puzzle', await d.evaluate(() => __game.puzzle.level) === 1); }
     await d.context().close(); }
   check('daily puzzle equal on two devices and twice', new Set(days).size === 1, String(new Set(days).size));
+  }
   // shared links as the game makes them: several, so that large seeds are among them
+  if (mine('shared')){
   const sh = await open(); let good = 0;
   await sh.evaluate(() => { window.shared = null; Object.defineProperty(navigator, 'share', {value:async d => { window.shared = d; }, configurable:true}); });
   for (let n=0;n<6;n++){
@@ -101,13 +117,17 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
     await friend.context().close();
   }
   check('shared links open the same puzzle', good === 6, good + ' of 6');
+  }
   // a solved puzzle counts only once
+  if (mine('once')){
   const once = await open('?p=town.1.0.5.9');
   await once.evaluate(async () => { for (;;){ const s = __game.state, i = s.findIndex((c, k) => c !== k); if (i < 0 || __game.solved) break; __game.swapSlots(i, s.indexOf(i)); await new Promise(r => setTimeout(r, 600)); }
     for (let n=0;n<2;n++){ __game.swapSlots(0, 1); await new Promise(r => setTimeout(r, 700)); } });
   const counted = await once.evaluate(() => [JSON.parse(localStorage.getItem('cubeswap-album')).town.n, JSON.parse(localStorage.getItem('cubeswap-best'))['normal-1'].moves]);
   check('swapping back and forth records nothing', counted[0] === 1 && counted[1] === 5, counted.join());
+  }
   // duel: a good swap scores and keeps the turn, a bad one passes it on
+  if (mine('duel')){
   const du = await open('?p=town.2.0.5.9', {locale:'de-DE'});
   await du.click('#menubtn'); await du.click('[data-sect=modes]'); await du.click('#duel'); await du.waitForTimeout(1500); await ready(du);
   const swap = good => du.evaluate(async good => { const s = __game.state, i = s.findIndex((c, k) => c !== k), j = good ? s.indexOf(i) : s.findIndex((c, k) => k !== i && c !== k && c !== i && s[i] !== k); __game.swapSlots(i, j); await new Promise(r => setTimeout(r, 700)); return document.getElementById('duelbar').innerText + '|' + document.querySelector('#duelbar .turn')?.textContent; }, good);
@@ -121,7 +141,9 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
   await du.click('#menubtn'); await du.click('[data-sect=modes]'); await du.click('#relax'); await du.waitForTimeout(3500);
   await du.click('#menubtn'); await du.screenshot({path:require('os').tmpdir() + '/cube-swap-menu.png'});
   check('duel and relax texts translated', !(await du.evaluate(() => [...__game.missing])).length, JSON.stringify(await du.evaluate(() => [...__game.missing])));
+  }
   // the small cube: 8 pieces of the same picture, kept after a reload and after the puzzle of the day (always 3×3×3)
+  if (mine('small')){
   const sm = await open('?p=town.3.0.5.9', {locale:'de-DE'}), size = () => sm.evaluate(() => [__game.grid, __game.cubes.length, __game.cubes.filter(c => c.userData.piece).length, __game.puzzle.m].join());
   const tapMenu = async (id, sect) => { await sm.click('#menubtn'); if (sect && !await sm.isVisible(id)) await sm.click(`[data-sect=${sect}]`); await sm.click(id); await sm.waitForTimeout(300); await ready(sm); };
   await tapMenu('#small', 'modes'); check('small cube shows the same picture in 8 pieces', await size() === '2,8,8,town', await size());
@@ -130,9 +152,12 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
   await tapMenu('#daily'); check('the puzzle of the day is 3×3×3', (await size()).startsWith('3,27,27'), await size());
   await tapMenu('#newpuz'); check('then the small cube again', (await size()).startsWith('2,8,8'), await size());
   const s2 = await open('?p=forest.3.0.abc123.xyz789.2'), s3 = await open('?p=forest.3.0.abc123.xyz789.2'); check('a link carries the size', await print(s2) === await print(s3) && await s2.evaluate(() => __game.grid) === 2 && await s2.evaluate(() => !localStorage.getItem('cubeswap-size')));
+  const shot = await drawn(s2);
   await s2.setInputFiles('#photofile', {name:'a.png', mimeType:'image/png', buffer:Buffer.from(shot.split(',')[1], 'base64')}); await s2.waitForFunction(() => !__game.pending && __game.puzzle.m === 'photo', null, {timeout:60000});
   check('photo puzzle in the size that was chosen', await s2.evaluate(() => __game.cubes.length) === 27);
+  }
   // Rubik's Cube: the picture may be complete but turned as a whole. It counts, nothing jumps on the screen, and undo still works.
+  if (mine('rubik')){
   for (const code of ['town.1.2.5.9', 'town.1.2.5.9.2']){
     const r = await open('?p=' + code), res = await r.evaluate(async () => {
       const g = __game, G = g.grid, wait = t => new Promise(r => setTimeout(r, t)), up = g.root.position.clone().set(0, 1, 0), L = l => [...g.slots.keys()].filter(s => Math.floor(s/G)%G === l);
@@ -147,13 +172,17 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
     check('cube turned as a whole counts as solved: ' + code, res.every(Boolean), res.join());
     await r.context().close();
   }
+  }
   // the undo stack survives a reload
+  if (mine('undo')){
   const u = await open('?p=town.2.0.5.9');
   await u.evaluate(async () => { __game.swapSlots(0, 1); await new Promise(r => setTimeout(r, 700)); });
   const was = await u.evaluate(() => __game.state.join()); await u.waitForTimeout(2500); await u.reload(); await ready(u);
   await u.click('#undo'); await u.waitForTimeout(800);
   check('undo after a reload', await u.evaluate(() => __game.moves) === 0 && was !== await u.evaluate(() => __game.state.join()));
+  }
   // offline: nothing big by itself in the browser; everything on request
+  if (mine('offline')){
   const o = await open('', {serviceWorkers:'allow'});
   const stored = () => o.evaluate(async () => (await (await caches.open('cube-swap-scans-1')).keys()).length);
   await o.waitForTimeout(11000);
@@ -165,12 +194,15 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
   check('all scans saved on request', await stored() === allScans.length, String(await stored()));
   await o.context().setOffline(true); await o.reload(); await ready(o);
   check('starts offline', true);
+  }
   // a program file that is missing in one of the two lists would be missing offline, or its updates would go unnoticed
+  if (mine('files')){
   const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const program = ['style.css', ...fs.readdirSync(path.join(ROOT, 'js')).map(f => 'js/' + f)];
   const inSw = read('sw.js').match(/const FILES = \[(.*?)\]/)[1], inUpdate = read('js/pwa.js').match(/const CODE_FILES = \[(.*?)\]/)[1];
   const forgotten = program.filter(f => !inSw.includes(`'${f}'`) || (f !== 'js/genworker.js' && !inUpdate.includes(`'${f}'`)));
   check('every program file is stored offline and watched for updates', !forgotten.length, forgotten.join(' '));
+  }
   check('no errors on the page', !errors.length, errors.join(' | '));
   await browser.close(); server.close(); process.exit(failed ? 1 : 0);
 })();
