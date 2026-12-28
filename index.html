@@ -52,6 +52,7 @@
   <button id="hint" class="ibtn" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
   <button id="rothint" class="ibtn" aria-label="Show wrongly turned cubes" hidden><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3.5V8h-4.5"/><path d="M12 8.5l3 1.7v3.6l-3 1.7-3-1.7v-3.6z"/></svg></button>
   <button id="glassmode" class="ibtn on" aria-label="Glass"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></button>
+  <button id="partsbtn" class="ibtn" aria-label="Names of the parts" hidden><svg viewBox="0 0 24 24"><path d="M4 4h8l8 8-8 8-8-8zM8.5 8.5h.01"/></svg></button>
   <button id="slicebtn" class="ibtn" aria-label="Slice mode" hidden><svg viewBox="0 0 24 24"><path d="M12 3l8 4-8 4-8-4zM4 12l8 4 8-4M4 16.5l8 4 8-4"/></svg></button>
   <div id="motifwrap" class="ibtn"><span id="motifico">🎲</span>
     <select id="motif" aria-label="Pattern">
@@ -129,6 +130,9 @@
       <optgroup label="Medical (real scans)">
         <option value="brain">🧠 Brain</option>
         <option value="heart">🫀 Heart</option>
+        <option value="lungs">🫁 Lungs</option>
+        <option value="kidneys">🫘 Kidneys</option>
+        <option value="eye">👁️ Eye</option>
         <option value="skull">💀 Skull</option>
         <option value="headct">🗿 CT head</option>
         <option value="abdomen">🩻 CT abdomen</option>
@@ -153,6 +157,7 @@
   <button id="menubtn" class="ibtn hb-rund hb-mehr" aria-label="Menu" title="Menu">⋯</button>
 </div>
 <button id="bkoffer" hidden></button>
+<div id="parts" hidden></div>
 <button id="bktext" hidden>📖 Show the text</button>
 <div id="motifpanel"></div>
 <div id="duelbar" hidden><span></span><span></span></div>
@@ -179,6 +184,7 @@ import { initTour } from './js/tour.js';
 import { initAlbum } from './js/albumui.js';
 import { initPwa, pageUrl, saveData } from './js/pwa.js';
 import { initBaukasten, embedded } from './js/baukasten.js';
+import { PARTS, partsMat, useGrid, uSel, addPlaces, unpackGrid, partAt } from './js/parts.js';
 import { makeVolume } from './js/volume.js';
 import { SP, SIZE, CR, GRID, setGrid } from './js/consts.js';
 import { brainMat, makePattern, basePattern, unpackCells } from './js/motifs.js';
@@ -829,9 +835,9 @@ $('newpuz').onclick = () => { pendingLevel = null; $('lvtxt').textContent = leve
 
 
 /* ---------- content: one piece per cube (brain model or generated pebbles) ---------- */
-const MOTIFS = ['mix','brain','pebbles','beads','crystals','bigcrystals','planet','lego','plants','forest','fish','town','hilbert','knot','pipes','coral','castle','voxel','space','octopus','ship','train','clockwork','volcano','christmas','fair','fruit','music','egypt','farm','marbles','ski','japan','cell','sea','orrery','gyroid','attractor','hopf','fractaltree','platonic','foam','romanesco','shells','klein','orbitals','lattice','rubik','skull','heart','abdomen','torso','headct','ctabdomen','mrihead','cthead','mni','mrit2','visiblehuman','iguana','mrisurface','mnibrain','mountains','canyons','dragon','photo'];      // 'photo' stays last: it has no picture in icons/motifs.webp
+const MOTIFS = ['mix','brain','pebbles','beads','crystals','bigcrystals','planet','lego','plants','forest','fish','town','hilbert','knot','pipes','coral','castle','voxel','space','octopus','ship','train','clockwork','volcano','christmas','fair','fruit','music','egypt','farm','marbles','ski','japan','cell','sea','orrery','gyroid','attractor','hopf','fractaltree','platonic','foam','romanesco','shells','klein','orbitals','lattice','rubik','skull','heart','lungs','kidneys','eye','abdomen','torso','headct','ctabdomen','mrihead','cthead','mni','mrit2','visiblehuman','iguana','mrisurface','mnibrain','mountains','canyons','dragon','photo'];      // 'photo' stays last: it has no picture in icons/motifs.webp
 MATERIALS.photoMat = photoMat;
-const MOTIF_NAME = {mix:'Mix', brain:'Brain', pebbles:'Pebbles', beads:'Beads', crystals:'Crystals', bigcrystals:'Large crystals', planet:'Planet', lego:'Lego', plants:'Garden', fruit:'Fruit', christmas:'Christmas village', fair:'Fun fair', music:'Music', egypt:'Ancient Egypt', farm:'Farm', marbles:'Marble run', ski:'Ski mountain', japan:'Japanese garden', cell:'Living cell', sea:'Living sea', orrery:'Moving planets', mountains:'Famous mountains', canyons:'Canyons & craters', dragon:'Stanford dragon', gyroid:'Minimal surface', attractor:'Strange attractor', hopf:'Linked rings', fractaltree:'Fractal tree', platonic:"Kepler's solids", forest:'Forest', fish:'Fish', town:'Town', hilbert:'Hilbert snake', coral:'Coral reef', lattice:'Molecules', foam:'Voronoi foam', romanesco:'Romanesco', shells:'Seashells', klein:'Klein bottle', orbitals:'Atomic orbitals', skull:'Skull', heart:'Heart', abdomen:'CT abdomen', torso:'CT body surface', ctabdomen:'CT slices', cthead:'CT head slices', mni:'MRI brain slices', mrit2:'MRI T2 slices', visiblehuman:'Visible Human', iguana:'Iguana CT', mrisurface:'MRI head surface', mnibrain:'MRI brain surface', mrihead:'MRI slices', headct:'CT head', rubik:"Rubik's Cube", knot:'Knots', pipes:'Pipes', castle:'Castle', voxel:'Voxel terrain', space:'Space', octopus:'Octopus', ship:'Sailing ship', train:'Steam train', clockwork:'Clockwork', volcano:'Volcano & dinosaurs', photo:'My photo'};
+const MOTIF_NAME = {mix:'Mix', brain:'Brain', pebbles:'Pebbles', beads:'Beads', crystals:'Crystals', bigcrystals:'Large crystals', planet:'Planet', lego:'Lego', plants:'Garden', fruit:'Fruit', christmas:'Christmas village', fair:'Fun fair', music:'Music', egypt:'Ancient Egypt', farm:'Farm', marbles:'Marble run', ski:'Ski mountain', japan:'Japanese garden', cell:'Living cell', sea:'Living sea', orrery:'Moving planets', mountains:'Famous mountains', canyons:'Canyons & craters', dragon:'Stanford dragon', gyroid:'Minimal surface', attractor:'Strange attractor', hopf:'Linked rings', fractaltree:'Fractal tree', platonic:"Kepler's solids", forest:'Forest', fish:'Fish', town:'Town', hilbert:'Hilbert snake', coral:'Coral reef', lattice:'Molecules', foam:'Voronoi foam', romanesco:'Romanesco', shells:'Seashells', klein:'Klein bottle', orbitals:'Atomic orbitals', skull:'Skull', heart:'Heart', lungs:'Lungs', kidneys:'Kidneys', eye:'Eye', abdomen:'CT abdomen', torso:'CT body surface', ctabdomen:'CT slices', cthead:'CT head slices', mni:'MRI brain slices', mrit2:'MRI T2 slices', visiblehuman:'Visible Human', iguana:'Iguana CT', mrisurface:'MRI head surface', mnibrain:'MRI brain surface', mrihead:'MRI slices', headct:'CT head', rubik:"Rubik's Cube", knot:'Knots', pipes:'Pipes', castle:'Castle', voxel:'Voxel terrain', space:'Space', octopus:'Octopus', ship:'Sailing ship', train:'Steam train', clockwork:'Clockwork', volcano:'Volcano & dinosaurs', photo:'My photo'};
 for (const k in MOTIF_NAME) MOTIF_NAME[k] = t(MOTIF_NAME[k]);
 const ALL_MOTIFS = MOTIFS.filter(m => m !== 'mix' && m !== 'photo');          // the built-in pictures
 let motifPref = 'mix'; const scanGeoms = {};
@@ -855,11 +861,11 @@ const SCANS = {
           credit:'MRI scan (T2), real slices: "chris_t2" demo image of the NiiVue project, <a href="https://github.com/niivue/niivue-demo-images" target="_blank" rel="noopener">niivue-demo-images</a>'},
   cthead: {file:'models/cthead.vol', vol:true, mat:() => volMats.cthead,
           credit:'CT scan, real slices: "CT_Philips" demo image of the NiiVue project, <a href="https://github.com/niivue/niivue-demo-images" target="_blank" rel="noopener">niivue-demo-images</a>'},
-  mni: {file:'models/mni.vol', vol:true, mat:() => volMats.mni,
+  mni: {file:'models/mni.vol', lab:'models/mni.lab', vol:true, mat:() => volMats.mni,
           credit:'MRI brain template, real slices: "mni152" demo image of the NiiVue project, <a href="https://github.com/niivue/niivue-demo-images" target="_blank" rel="noopener">niivue-demo-images</a>'},
   ctabdomen: {file:'models/ctabdomen.vol', vol:true, win:[0.6, 0.95], mat:() => volMats.ctabdomen,
           credit:'CT scan, real slices: "CT_Abdo" demo image of the NiiVue project, <a href="https://github.com/niivue/niivue-demo-images" target="_blank" rel="noopener">niivue-demo-images</a>'},
-  mrihead: {file:'models/mrihead.vol', vol:true, mat:() => volMats.mrihead,
+  mrihead: {file:'models/mrihead.vol', lab:'models/mrihead.lab', vol:true, mat:() => volMats.mrihead,
           credit:'MRI scan, real slices: "chris_t1" demo image of the NiiVue project, <a href="https://github.com/niivue/niivue-demo-images" target="_blank" rel="noopener">niivue-demo-images</a>'},
   visiblehuman: {file:'models/visiblehuman.vol', vol:true, mat:() => volMats.visiblehuman,
           credit:'Real colour photographs of a human body, cut in slices: Visible Human Project (U.S. National Library of Medicine), via the NiiVue demo image "visiblehuman", <a href="https://github.com/niivue/niivue-demo-images" target="_blank" rel="noopener">niivue-demo-images</a>'},
@@ -871,6 +877,12 @@ const SCANS = {
           credit:'Everest, Matterhorn and Mount Fuji, real heights: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen / AWS open data; SRTM and 3DEP courtesy of the U.S. Geological Survey)'},
   canyons: {file:'models/canyons.dem', relief:['crater','meteor','canyon'], mat:() => MATERIALS.plantMat,
           credit:'Crater Lake, Meteor Crater and Grand Canyon, real heights: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen / AWS open data; SRTM and 3DEP courtesy of the U.S. Geological Survey)'},
+  lungs: {file:'models/lungs.bin', color:[1,1,1], mat:() => partsMat, rot:[0,0,0],
+          credit:'Lungs: <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a>, CC BY-SA 4.0, and BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan (simplified, recoloured)'},
+  kidneys: {file:'models/kidneys.bin', color:[1,1,1], mat:() => partsMat, rot:[0,0,0],
+          credit:'Kidneys: lissiecowley (CC BY-NC 4.0) in <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a> (CC BY-SA 4.0), BodyParts3D © DBCLS (CC BY-SA 2.1 Japan); simplified, recoloured'},
+  eye: {file:'models/eye.bin', color:[1,1,1], mat:() => partsMat, rot:[0,-0.9,0],
+          credit:'Eye (opened like in a textbook): <a href="https://www.z-anatomy.com/" target="_blank" rel="noopener">Z-Anatomy</a>, CC BY-SA 4.0, and BodyParts3D, © The Database Center for Life Science, CC BY-SA 2.1 Japan (simplified, recoloured)'},
   skull: {file:'models/skull.bin', color:[0.93,0.89,0.79], mat:() => brainMat, rot:[-Math.PI/2,0,0],
           credit:'Skull model: DrCoretti, <a href="https://commons.wikimedia.org/wiki/File:High_quality_skull.stl" target="_blank" rel="noopener">Wikimedia Commons</a>, CC BY-SA 4.0 (simplified)'},
 };
@@ -879,6 +891,8 @@ let living = null;                             // the moving parts of the pictur
 function setPieces(geoms, mat, live){
   if (living){ cubes.forEach(c => { if (c.userData.live) c.remove(c.userData.live); c.userData.live = null; }); living.dispose(); }
   living = live ? makeLive(live) : null;
+  if (geoms.lab) addPlaces(geoms, slots);
+  useGrid(geoms.lab || null);
   cubes.forEach((c, i) => {
     const old = c.userData.piece;
     if (old){ c.remove(old); if (!old.geometry.userData.keep) old.geometry.dispose(); c.userData.piece = null; }
@@ -915,7 +929,7 @@ function startWorker(){
   w.onerror = broken; setTimeout(() => { if (!alive) broken(); }, 10000);      // old browsers: the page works it out itself
   w.onmessage = e => { const d = e.data; alive = true; const j = jobs.get(d.id); if (!j) return;
     if (d.progress !== undefined) return j.report(d.progress);
-    jobs.delete(d.id); d.error ? j.fail(new Error(d.error)) : j.done({geoms:unpackCells(d.cells), mat:d.mat, live:d.live}); };
+    jobs.delete(d.id); d.error ? j.fail(new Error(d.error)) : j.done({geoms:Object.assign(unpackCells(d.cells), {lab:d.lab}), mat:d.mat, live:d.live}); };
 }
 function stopWorker(why){ if (worker) worker.terminate(); worker = null; const open = [...jobs.values()]; jobs.clear(); open.forEach(j => j.fail(new Error(why))); }
 // job for the thread; without one: `here` does it on the page, after the message had the chance to appear
@@ -976,7 +990,7 @@ async function applyMotif(restore){
   delete progress[m]; hidePending();
   if (failed) m = 'pebbles';                                        // what is shown is what counts (album, records, links)
   genSeed = seed; setPieces(res.geoms, res.mat ? MATERIALS[res.mat] : SCANS[m].mat(), res.live);
-  showCredit(m); $('motif').value = motifPref; shownMotif = m; updateMotifLabel(); bk.shown(m);
+  showCredit(m); $('motif').value = motifPref; shownMotif = m; updateMotifLabel(); paintParts(); bk.shown(m);
   prepareNext.h = setTimeout(prepareNext, 2500);
   return true;
 }
@@ -1029,6 +1043,23 @@ function updateSliceDrag(x, y){
   slice[ax[0]] = (((slice[ax[0]] + a/per) % 1) + 1) % 1; slice[ax[1]] = (((slice[ax[1]] + bb/per) % 1) + 1) % 1;
   applySlice();
 }
+/* ---------- names of the parts (js/parts.js) ---------- */
+let partsOn = false; const NOSHIFT = new THREE.Vector3();
+const partsHere = () => scanGeoms[shownMotif] && scanGeoms[shownMotif].lab && PARTS[shownMotif] || null;
+function paintParts(){
+  const list = partsHere(), box = $('parts'); $('partsbtn').hidden = !list; $('partsbtn').classList.toggle('on', partsOn && !!list);
+  box.hidden = !list || !partsOn; document.body.classList.toggle('naming', !box.hidden); if (box.hidden) return; box.textContent = '';
+  list.forEach((p, i) => { const b = document.createElement('button'); b.textContent = t(p.name); b.dataset.key = p.key;
+    b.style.setProperty('--c', `rgb(${p.color.map(v => Math.round(v*255))})`); b.classList.toggle('on', uSel.value === i+1); b.onclick = () => pickPart(uSel.value === i+1 ? 0 : i+1); box.append(b); });
+}
+function pickPart(k, told){                        // k: place in the list, 0 = none; told: the Baukasten asked for it, it need not be told back
+  const list = partsHere(); if (!list) return; uSel.value = k; touch(); full.pr = full.max; paintParts(); if (!k) return;
+  const p = list[k-1], url = told ? null : bk.picked(p.bk), box = $('parts'), on = box.querySelector('.on');
+  if (on){ box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth)/2;
+    if (url){ const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t('Read about it ›'); on.after(a); } }
+}
+function setParts(on){ partsOn = on; if (!on) uSel.value = 0; touch(); paintParts(); }
+$('partsbtn').onclick = () => { setParts(!partsOn); if (partsOn && !solved) toast(t('Tap a name or a part – while the names are shown, a tap does not swap')); };
 function showCredit(m){ updateScanUI(m); const s = SCANS[m]; if (s && scanGeoms[m]){ $('credit').innerHTML = s.credit; $('credit').style.opacity = .45; } else $('credit').innerHTML = ''; }
 // a long credit needs several lines on a narrow screen: then the buttons (and what stands above them) move up
 if (window.ResizeObserver) new ResizeObserver(() => { const h = $('credit').offsetHeight; document.body.style.setProperty('--lift', Math.max(0, h + 9 - 22) + 'px'); }).observe($('credit'));
@@ -1054,7 +1085,9 @@ function loadScan(key){
   return scanJobs[key + size] ||= (async () => {
     const S = SCANS[key], buf = await download(S.file, (f, mb) => showProgress(key, f, f === null ? t('Loading scan – {mb} MB', {mb:mb.toFixed(1)}) : t('Loading scan')));
     if (size !== GRID) throw new Error('other size chosen');
-    const geoms = S.vol ? volumePieces(key, buf) : (await inBackground({scan:{buf, color:S.color, rot:S.rot, relief:S.relief, fill:S.fill}}, f => showProgress(key, f, cutting()), () => ({geoms:S.relief ? buildRelief(buf, S.relief) : buildScan(buf, S.color, S.rot, S.fill), mat:'brainMat'}))).geoms;
+    const colors = !S.vol && PARTS[key] ? PARTS[key].map(p => p.color) : null;
+    const geoms = S.vol ? volumePieces(key, buf) : (await inBackground({scan:{buf, color:S.color, rot:S.rot, relief:S.relief, fill:S.fill, colors}}, f => showProgress(key, f, cutting()), () => ({geoms:S.relief ? buildRelief(buf, S.relief) : buildScan(buf, S.color, S.rot, S.fill, colors), mat:'brainMat'}))).geoms;
+    if (S.lab) try { geoms.lab = await unpackGrid(await download(S.lab, () => {})); } catch (err){ console.warn('No names for this scan', err); }
     geoms.forEach(g => { if (g) g.userData.keep = true; });
     if (size !== GRID) throw new Error('other size chosen');
     return scanGeoms[key] = geoms;
@@ -1441,6 +1474,11 @@ function tap(x, y, now = performance.now()){                      // now: when t
     else { lastEmptyTap = {t:now, x, y}; if (isVol) cycleSee(1); }
     return;
   }
+  if (partsHere() && (partsOn || solved)){                // naming instead of swapping
+    const k = partAt(ray, ray.intersectObjects(cubes.map(c => c.userData.piece).filter(Boolean), false), volMats[shownMotif] ? volMats[shownMotif].uniforms.uShift.value : NOSHIFT);
+    if (k){ partsOn = true; pickPart(k); } else if (partsOn) pickPart(0);
+    return;
+  }
   if (rubikMode) return;                                  // no swapping in Rubik's Cube mode
   // always the front cube; tapping the selected cube again just deselects it
   select(hits[0].object.userData.slot);
@@ -1586,7 +1624,7 @@ function touch(){ dirty = 3; }
 const seen = new Float64Array(10 + 27*13);
 function sceneChanged(){
   let i = 0, ch = false; const put = v => { if (Math.abs(seen[i] - v) > 1e-6){ seen[i] = v; ch = true; } i++; };
-  const q = root.quaternion, o = root.position; put(q.x); put(q.y); put(q.z); put(q.w); put(o.x); put(o.y); put(o.z); put(dist); put(mark.g.visible ? 1 + mark.size.x + mark.size.y*3 + mark.size.z*7 + mark.count*11 : 0); put(previewOn && !solved ? 1 : 0); put(previewOn ? Math.round(pFit*2000) : 0);
+  const q = root.quaternion, o = root.position; put(q.x); put(q.y); put(q.z); put(q.w); put(o.x); put(o.y); put(o.z); put(dist); put(mark.g.visible ? 1 + mark.size.x + mark.size.y*3 + mark.size.z*7 + mark.count*11 : 0); put(previewOn && !solved && !document.body.classList.contains('naming') ? 1 : 0); put(previewOn ? Math.round(pFit*2000) : 0);
   for (const c of cubes){ const u = c.userData, p = c.position, r = c.quaternion, e = u.edges.material; put(p.x); put(p.y); put(p.z); put(r.x); put(r.y); put(r.z); put(r.w); put(c.scale.x);
     put(u.mat.visible ? u.mat.opacity : -1); put(u.mat.color.r + u.mat.color.b*7); put(u.mat.emissive.r); put(u.edges.visible ? e.opacity : -1); put(e.color.r + e.color.b*7); }
   return ch;
@@ -1633,7 +1671,7 @@ function frame(){
   renderer.setScissorTest(false);
   renderer.setViewport(0, 0, innerWidth, innerHeight);
   renderer.render(scene, camera);
-  if (previewOn && !solved && pRoot.children.length){
+  if (previewOn && !solved && !document.body.classList.contains('naming') && pRoot.children.length){
     const rc = $('pvbox').getBoundingClientRect(), size = Math.round(rc.width), x = Math.round(rc.left), y = Math.round(innerHeight - rc.bottom);
     pRoot.quaternion.copy(root.quaternion);
     {                                                      // scale the picture so that it fills the box whatever the turn (smoothly)
@@ -1678,7 +1716,7 @@ if (linked && (!inSave || confirm(t('Open the shared puzzle? The one you were pl
 } else newLevel(savedGame && savedGame.state ? savedGame : null).then(ok => { if (ok && savedGame && savedGame.state && moves > 0 && isSolved()) checkWin(savedGame.solved); });
 frame();
 let tourSeen = false; try { tourSeen = !!localStorage.getItem('cubeswap-tour'); } catch {}
-bk.start({motif:() => shownMotif, inProgress:() => gameInProgress(), pick:pickMotif,
+bk.start({part:key => { const list = partsHere(), k = list ? list.findIndex(p => p.key === key) + 1 : 0; if (k){ partsOn = true; pickPart(k, true); } }, motif:() => shownMotif, inProgress:() => gameInProgress(), pick:pickMotif,
   offerText:m => t('Puzzle: {name}', {name:$('motif').querySelector(`option[value=${m}]`).textContent})});
 if (inSave && bk.wanted() && bk.wanted() !== savedGame.shown) dispatchEvent(new HashChangeEvent('hashchange'));
 if (!tourSeen && !embedded) setTimeout(function go(){ let closed = false; try { closed = !!localStorage.getItem('cubeswap-tour'); } catch {} if (!closed && !tour.on) pending ? setTimeout(go, 300) : startTour(); }, 1200);

@@ -58,7 +58,7 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
   await al.evaluate(async () => { for (;;){ const s = __game.state, i = s.findIndex((c, k) => c !== k); if (i < 0 || __game.solved) break; __game.swapSlots(i, s.indexOf(i)); await new Promise(r => setTimeout(r, 600)); } });
   check('new sticker and achievements announced', /Neu im Album/.test(await al.evaluate(() => document.getElementById('msg').textContent)) && /Erstes Bild/.test(await al.evaluate(() => document.getElementById('msg').textContent)));
   await al.click('#menubtn'); await al.click('#albumbtn');
-  check('album counts it', await al.textContent('#albumcount') === '1 von 64', await al.textContent('#albumcount'));
+  check('album counts it', await al.textContent('#albumcount') === '1 von 67', await al.textContent('#albumcount'));
   await al.click('#album .card:not(.open)');
   check('its card tells something', /Städten/.test(await al.textContent('#cardbox')));
   await al.screenshot({path:require('os').tmpdir() + '/cube-swap-card.png'});
@@ -159,8 +159,8 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
   await o.waitForTimeout(11000);
   check('the browser does not fetch all scans by itself', await stored() < 3, String(await stored()));
   await o.click('#menubtn'); await o.click('[data-sect=settings]'); await o.click('#offline');
-  for (let i=0;i<120 && await stored() < 18;i++) await o.waitForTimeout(500);
-  check('all scans saved on request', await stored() === 18, String(await stored()));
+  for (let i=0;i<120 && await stored() < 23;i++) await o.waitForTimeout(500);
+  check('all scans saved on request', await stored() === 23, String(await stored()));
   await o.context().setOffline(true); await o.reload(); await ready(o);
   check('starts offline', true);
   // a program file that is missing in one of the two lists would be missing offline, or its updates would go unnoticed

@@ -5,6 +5,12 @@ export function setLang(l){ try { localStorage.setItem('cubeswap-lang', l); } ca
 export const missing = new Set();                       // texts that were asked for but have no translation (for the test)
 
 const DE = {
+  'Lungs':'Lunge', 'Kidneys':'Nieren', 'Eye':'Auge', 'Names of the parts':'Namen der Teile', 'Tap a name or a part – while the names are shown, a tap does not swap':'Name oder Teil antippen – solange die Namen an sind, tauscht Tippen nicht',
+  'Cerebrum':'Großhirn', 'Cerebellum':'Kleinhirn', 'Brainstem':'Hirnstamm', 'Corpus callosum':'Balken (Corpus callosum)', 'Thalamus':'Thalamus', 'Basal ganglia':'Basalganglien', 'Hippocampus':'Hippocampus',
+  'Lateral ventricles':'Seitenventrikel', 'Third ventricle':'Dritter Ventrikel', 'Fourth ventricle':'Vierter Ventrikel',
+  'Right upper lobe':'Rechter Oberlappen', 'Right middle lobe':'Rechter Mittellappen', 'Right lower lobe':'Rechter Unterlappen', 'Left upper lobe':'Linker Oberlappen', 'Left lower lobe':'Linker Unterlappen', 'Trachea':'Luftröhre', 'Bronchi':'Bronchien',
+  'Kidney':'Niere', 'Renal pelvis':'Nierenbecken', 'Ureter':'Harnleiter', 'Adrenal gland':'Nebenniere', 'Renal artery':'Nierenarterie', 'Renal vein':'Nierenvene',
+  'Cornea':'Hornhaut', 'Iris':'Regenbogenhaut', 'Lens':'Linse', 'Sclera':'Lederhaut', 'Retina':'Netzhaut', 'Optic nerve':'Sehnerv', 'Eye muscles':'Augenmuskeln',
   // Baukasten and colours
   'Open in the Baukasten':'Im Baukasten öffnen', 'Colours':'Farben', 'Dark':'Dunkel', 'Light':'Hell', 'Like the phone':'Wie Handy', 'Puzzle: {name}':'Puzzle: {name}', 'Read about it ›':'Dazu lesen ›', '📖 Show the text':'📖 Text zeigen',
   // menu and buttons

@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { CP, CR, GRID, CELL, cellCentre } from './consts.js';
 
 // The lid of a cut (aCut = 1) looks like a ground section: matte, a little paler, fine diagonal hatching and grain.
-function cutLook(m){
+export function cutLook(m){
   m.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aCut;\nvarying float vCut;\nvarying vec3 vLoc;')

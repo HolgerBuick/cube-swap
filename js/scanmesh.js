@@ -30,7 +30,19 @@ function treasure(P){
       if (R(0,1) < .45) B.add(cylTpl(24,false), p, q, [r*1.1,r*.22,r*1.1], col(.125,.85,.55)); else B.add(sphereTpl(24,16), p, q, [r,r,r], hue < .55 ? col(.1,.35,.9) : hue < .75 ? col(.98,.75,.45) : hue < .9 ? col(.6,.75,.5) : col(.8,.55,.55)); p.sub(o); break; } });
   return B.mesh();
 }
-export function buildScan(buf, color, rotation, fill){
+// colors: for a model with named parts, one colour per part (the file then ends with the number of the part of every point)
+// which part lies where in the finished cube (js/parts.js): the surfaces are dotted into a grid and widened a little
+function labelGrid(P, F, ids){
+  const n = 96, data = new Uint8Array(n*n*n), w = 3*CP, ix = x => Math.max(0, Math.min(n-1, Math.floor((x/w + .5)*n)));
+  for (let t=0;t<F.length;t+=3){
+    const a = F[t]*3, b = F[t+1]*3, c = F[t+2]*3, id = ids[F[t]];
+    const m = Math.max(1, Math.ceil(Math.max(Math.hypot(P[a]-P[b],P[a+1]-P[b+1],P[a+2]-P[b+2]), Math.hypot(P[a]-P[c],P[a+1]-P[c+1],P[a+2]-P[c+2]))/(w/n)*1.5));
+    for (let i=0;i<=m;i++) for (let j=0;i+j<=m;j++){ const u = i/m, v = j/m, q = k => P[a+k]*(1-u-v) + P[b+k]*u + P[c+k]*v; data[ix(q(0)) + n*(ix(q(1)) + n*ix(q(2)))] = id; }
+  }
+  for (let it=0;it<2;it++){ const old = data.slice(); for (const s of [1, -1, n, -n, n*n, -n*n]) for (let i=n*n;i<data.length-n*n;i++) if (!data[i] && old[i+s]) data[i] = old[i+s]; }
+  return {n, data};
+}
+export function buildScan(buf, color, rotation, fill, colors){
   const [nv, nf] = new Uint32Array(buf, 0, 2);
   const F = new Uint32Array(buf, 8 + nv*12, nf*3), src = new Float32Array(buf, 8, nv*3), v = new THREE.Vector3();
   // turn upright, then stretch each axis a little so the model fills the 3x3x3 grid better
@@ -54,8 +66,10 @@ export function buildScan(buf, color, rotation, fill){
   }
   for (let i=0;i<nv;i++){ const l=Math.hypot(N[i*3],N[i*3+1],N[i*3+2])||1; N[i*3]/=l; N[i*3+1]/=l; N[i*3+2]/=l; }
   const C = new Float32Array(nv*3), hollow = hollowness(P, N, F, nv);
-  for (let i=0;i<nv;i++){ const h = hollow[i], dark = Math.max(0, h), k = 1 - .62*dark + .16*Math.max(0, -h);       // furrows darker and redder, ridges lighter
+  const ids = colors && new Uint8Array(buf, 8 + nv*12 + nf*12, nv);
+  for (let i=0;i<nv;i++){ if (ids) color = colors[ids[i]-1]; const h = hollow[i], dark = Math.max(0, h), k = 1 - .62*dark + .16*Math.max(0, -h);       // furrows darker and redder, ridges lighter
     C[i*3] = Math.min(1, color[0]*(k + .12*dark)); C[i*3+1] = Math.min(1, color[1]*k*(1 - .16*dark)); C[i*3+2] = Math.min(1, color[2]*k*(1 - .14*dark)); }
+  if (ids){ const pieces = cutMesh(P, N, C, F); pieces.lab = labelGrid(P, F, ids); return pieces; }
   if (best.hollow && !fill && GRID === 3){                                                // nothing at all in the middle cube: a small, darker inner layer goes there
     const twice = (a, f) => { const r = new a.constructor(a.length*2); r.set(a); for (let i=0;i<a.length;i++) r[a.length+i] = f(a[i]); return r; };
     return cutMesh(twice(P, x => x*.38), twice(N, x => x), twice(C, x => x*.7), twice(F, i => i+nv));

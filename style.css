@@ -160,3 +160,16 @@ html[data-theme=light] #tour button,html[data-theme=light] #keys button,html[dat
 @media(max-width:700px){#menu.hb-blatt{padding:10px 12px calc(env(safe-area-inset-bottom) + 10px)}}
 /* the tour with a mouse: an arrow where the finger would be; pressed, it gets a ring */
 .finger.mouse{width:22px;height:30px;margin:-2px 0 0 -4px;border:0;border-radius:0;box-shadow:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 30'%3E%3Cpath d='M4 2v22l5.5-5 3.5 9 4.5-2-3.5-8.5H21z' fill='%23fff' stroke='%23000' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat!important;transform-origin:4px 2px;filter:drop-shadow(0 0 6px #fff8)}
+
+/* names of the parts: a row of little buttons at the top, to be pushed sideways */
+#parts{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 66px);display:flex;gap:6px;overflow-x:auto;padding:4px 10px;z-index:3;scrollbar-width:thin;align-items:center}
+#parts[hidden]{display:none}
+#parts > :first-child{margin-left:auto}
+#parts > :last-child{margin-right:auto}
+#parts button,#parts a{flex:none;font:inherit;font-size:13px;line-height:1.2;padding:7px 12px;border-radius:16px;white-space:nowrap}
+#parts button{color:#dfe8f2;background:#0d1420e6;border:1px solid #ffffff2b;cursor:pointer}
+#parts button::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:7px}
+#parts button.on{background:#ffd21a;border-color:#ffd21a;color:#141000;font-weight:600}
+#parts a{color:#ffd21a;border:1px solid #ffd21a88;background:#0d1420e6;text-decoration:none}
+body.naming #msg > :not(#next), body.naming #pvbox{visibility:hidden}   /* while the names are shown the picture stays free */
+@media (max-height:480px){ #parts{top:calc(env(safe-area-inset-top) + 6px);right:56px} #parts button,#parts a{padding:5px 10px} }

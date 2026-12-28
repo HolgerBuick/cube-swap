@@ -40,6 +40,10 @@ A transparent 3×3×3 cube puzzle in HTML + JavaScript (Three.js, bundled in `ve
 
 Run locally: `python3 -m http.server` and open http://localhost:8000 · Test: `node tools/test.js` (needs Playwright)
 
+## Names of the parts
+
+Lungs, kidneys, eye and the two MRI head scans can name their parts (🏷 button, `js/parts.js`). The three surface models come from HumanMed (`tools/from_humanmed.py`); which voxel of a head scan is which structure was worked out with BrainChop (`tools/make_labels.py`, `models/*.lab`). The list is automatic, not checked by a radiologist.
+
 ## Baukasten
 
 - Also an app inside the Baukasten (github.com/HolgerBuick/baukasten): `js/baukasten.js`, mapping in `baukasten.json`; see CLAUDE.md.
