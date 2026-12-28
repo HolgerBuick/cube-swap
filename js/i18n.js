@@ -97,7 +97,7 @@ export function translatePage(root){
     const m = /^([^A-Za-z]+ )(.+)$/.exec(core); if (m && m[2] in DE) return text.replace(core, () => m[1] + DE[m[2]]);
     missing.add(core); return text;
   };
-  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode:n => /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName) || n.parentNode.closest('hb-menue') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode:n => /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName) || n.parentNode.closest('hb-menue, .hb-name') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
   for (let n; (n = walk.nextNode());) n.nodeValue = one(n.nodeValue);
   for (const el of root.querySelectorAll('[aria-label]')) if (!el.closest('hb-menue')) el.setAttribute('aria-label', one(el.getAttribute('aria-label')));
   for (const el of root.querySelectorAll('optgroup')) el.label = one(el.label);
