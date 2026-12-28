@@ -157,3 +157,4 @@ html[data-theme=light] #tour button,html[data-theme=light] #keys button,html[dat
   #msg #next{position:static;transform:none;margin:8px auto 0;padding:9px 12px;font-size:13px}
   body.solved #bkoffer{left:auto;right:8px;top:60px;bottom:auto;transform:none}
 }
+@media(max-width:700px){#menu.hb-blatt{padding:10px 12px calc(env(safe-area-inset-bottom) + 10px)}}

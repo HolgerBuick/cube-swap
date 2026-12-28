@@ -1,7 +1,7 @@
 // Offline support + always up to date:
 // the program is fetched fresh from the server (bypassing the browser's HTTP cache) and stored; offline the stored copy is used.
 // The scans are big (about 40 MB) and hardly ever change: they have a cache of their own that survives program updates.
-const CACHE = 'cube-swap-v12';
+const CACHE = 'cube-swap-v13';
 const SCANS = 'cube-swap-scans-1';            // raise the number when a file in models/ is REPLACED (new files need no change here)
 const FILES = ['./', 'index.html', 'js/consts.js', 'js/motifs.js', 'js/mathmotifs.js', 'js/mathmotifs2.js', 'js/mathmotifs3.js', 'js/scenes.js', 'js/scenes2.js', 'js/scenes3.js', 'js/scenes4.js', 'js/living.js', 'js/live.js', 'js/relief.js', 'js/generate.js', 'js/genworker.js', 'js/scanmesh.js', 'js/puzzle.js', 'js/sound.js', 'js/i18n.js', 'js/facts.js', 'js/album.js', 'js/photo.js', 'style.css', 'js/volume.js', 'js/tour.js', 'js/albumui.js', 'js/pwa.js', 'js/baukasten.js', 'baukasten.json', 'aussehen.js', 'menue.js', 'vendor/three.module.min.js', 'manifest.webmanifest', 'icons/motifs.webp', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const MODELS = ['models/mountains.dem', 'models/canyons.dem', 'models/dragon.bin', 'models/brain.bin', 'models/skull.bin', 'models/heart.bin', 'models/abdomen.bin', 'models/torso.bin', 'models/headct.bin', 'models/ctabdomen.vol', 'models/mrihead.vol', 'models/cthead.vol', 'models/mni.vol', 'models/mrit2.vol', 'models/visiblehuman.vol', 'models/iguana.vol', 'models/mrisurface.bin', 'models/mnibrain.bin'];
@@ -11,7 +11,7 @@ self.addEventListener('install', e => {
 });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    const old = await caches.open('cube-swap-v4');                    // take over scans that are already on the device
+    const old = await caches.open('cube-swap-v5');                    // take over scans that are already on the device
     if (await old.match('js/scenes.js')){ const c = await caches.open(SCANS); for (const f of MODELS){ const r = await old.match(f); if (r && !(await c.match(f))) await c.put(f, r); } }
     for (const k of await caches.keys()) if (k.startsWith('cube-swap-') && k !== CACHE && k !== SCANS) await caches.delete(k);
     await self.clients.claim();
