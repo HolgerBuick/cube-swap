@@ -35,12 +35,28 @@ export async function initBaukasten(){
   addEventListener('hashchange', () => {
     const id = inAddress();
     if (!id || !g || id === told) return;                       // the Baukasten only repeats what was tapped here (the eye of a head scan stays in the head)
-    told = null; thing = id;
-    const here = entryOf(id, g.motif());
-    if (here && (partOf(here) || g.inProgress() || here === map[id][0])) mark();      // the picture on the screen shows it too
-    else if (!g.inProgress()) return g.pick(motifOf(map[id][0]));
-    paint();
+    told = null; show(id, g.inProgress());
   });
+  function show(id, busy){
+    thing = id;
+    const here = entryOf(id, g.motif());
+    if (here && (partOf(here) || busy || here === map[id][0])) mark();      // the picture on the screen shows it too
+    else if (!busy) return g.pick(motifOf(map[id][0]), g.inProgress());
+    paint();
+  }
+  // The search (magnifier at the top: menue.js, in the Baukasten its own search field asks the same): every structure of the books that has a picture, then the other pictures
+  let names = null; const loading = fetch('names.json').then(r => r.json()).catch(() => ({})).then(n => { names = n; });
+  const things = game => { const seen = new Set(), known = Object.entries(names).filter(([id]) => pictures(id).length).map(([id, [de, en, ...other]]) => { const own = game.lang === 'de' ? [de, en] : [en, de]; seen.add(own[0].toLowerCase()); return {id, motif:motifOf(map[id][0]), names:[...own, ...other]}; });
+    return [...known, ...game.motifs.filter(m => !seen.has(m.names[0].toLowerCase()))]; };
+  let find = null;
+  window.hbSuche = async text => {
+    await loading; if (!g) return Object.assign([], {laedt:true}); find ||= window.hbRegister(things(g), x => x.names);
+    return find(text).map(({ding:{id, motif, names:[name]}, guete, auch}) => ({name, text:g.name(motif) === name ? '' : g.name(motif), id, guete, auch, tu(){
+      if (!id) return g.pick(motif, true);
+      told = id; show(id, false); if (embedded){ history.replaceState(null, '', '#' + id); say('gewaehlt', {id}); }
+    }}));
+  };
+  window.hbSuche.alles = true;
   return {
     wanted:() => thing && motifOf(map[thing][0]),
     start(game){ g = game; say('bereit'); mark(); paint(); },

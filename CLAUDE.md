@@ -17,3 +17,6 @@ Cube Swap ist auch eine App im Baukasten (Repo `holgerbuick/baukasten`, Vertrag 
 - Prüfen: `node tools/links.js --check`, `node tools/test_bricks.js` (jedes Teil ist im Bild, Antippen meldet, auch im Schnittmodus; in Vierteln `1 4` … `4 4`), `node tools/test_view.js` (nur ansehen, Liste der Teile) und `node tools/test.js` (schneller in vier Teilen zugleich: `node tools/test.js 1 4` … `4 4`).
 - Adresse `#paket/kennung`, Nachrichten in `js/baukasten.js` (`bereit`, `gewaehlt`, `platz`).
 - Alle Apps des Baukastens sind ein System (dort „Gemeinsame Bedienung“): Lego-Knopf und ⋯ oben rechts, „Als App installieren“ im Menü, Hell/Dunkel im Menü; `aussehen.js` ist eine unveränderte Kopie aus dem Baukasten. Die Bühne mit dem Würfel bleibt dunkel.
+
+## Suche
+Die Lupe oben (`<hb-suche>` aus `menue.js`) und das Suchfeld des Baukastens fragen beide `window.hbSuche` und finden dasselbe. Die Namen dafür baut `node tools/links.js` (`names.json`) aus den Büchern in `colab-knowledge-graph/buecher`; dort werden andere Namen gepflegt, nicht hier. Regeln: im Baukasten `VERTRAG.md`, „Ein Suchfeld für alles“.

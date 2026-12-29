@@ -179,6 +179,7 @@
 </div>
 <span class="hb-name">Cube Swap</span>
 <div id="top">
+  <hb-suche></hb-suche>
   <a class="bk-knopf" href="https://holgerbuick.github.io/baukasten/?apps=cubeswap" target="_blank" rel="noopener" aria-label="Open in the Baukasten" title="Open in the Baukasten"><svg viewBox="0 0 512 512" aria-hidden="true" style="width:28px;height:28px;flex:none;stroke:none"><rect width="512" height="512" rx="112" fill="#1f5fbf"/><path fill="#ffc93c" d="M142 116h78v38h72v-38h78v38h36v116H106V154h36z"/><path fill="#fff" d="M106 270h150v116H106z"/><path fill="#c8302b" d="M256 270h150v116H256z"/></svg></a>
   <button id="menubtn" class="ibtn hb-rund hb-mehr" aria-label="Menu" title="Menu">⋯</button>
 </div>
@@ -228,7 +229,7 @@ import { play, soundOn, setSound, unlockSound, setMusic } from './js/sound.js';
 
 for (const m in BODIES) document.querySelector(`[data-bodies=${BODIES[m].group}]`).append(new Option(BODIES[m].icon + ' ' + BODIES[m].en, m));      // tools/bodies.txt
 translatePage(document.body);
-for (const a of document.querySelectorAll('[title]')) a.title = t(a.title);
+for (const a of document.querySelectorAll('[title]')) if (!a.closest('hb-suche')) a.title = t(a.title);
 window.Aussehen.male();
 const bk = await initBaukasten();
 /* ---------- setup ---------- */
@@ -897,6 +898,7 @@ const MOTIFS = ['mix','brain','pebbles','beads','crystals','bigcrystals','planet
 MATERIALS.photoMat = photoMat;
 const MOTIF_NAME = {mix:'Mix', brain:'Brain', pebbles:'Pebbles', beads:'Beads', crystals:'Crystals', bigcrystals:'Large crystals', planet:'Planet', lego:'Lego', plants:'Garden', fruit:'Fruit', christmas:'Christmas village', fair:'Fun fair', music:'Music', egypt:'Ancient Egypt', farm:'Farm', marbles:'Marble run', ski:'Ski mountain', japan:'Japanese garden', cell:'Living cell', sea:'Living sea', orrery:'Moving planets', mountains:'Famous mountains', canyons:'Canyons & craters', dragon:'Stanford dragon', gyroid:'Minimal surface', attractor:'Strange attractor', hopf:'Linked rings', fractaltree:'Fractal tree', platonic:"Kepler's solids", forest:'Forest', fish:'Fish', town:'Town', hilbert:'Hilbert snake', coral:'Coral reef', lattice:'Molecules', foam:'Voronoi foam', romanesco:'Romanesco', shells:'Seashells', klein:'Klein bottle', orbitals:'Atomic orbitals', skull:'Skull', heart:'Heart', lungs:'Lungs', kidneys:'Kidneys', eye:'Eye', abdomen:'CT abdomen', torso:'CT body surface', ctabdomen:'CT slices (chest & belly)', cthead:'CT head slices', mni:'MRI brain slices', mrit2:'MRI T2 slices', visiblehuman:'Visible Human', iguana:'Iguana CT', mrisurface:'MRI head surface', mnibrain:'MRI brain surface', mrihead:'MRI slices', headct:'CT head', rubik:"Rubik's Cube", knot:'Knots', pipes:'Pipes', castle:'Castle', voxel:'Voxel terrain', space:'Space', octopus:'Octopus', ship:'Sailing ship', train:'Steam train', clockwork:'Clockwork', volcano:'Volcano & dinosaurs', photo:'My photo', heartparts:'Heart: chambers and vessels', brainparts:'Brain: lobes and inside', skullparts:'Skull: every bone', digestion:'Digestive organs', ribcage:'Rib cage', shoulder:'Shoulder', hands:'Bones of the hand', knee:'Knee', feet:'Bones of the foot', pelvis:'Pelvis', neckspine:'Neck and spine', face:'Face muscles', ctbelly:'CT slices (belly & pelvis)'};
 for (const m in BODIES) MOTIF_NAME[m] = BODIES[m].en;
+const MOTIF_EN = {...MOTIF_NAME};
 for (const k in MOTIF_NAME) MOTIF_NAME[k] = t(MOTIF_NAME[k]);
 const ALL_MOTIFS = MOTIFS.filter(m => m !== 'mix' && m !== 'photo');          // the built-in pictures
 let motifPref = 'mix'; const scanGeoms = {};
@@ -1811,6 +1813,7 @@ if (linked && (!inSave || confirm(t('Open the shared puzzle? The one you were pl
 frame();
 let tourSeen = false; try { tourSeen = !!localStorage.getItem('cubeswap-tour'); } catch {}
 bk.start({part:key => { const list = partsHere(), k = list ? list.findIndex(p => p.key === key) + 1 : 0; if (k){ partsOn = true; listOpen = false; pickPart(k, true); } }, motif:() => shownMotif, inProgress:() => shownMotif ? gameInProgress() : inSave && !viewing,
+  lang, name:m => MOTIF_NAME[m], motifs:ALL_MOTIFS.map(m => ({motif:m, names:[MOTIF_NAME[m], MOTIF_EN[m]]})),
   pick:(m, ask) => { if (!ask || !gameInProgress() || confirm(t('Start a new puzzle?'))) pickMotif(m); },
   tile:m => { const b = document.createElement('button'); b.innerHTML = '<i></i><span></span>'; b.firstChild.style.backgroundPosition = spriteAt(m); b.lastChild.textContent = MOTIF_NAME[m]; return b; }});
 if (!tourSeen && !embedded && !viewing) setTimeout(function go(){ let closed = false; try { closed = !!localStorage.getItem('cubeswap-tour'); } catch {} if (!closed && !tour.on) pending ? setTimeout(go, 300) : startTour(); }, 1200);

@@ -1,6 +1,8 @@
 // Makes baukasten.json: which structure of the Baukasten has which pictures here, the best one first.
 //   node tools/links.js          writes the file        node tools/links.js --check   only says whether it is up to date
 // {"paket/kennung": ["motif" or "motif:part", ...]}. Everything named in js/parts.js is linked by itself; WHOLE adds what a picture shows as a whole.
+// Also names.json: {"paket/kennung": [German name, English name, the other names of the books]}, for the search. Both files come from here, nothing is entered by hand.
+// The names are read from the shelf next door, ../colab-knowledge-graph/buecher.
 import fs from 'node:fs';
 import { PARTS } from '../js/parts.js';
 import { BODIES } from '../js/bodies.js';
@@ -26,6 +28,9 @@ const map = {}, add = (id, m, entry, order) => { const l = map[id] ||= []; if (!
 for (const [id, l] of Object.entries(WHOLE)) for (const m of l) add(id, m, m, RANK.indexOf(m) + (RANK.indexOf(m) < MODELS ? 0 : PARTS[m] ? 150 : 400));       // a model of just this thing comes first
 for (const m of RANK) for (const p of PARTS[m] || []) add(p.bk, m, m + ':' + p.key, 200 + RANK.indexOf(m));
 const text = '{\n' + Object.entries(map).map(([id, l]) => `  ${JSON.stringify(id)}: [${l.sort((a, b) => a.order - b.order).map(e => JSON.stringify(e.entry)).join(', ')}]`).join(',\n') + '\n}\n';
-const file = new URL('../baukasten.json', import.meta.url);
-if (process.argv.includes('--check')){ if (fs.readFileSync(file, 'utf8') !== text){ console.error('baukasten.json is old: node tools/links.js'); process.exit(1); } }
-else { fs.writeFileSync(file, text); console.log(Object.keys(map).length, 'structures,', Object.values(map).flat().length, 'pictures'); }
+const books = {}, book = p => books[p] ||= ['de/', ''].map(l => new Map(JSON.parse(fs.readFileSync(new URL(`../../colab-knowledge-graph/buecher/${l}${p}.json`, import.meta.url))).nodes.map(n => [n.id, n])));
+const names = '{\n' + Object.keys(map).map(id => { const [p, k] = id.split('/'), [de, en] = book(p).map(b => b.get(k)); if (!de) throw new Error(id + ' is in no book');
+  return `  ${JSON.stringify(id)}: ${JSON.stringify([de.name, en.name, ...new Set([...de.synonyms || [], ...en.synonyms || []].filter(n => n !== de.name && n !== en.name))])}`; }).join(',\n') + '\n}\n';
+const files = [['../baukasten.json', text], ['../names.json', names]].map(([f, t]) => [new URL(f, import.meta.url), t]);
+if (process.argv.includes('--check')){ for (const [f, t] of files) if (fs.readFileSync(f, 'utf8') !== t){ console.error(f.pathname.split('/').pop() + ' is old: node tools/links.js'); process.exit(1); } }
+else { for (const [f, t] of files) fs.writeFileSync(f, t); console.log(Object.keys(map).length, 'structures,', Object.values(map).flat().length, 'pictures'); }
