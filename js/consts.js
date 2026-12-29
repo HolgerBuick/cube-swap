@@ -7,5 +7,7 @@ export const CP = SIZE, CR = 1.5*SIZE;
 // How many cubes one edge has: 3 (27 cubes) or 2 (8 cubes). Pictures always fill the same space -CR..CR; only the cuts differ.
 // CELL is the edge of one cut cell in that space. The cells are then resized by GRID/3, so that every cube has the edge SIZE.
 export let GRID = 3, CELL = CP;
+// Screen-plane cut: whatever lies nearer to the eye than this (view space) is not drawn. 1e9 = no cut.
+export const cutZ = {value:1e9};
 export const setGrid = n => { GRID = n === 2 ? 2 : 3; CELL = GRID === 3 ? CP : 2*CR/GRID; };
 export const cellCentre = i => (i - (GRID-1)/2)*CELL;

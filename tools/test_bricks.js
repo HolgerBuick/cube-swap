@@ -43,7 +43,7 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
       check(m + ': a tap ' + (scan ? 'in slice mode ' : '') + 'tells the Baukasten', PARTS[m].some(p => p.bk === id), String(id));
       if (scan){ check(m + ': and swaps nothing', before === await f.evaluate(() => __game.state.join())); await f.click('#slicebtn'); }
       if (!scan){                                           // a surface slides through the cube too: what is seen there is what gets named
-        await f.click('#slicebtn'); await f.evaluate(() => { __game.uSel.value = 0; __game.slice[0] = .17; __game.slice[1] = .11; __game.applySlice(); }); await page.waitForTimeout(300);
+        await f.click('#slicebtn'); await f.evaluate(() => { __game.uSel.value = 0; __game.slice[0] = .17; __game.slice[1] = .11; __game.applySlice(); }); await f.waitForFunction(() => __game.sliceReady, null, {timeout:60000}); await page.waitForTimeout(300);      // the pieces are joined in the background
         const on = await f.evaluate(() => [__game.cubes.filter(c => c.userData.piece?.visible).length, __game.cubes.filter(c => c.userData.slide?.visible).length]);
         check(m + ': slid through the cube', !on[0] && on[1] > 0, on.join());
         const there = await touchPart(page, f, WIDE);

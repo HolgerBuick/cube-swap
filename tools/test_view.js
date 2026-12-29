@@ -28,6 +28,9 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     await page.touchscreen.tap(12, 600); await page.waitForTimeout(200); check('a tap beside the picture: all in colour', await sel(f) === 0);
     await page.touchscreen.tap(195, 345); await page.waitForTimeout(200); const a = await sel(f); await page.touchscreen.tap(195, 345); await page.waitForTimeout(200); check('a part tapped twice: all in colour', a > 0 && await sel(f) === 0, a);
     check('tapping swaps nothing', await sorted(f));
+    await f.click('#glassmode'); await page.waitForTimeout(600); check('looking in glass: one outer cube, not 27', await f.evaluate(() => __game.shell.visible)); await f.click('#glassmode');
+    await f.click('#planebtn'); check('cut mode: a slider on the side', await f.evaluate(() => __game.planeOn) && await f.isVisible('#depthrange'));
+    await f.evaluate(() => __game.setDepth(.7)); check('the cut moved: a button to reset it', await f.isVisible('#slicereset')); await shot(page, 'cut'); await f.click('#slicereset'); await f.click('#planebtn'); check('cut mode off', !await f.isVisible('#depthrange') && !await f.isVisible('#slicereset'));
     await f.evaluate(() => { for (let s = 0; s < 9; s++) __game.SOFF[s].x -= 1; }); await f.waitForSelector('#packbtn', {state:'visible'}); await f.click('#packbtn'); await f.waitForSelector('#packbtn', {state:'hidden'}); check('pulled apart, a button puts it together', true);
     await f.click('#menubtn'); await shot(page, 'menu'); check('the menu has no game in it', !await f.isVisible('#newpuz') && !await f.isVisible('#lvlrow') && await f.isVisible('#gamebtn'));
     await f.click('#gamebtn'); await f.waitForFunction(() => !__game.viewing && !__game.pending && !__game.V.intro, null, {timeout:20000}); check('switched on: mixed, with undo and solve', !await sorted(f) && await f.isVisible('#undo') && await f.isVisible('#solvebtn')); await shot(page, 'game');

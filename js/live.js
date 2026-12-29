@@ -1,15 +1,15 @@
 // Draws the living parts of a picture (see js/living.js). All 27 pieces share one mesh; each piece shows only what is inside its own box at that moment.
 import * as THREE from '../vendor/three.module.min.js';
-import { CR, GRID, CELL, cellCentre } from './consts.js';
+import { CR, GRID, CELL, cellCentre, cutZ } from './consts.js';
 
 const ROW = 17, tex = {value:null}, clock = {value:0};
 // position, turn and bend of every part come from a small texture (3 texels per part)
 const mat = new THREE.MeshPhongMaterial({vertexColors:true, specular:0xaaaaaa, shininess:80, side:THREE.DoubleSide});
 mat.onBeforeCompile = sh => {
-  sh.uniforms.partTex = tex; sh.uniforms.partTime = clock;
+  sh.uniforms.partTex = tex; sh.uniforms.partTime = clock; sh.uniforms.cutZ = cutZ;
   sh.vertexShader = sh.vertexShader
     .replace('#include <common>', `#include <common>
-      attribute float part; attribute vec4 cell; uniform highp sampler2D partTex; uniform float partTime; varying vec4 vIn;
+      attribute float part; attribute vec4 cell; uniform highp sampler2D partTex; uniform float partTime; varying vec4 vIn; varying float vDepth;
       vec3 turnBy(vec4 q, vec3 v){ return v + 2.0*cross(q.xyz, cross(q.xyz, v) + q.w*v); }`)
     .replace('#include <beginnormal_vertex>', `int row = int(part + .5);
       vec4 pPos = texelFetch(partTex, ivec2(0, row), 0), pRot = texelFetch(partTex, ivec2(1, row), 0), pWave = texelFetch(partTex, ivec2(2, row), 0);
@@ -19,10 +19,11 @@ mat.onBeforeCompile = sh => {
       else if (pWave.x > 2.5) transformed.xz *= 1. + pWave.y*sin(ph + position.y*pWave.z)*(position.y < 0. ? .6 : 1. - .5*smoothstep(0., .3, position.y));
       else if (pWave.x > 1.5) transformed.xz += pWave.y*position.y*position.y*vec2(sin(ph - position.y*pWave.z), cos(ph*.8 - position.y*pWave.z));
       else if (pWave.x > .5) transformed.z += pWave.y*sin(ph + position.x*pWave.z)*smoothstep(.35, -.45, position.x*pWave.z/3.4);
-      transformed = turnBy(pRot, transformed) + pPos.xyz; vIn = vec4(transformed - cell.xyz, cell.w); transformed = vIn.xyz;`);
+      transformed = turnBy(pRot, transformed) + pPos.xyz; vIn = vec4(transformed - cell.xyz, cell.w); transformed = vIn.xyz;`)
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvDepth = mvPosition.z;');
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec4 vIn;')
-    .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (max(abs(vIn.x), max(abs(vIn.y), abs(vIn.z))) > vIn.w) discard;')
+    .replace('#include <common>', '#include <common>\nvarying vec4 vIn;\nvarying float vDepth;\nuniform float cutZ;')
+    .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (max(abs(vIn.x), max(abs(vIn.y), abs(vIn.z))) > vIn.w || vDepth > cutZ) discard;')
     // where a wall cuts a part one looks at its inside: filled with a flat, slightly dull colour it looks solid
     .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif (!gl_FrontFacing) gl_FragColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3,.59,.11))), .3)*.72 + .04;');
 };
@@ -36,15 +37,12 @@ export function makeLive(d){
   const pos = new THREE.Vector3(), dir = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ax = new THREE.Vector3(), Y = new THREE.Vector3(0,1,0), Z = new THREE.Vector3(0,0,1), yaw = new Float32Array(n);
   const at = (o, k, f, v) => { f = ((f % k) + k) % k; const i = Math.floor(f), a = (o+i)*3, b = (o+(i+1)%k)*3, w = f-i, P = d.paths; return v.set(P[a]+(P[b]-P[a])*w, P[a+1]+(P[b+1]-P[a+1])*w, P[a+2]+(P[b+2]-P[a+2])*w); };
   let time = 0;
-  // slice mode: a cube shows the box of the scene that now lies there; the scene wraps around, so that box may come in up to 8 pieces
+  // slice mode: a cube shows the box of the scene that now lies there; what is slid out does not come back on the other side
   const boxes = cells.map(c => [c.geometry.userData.home.slice(0, 3)]);
   const slide = (mesh, shift) => {
     const g = mesh.geometry, [x, y, z, half] = g.userData.home, a = g.attributes.cell, list = [];
-    for (let wrap=0;wrap<8;wrap++){
-      const c = [x, y, z].map((v, k) => v - (shift[k] - (wrap >> k & 1))*2*CR);
-      if (c.some(v => v - half >= CR - 1e-6 || v + half <= -CR + 1e-6)) continue;
-      a.setXYZW(list.length, ...c, half); list.push(c);
-    }
+    const c = [x, y, z].map((v, k) => v - shift[k]*2*CR);
+    if (!c.some(v => v - half >= CR - 1e-6 || v + half <= -CR + 1e-6)){ a.setXYZW(0, ...c, half); list.push(c); }
     g.instanceCount = list.length; a.needsUpdate = true; return list;
   };
   const live = {cells, whole, parts:n, tris:d.idx.length/3, get time(){ return time; }, where:i => [data[i*12], data[i*12+1], data[i*12+2]],

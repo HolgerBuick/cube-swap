@@ -29,7 +29,6 @@
   <button id="photo"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Puzzle from my photo</button>
   <button id="share"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>Share puzzle</button>
   <button id="seethru" hidden><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Scan view: see-through</span></button>
-  <button id="slicereset" hidden><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3.5V8h-4.5"/></svg>Reset slice</button>
   <button class="sect" data-sect="modes" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v2a3 3 0 0 1-5.5 1.7L15 14H9l-1.5 1.7A3 3 0 0 1 2 14v-2a4 4 0 0 1 4-4zM7 10v3M5.5 11.5h3M16 11h.01M18 12.5h.01"/></svg><span>Ways to play</span><i>▸</i></button>
   <div class="sub" id="modes" hidden>
   <button id="duel"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c0-3 2-5 5-5s5 2 5 5M13 15c1-1 2-1 3-1 3 0 5 2 5 5"/></svg><span id="dueltxt">Duel for two: off</span></button>
@@ -48,6 +47,8 @@
   <button id="tourbtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>How to play</button>
   <hb-menue name="Cube Swap"></hb-menue>
 </div>
+<div id="depth" hidden><input type="range" id="depthrange" min="0" max="1000" value="500" aria-label="Depth of the cut"></div>
+<div id="slicewait" role="status" hidden><i></i><span>Calculating the slice …</span></div>
 <div id="tools">
   <button id="playbtn" class="ibtn" aria-label="Play as a puzzle" hidden><svg viewBox="0 0 24 24"><path d="M9 4.5h2.2a1.8 1.8 0 1 1 3.6 0H19v5.2a1.8 1.8 0 1 0 0 3.6V19H5v-4.2a1.8 1.8 0 1 1 0-3.6V4.5z"/></svg></button>
   <button id="packbtn" class="ibtn" aria-label="Put together again" hidden><svg viewBox="0 0 24 24"><path d="M4 4l5 5M9 5v4H5M20 4l-5 5M15 5v4h4M4 20l5-5M9 19v-4H5M20 20l-5-5M15 19v-4h4"/></svg></button>
@@ -57,6 +58,8 @@
   <button id="glassmode" class="ibtn on" aria-label="Glass"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></button>
   <button id="partsbtn" class="ibtn" aria-label="Names of the parts" hidden><svg viewBox="0 0 24 24"><path d="M4 4h8l8 8-8 8-8-8zM8.5 8.5h.01"/></svg></button>
   <button id="slicebtn" class="ibtn" aria-label="Slice mode" hidden><svg viewBox="0 0 24 24"><path d="M12 3l8 4-8 4-8-4zM4 12l8 4 8-4M4 16.5l8 4 8-4"/></svg></button>
+  <button id="planebtn" class="ibtn" aria-label="Cut plane" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M7 7.5l5-3 5 3M7 16.5l5 3 5-3M3 12h18"/></svg></button>
+  <button id="slicereset" class="ibtn" aria-label="Reset slice" hidden><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.3-5.2M19 3.5V8h-4.5M8.5 12h7"/></svg></button>
   <div id="motifwrap" class="ibtn"><span id="motifico">🎲</span>
     <select id="motif" aria-label="Pattern">
       <optgroup label="Random">
@@ -218,9 +221,10 @@ import { brainMat, makePattern, basePattern, unpackCells } from './js/motifs.js'
 import { MATERIALS, generate } from './js/generate.js';
 import { makeLive } from './js/live.js';
 import { buildScan, unpackBody } from './js/scanmesh.js';
-import { makeSlide } from './js/slide.js';
+import { prepareSlide, makeSlide } from './js/slide.js';
 import { buildRelief } from './js/relief.js';
 import * as P from './js/puzzle.js';
+import { cutZ } from './js/consts.js';
 import { photoMat, hasPhoto, storePhoto, photoPieces } from './js/photo.js';
 import { FACTS } from './js/facts.js';
 import { BODIES } from './js/bodies.js';
@@ -299,6 +303,12 @@ for (let i=0;i<27;i++){
   m.userData = {home:i, mat, edges, baseColor:col, rot:new THREE.Quaternion(), rotVis:new THREE.Quaternion()};   // rot: orientation of the piece inside its cube (Super Heavy)
   root.add(m); allCubes.push(m);
 }
+// Only looking: there are no pieces to tell apart, so the glass is one cube around the whole picture.
+const shell = (() => {
+  const box = new THREE.BoxGeometry(3*SIZE, 3*SIZE, 3*SIZE), glass = new THREE.MeshPhongMaterial({color:0xaab6dd, transparent:true, opacity:0.04, shininess:90, depthWrite:false, side:THREE.DoubleSide});
+  const m = new THREE.Mesh(box, glass), edges = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({color:0xdfe6ff, transparent:true, opacity:0.6}));
+  m.add(edges); m.visible = false; m.userData = {glass, edges}; root.add(m); return m;
+})();
 const cubes = [...allCubes];                    // cubes[i] = mesh with home index i, only those in play
 // state[slot] = cube index currently sitting in that slot
 let state = ALL();
@@ -365,11 +375,12 @@ function layout(snap, fk = 1){
   V.loose += (looseT - V.loose)*ease(looseT > V.loose ? .3 : .16); if (!looseT && V.loose < .01) V.loose = 0; if (was && !V.loose) refresh();
   if (snap){ V.k = kT; V.glassA = gT; }
   else { V.k += (kT-V.k)*ease(.3); V.glassA += (gT-V.glassA)*ease(.14); if (Math.abs(gT-V.glassA) < .002) V.glassA = gT; }
+  shell.visible = viewing && V.glassA > 0.02; shell.userData.glass.opacity = 0.04*V.glassA; shell.userData.edges.material.opacity = 0.6*V.glassA;
   cubes.forEach(c => {
     const u = c.userData, s = u.slot;
     const sel = selected === s;
     const wrong = hintOn && s !== u.home;
-    const a = sel ? Math.max(V.glassA, 0.6) : wrong ? 1 : V.glassA;
+    const a = viewing ? 0 : sel ? Math.max(V.glassA, 0.6) : wrong ? 1 : V.glassA;
     u.mat.opacity = u.op * a;
     u.mat.visible = a > 0.02;
     u.edges.visible = a > 0.02;
@@ -468,8 +479,8 @@ function symmetries(geom){
   });
   symCache.set(geom, r); return r;
 }
-const slice = [0, 0, 0];                          // how far the picture is slid through the cube (slice mode), 0 .. 1 along each axis
-const slid = () => slice.some(v => Math.min(v, 1 - v) > 0.0005);
+const slice = [0, 0, 0];                          // how far the picture is slid through the cube (slice mode), in cube widths along each axis, 0 = in place
+const slid = () => slice.some(v => Math.abs(v) > 0.0005);
 const empty = c => !c.userData.piece && !slid();  // slid, an empty cube may show something too: then each one has its own place
 function rotOK(c, rot = c.userData.rot){          // is the piece in this cube turned so that it looks right?
   const u = c.userData; if (empty(c)) return true;
@@ -972,9 +983,11 @@ const SCANS = {
           credit:'Skull model: DrCoretti, <a href="https://commons.wikimedia.org/wiki/File:High_quality_skull.stl" target="_blank" rel="noopener">Wikimedia Commons</a>, CC BY-SA 4.0 (simplified)'},
 };
 
+let sliceMode = false, sliceDrag = null, planeOn = false, depth = 0.5, slider = null, pictured = null;
 let living = null;                             // the moving parts of the picture on the screen (js/live.js), if it has any
 function setPieces(geoms, mat, live){
-  slider?.dispose(); slider = null; slice.fill(0); pictured = {geoms, mat};
+  slider?.dispose(); slider = null; slice.fill(0); pictured?.job?.stop(); pictured = {geoms, mat}; $('slicewait').hidden = true;
+  clearTimeout(precompute.h); precompute.h = setTimeout(precompute, 1200);
   if (living){ cubes.forEach(c => { if (c.userData.live) c.remove(c.userData.live); c.userData.live = null; }); living.dispose(); }
   living = live ? makeLive(live) : null;
   if (geoms.lab) addPlaces(geoms, slots);
@@ -1090,20 +1103,38 @@ function updateMotifLabel(){      // the button shows the motif on screen; with 
 // Brain model: reduced from a Wikimedia Commons scan (see models/ and tools/)
 // Slice mode: drag along the cube surface and the whole picture slides through the cube (wraps around, 100% = 0%).
 // Scan volumes do it live in their shader, the surfaces with js/slide.js, the moving pictures with js/live.js.
-let sliceMode = false, sliceDrag = null, slider = null, pictured = null;
+// Cut mode (beside it): the picture is always cut along the screen plane, turns as usual, and the slider on the side moves the cut.
+const SLID_MAX = 0.9;                            // the picture can be slid almost, but not quite, out of the cube
 function updateScanUI(m){
   slice.fill(0); applySlice();
   const vol = !!(SCANS[m] && SCANS[m].vol && scanGeoms[m]);
   $('seethru').hidden = !vol; if (vol) applySee();
-  $('slicebtn').hidden = false;
+  $('slicebtn').hidden = $('planebtn').hidden = false;
+  if (planeOn) setDepth(0.5);
 }
-// the surfaces are put together for sliding only when they are slid for the first time
+// The surfaces are put together to one picture before they can be slid or cut (js/slidejoin.js). For a big model that takes a few
+// seconds: it happens in the background, ahead of time when nothing else is going on, and a message says so when somebody is waiting.
+const needsJoin = p => !!p && !p.geoms.some(g => g?.userData.volume) && p.geoms.some(g => g);
+function prepare(p){
+  if (p.data || p.job || !needsJoin(p)) return;
+  p.job = prepareSlide(p.geoms, slots);
+  p.job.done.then(data => { p.data = data; p.job = null; if (p === pictured){ $('slicewait').hidden = true; slideSurfaces(); touch(); } },
+    err => { p.job = null; console.warn('Slice', err); if (p === pictured) $('slicewait').hidden = true; });
+}
+function precompute(){
+  if (navigator.deviceMemory <= 2 || !pictured) return;                 // little memory: only when asked for
+  const p = pictured, go = () => { if (p === pictured && !pending) prepare(p); };
+  window.requestIdleCallback ? requestIdleCallback(go, {timeout:4000}) : setTimeout(go, 500);
+}
 function slideSurfaces(){
-  const {geoms, mat} = pictured || {}, moved = slid();
-  if (!geoms || geoms.some(g => g?.userData.volume) || !geoms.some(g => g)) return;
+  const moved = slid() || planeOn;
+  if (!needsJoin(pictured)) return;
+  const {geoms, mat, data} = pictured;
   if (!slider){
-    if (!moved) return;
-    slider = makeSlide(geoms, slots, mat);
+    if (!moved){ $('slicewait').hidden = true; return; }
+    if (!data){ $('slicewait').hidden = false; prepare(pictured); return; }
+    $('slicewait').hidden = true;
+    slider = makeSlide(data, slots, mat);
     slider.view().forEach((g, i) => { cubes[i].add(cubes[i].userData.slide = g); });
     slider.view().forEach((g, i) => { g.position.copy(slots[i]).multiplyScalar(SIZE/SP); pRoot.add(g); g.userData.preview = true; });
   }
@@ -1111,21 +1142,36 @@ function slideSurfaces(){
   cubes.forEach(c => { if (c.userData.piece) c.userData.piece.visible = !moved; if (c.userData.slide) c.userData.slide.visible = moved; });
   pRoot.children.forEach(o => { if (o.isMesh && o !== living?.whole) o.visible = !moved; else if (o.userData.preview) o.visible = moved; });
 }
+// where the screen plane cuts, in view space (the eye looks along -z); the preview and the whole cube are never cut
+const DEPTH_REACH = 2.4;                        // from the middle of the cube to the front and the back end of the slider
+const cutAt = () => planeOn ? root.position.z + DEPTH_REACH*(1 - 2*depth) - dist : 1e9;
+const inCut = p => p.clone().applyMatrix4(camera.matrixWorldInverse).z <= cutAt();
+const paintReset = () => { $('slicereset').hidden = !(slid() || planeOn && depth !== 0.5); };
+function setDepth(d){ depth = d; $('depthrange').value = Math.round(d*1000); paintReset(); touch(); }
+$('depthrange').oninput = () => setDepth($('depthrange').value/1000);
+function setPlaneMode(on){
+  if (on && sliceMode) setSliceMode(false);
+  planeOn = on; $('planebtn').classList.toggle('on', on); $('planebtn').setAttribute('aria-pressed', on); $('depth').hidden = !on;
+  if (on){ selected = null; refresh(); toast(t('Cut mode: turn as you like, the slider on the side moves the cut')); }
+  setDepth(0.5); applySlice();
+}
+$('planebtn').onclick = () => setPlaneMode(!planeOn);
 const SEE_TXT = ['solid slices', 'see-through (dark clear)', 'see-through (bright clear)', 'solid, rainbow colours', 'see-through, rainbow (dark clear)', 'see-through, rainbow (bright clear)'];
 function applySee(){ touch(); full.pr = full.max; $('seethru').querySelector('span').textContent = t('Scan view: {v}', {v:t(SEE_TXT[seeMode])}); for (const k in volMats){ volMats[k].uniforms.uMode.value = seeMode % 3; volMats[k].uniforms.uRainbow.value = seeMode >= 3 ? 1 : 0; } try { localStorage.setItem('cubeswap-see', seeMode); } catch(e){} }
 function cycleSee(d, quiet){ seeMode = (seeMode + d + 6) % 6; applySee(); if (!quiet) toast(t('Scan view: {v}', {v:t(SEE_TXT[seeMode])})); }
 $('seethru').onclick = () => cycleSee(1);
 function applySlice(){ touch();
-  $('slicereset').hidden = !slid();
+  paintReset();
   for (const k in volMats) volMats[k].uniforms.uShift.value.fromArray(slice);
   slideSurfaces(); living?.setShift(slice);
 }
 function setSliceMode(on){
+  if (on && planeOn) setPlaneMode(false);
   sliceMode = on; $('slicebtn').classList.toggle('on', on); sliceDrag = null;
   if (on) toast(t($('seethru').hidden ? 'Slice mode: drag along the cube – the picture slides through' : 'Slice mode: drag along the cube – the scan slides through (tap the background: scan view)'));
 }
 $('slicebtn').onclick = () => setSliceMode(!sliceMode);
-$('slicereset').onclick = () => { slice.fill(0); applySlice(); };
+$('slicereset').onclick = () => { slice.fill(0); if (planeOn) setDepth(0.5); applySlice(); };
 function startSliceDrag(e){
   const h = pickHit(e.clientX, e.clientY); if (!h) return null;
   const rel = root.worldToLocal(h.point.clone()).sub(h.object.position);
@@ -1140,7 +1186,8 @@ function updateSliceDrag(x, y){
   const m00 = s[0][0], m01 = s[1][0], m10 = s[0][1], m11 = s[1][1], tx = dx*px, ty = -dy*px, lam = 0.12;
   const A = m00*m00 + m10*m10 + lam, B = m00*m01 + m10*m11, Cc = m01*m01 + m11*m11 + lam, det = A*Cc - B*B;
   const r0 = m00*tx + m10*ty, r1 = m01*tx + m11*ty, a = (Cc*r0 - B*r1)/det, bb = (A*r1 - B*r0)/det;
-  slice[ax[0]] = (((slice[ax[0]] + a/per) % 1) + 1) % 1; slice[ax[1]] = (((slice[ax[1]] + bb/per) % 1) + 1) % 1;
+  const held = v => Math.max(-SLID_MAX, Math.min(SLID_MAX, v));               // no wrapping around: what leaves on one side stays away
+  slice[ax[0]] = held(slice[ax[0]] + a/per); slice[ax[1]] = held(slice[ax[1]] + bb/per);
   applySlice();
 }
 /* ---------- names of the parts (js/parts.js) ---------- */
@@ -1257,7 +1304,7 @@ const faceAxis = h => { const r = root.worldToLocal(h.point.clone()).sub(h.objec
 // One finger that rests on a cube: after a moment the layer it stands for shimmers – it has come loose – and follows the finger. Moving at once turns the cube.
 const HOLD = 420; let press = null;
 function startHold(e){
-  if (rubikMode || sliceMode || busy || rotDrag || V.intro) return; const h = pickHit(e.clientX, e.clientY); if (!h) return;
+  if (viewing || rubikMode || sliceMode || planeOn || busy || rotDrag || V.intro) return; const h = pickHit(e.clientX, e.clientY); if (!h) return;
   const slot = h.object.userData.slot, slots = layersAt(h, e); if (!slots) return;
   press = {id:e.pointerId, slot, slots, t0:performance.now(), timer:setTimeout(armHold, HOLD)}; V.looseFrom = slot; V.looseSet = new Set(slots);
 }
@@ -1275,7 +1322,7 @@ function dropHold(){                                                // a second 
 const worldPerPixel = () => 2*dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/innerHeight/camera.zoom;
 function startPull(e){
   if (e.pointerType === 'touch' || pointers.size || pull || !(e.button === 2 || e.button === 0 && (e.shiftKey || ['1','2','3'].some(k => held.has(k))))) return false;
-  const h = pickHit(e.clientX, e.clientY), c = h && h.object; if (c && (rubikMode || busy)) return e.button === 2;
+  const h = viewing || planeOn ? null : pickHit(e.clientX, e.clientY), c = h && h.object; if (c && (rubikMode || busy)) return e.button === 2;      // looking or cut: the mouse only moves the whole
   pull = {id:e.pointerId, x:e.clientX, y:e.clientY, slot:c ? c.userData.slot : null, slots:h && pullSize() === 3 ? layersAt(h, e, faceAxis(h)) || pullGroup(c.userData.slot, faceAxis(h), 3) : null, size:pullSize(), g:null, snap:viewSnapshot(), moved:false}; vel.x = vel.y = 0; spin = 0;
   return true;
 }
@@ -1304,7 +1351,7 @@ $('keysbtn').onclick = () => showKeys(true); $('keysclose').onclick = () => show
 const ARROWS = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]};
 // Shift + arrow: the layer (with 1: the cube, with 2: the row) of the selected cube slides one step in that direction
 function nudge([dx, dy]){
-  if (rubikMode) return toast(t("Rubik's Cube: drag across the cubes to turn a layer")); if (selected === null) return toast(t('Click a cube first, then Shift + arrow moves its layer'));
+  if (viewing) return; if (rubikMode) return toast(t("Rubik's Cube: drag across the cubes to turn a layer")); if (selected === null) return toast(t('Click a cube first, then Shift + arrow moves its layer'));
   if (busy) return; const ax = screenAxis(dx, dy), slots = pullGroup(selected, ax.a, pullSize()); pushAction({type:'layer', slots, from:slots.map(t => SOFF[t].clone())}); V.packing = false; clearTimeout(selTimer);
   slots.forEach(t => { const o = SOFF[t].addScaledVector(AXDIR[ax.a], ax.sign*.4); if (o.length() < .1) o.set(0,0,0); if (o.length() > 7) o.setLength(7); }); tourEv(layerKind(slots));
 }
@@ -1345,7 +1392,7 @@ canvas.addEventListener('pointerdown', e=>{
   pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
   cancelHold(); if (V.intro) V.intro.fast = true;                     // impatient: the rest comes quickly
   rotDrag = null;
-  if (pointers.size === 1 && superMode && selected !== null && !busy){
+  if (pointers.size === 1 && superMode && selected !== null && !busy && !planeOn){
     const h = pickHit(e.clientX, e.clientY);                   // remember WHICH face of the cube the thumb touches
     if (h && h.object.userData.slot === selected){
       const rel = root.worldToLocal(h.point.clone()).sub(h.object.position);
@@ -1355,7 +1402,7 @@ canvas.addEventListener('pointerdown', e=>{
   }
   sliceDrag = pointers.size === 1 && sliceMode && !busy ? startSliceDrag(e) : null;
   rubDrag = null;
-  if (pointers.size === 1 && rubikMode && !busy && !layerTurn){        // Rubik's Cube: a drag that starts on a cube turns a layer
+  if (pointers.size === 1 && rubikMode && !busy && !layerTurn && !planeOn){        // Rubik's Cube: a drag that starts on a cube turns a layer
     const h = pickHit(e.clientX, e.clientY);
     if (h){ const r = root.worldToLocal(h.point.clone()), rel = r.clone().sub(h.object.position);
       rubDrag = {x:e.clientX, y:e.clientY, slot:h.object.userData.slot, r, k:[0,1,2].reduce((b,i) => Math.abs(rel.getComponent(i)) > Math.abs(rel.getComponent(b)) ? i : b, 0), t:null, angle:0}; }
@@ -1587,13 +1634,13 @@ function tap(x, y, now = performance.now()){                      // now: when t
     else { lastEmptyTap = {t:now, x, y}; if (isVol) cycleSee(1); }
     return;
   }
-  if (partsHere() && (viewing || partsOn || solved || sliceMode)){   // naming instead of swapping
-    const k = slider && slid() ? partBehind(ray, hits, new THREE.Vector3().fromArray(slice), c => slots[c.userData.home].clone().multiplyScalar(SIZE/SP))     // slid surfaces: what lies behind the wall of the cube
-      : partAt(ray, ray.intersectObjects(cubes.map(c => c.userData.piece).filter(Boolean), false), volMats[shownMotif] ? volMats[shownMotif].uniforms.uShift.value : NOSHIFT);
+  if (partsHere() && (viewing || partsOn || solved || sliceMode || planeOn)){   // naming instead of swapping
+    const seen = planeOn ? inCut : null, k = slider && (slid() || planeOn) ? partBehind(ray, hits, new THREE.Vector3().fromArray(slice), c => slots[c.userData.home].clone().multiplyScalar(SIZE/SP), seen)     // slid surfaces: what lies behind the wall of the cube
+      : partAt(ray, ray.intersectObjects(cubes.map(c => c.userData.piece).filter(Boolean), false), volMats[shownMotif] ? volMats[shownMotif].uniforms.uShift.value : NOSHIFT, seen);
     if (k){ partsOn = true; pickPart(k === uSel.value ? 0 : k); } else if (naming()) pickPart(0);
     return;
   }
-  if (viewing || sliceMode || rubikMode) return;                     // no swapping while slicing and in Rubik's Cube mode
+  if (viewing || sliceMode || planeOn || rubikMode) return;          // no swapping while slicing and in Rubik's Cube mode
   // always the front cube; tapping the selected cube again just deselects it
   select(hits[0].object.userData.slot);
 }
@@ -1739,7 +1786,7 @@ function touch(){ dirty = 3; }
 const seen = new Float64Array(10 + 27*13);
 function sceneChanged(){
   let i = 0, ch = false; const put = v => { if (Math.abs(seen[i] - v) > 1e-6){ seen[i] = v; ch = true; } i++; };
-  const q = root.quaternion, o = root.position; put(q.x); put(q.y); put(q.z); put(q.w); put(o.x); put(o.y); put(o.z); put(dist); put(mark.g.visible ? 1 + mark.size.x + mark.size.y*3 + mark.size.z*7 + mark.count*11 : 0); put(previewOn && !viewing && !solved && !document.body.classList.contains('naming') ? 1 : 0); put(previewOn ? Math.round(pFit*2000) : 0);
+  const q = root.quaternion, o = root.position; put(q.x); put(q.y); put(q.z); put(q.w); put(o.x); put(o.y); put(o.z); put(dist); put(mark.g.visible ? 1 + mark.size.x + mark.size.y*3 + mark.size.z*7 + mark.count*11 : 0); put(previewOn && !viewing && !solved && !document.body.classList.contains('naming') ? 1 : 0); put(previewOn ? Math.round(pFit*2000) : 0); put(planeOn ? depth : -1);
   for (const c of cubes){ const u = c.userData, p = c.position, r = c.quaternion, e = u.edges.material; put(p.x); put(p.y); put(p.z); put(r.x); put(r.y); put(r.z); put(r.w); put(c.scale.x);
     put(u.mat.visible ? u.mat.opacity : -1); put(u.mat.color.r + u.mat.color.b*7); put(u.mat.emissive.r); put(u.edges.visible ? e.opacity : -1); put(e.color.r + e.color.b*7); }
   return ch;
@@ -1775,6 +1822,7 @@ function frame(){
   camera.position.set(0,0,dist);
   camera.lookAt(0,0,0);
   if (viewing){ const apart = !V.packing && (root.position.lengthSq() > 1e-4 || SOFF.some(o => o.lengthSq() > 1e-4)); if ($('packbtn').hidden === apart) $('packbtn').hidden = !apart; }
+  cutZ.value = cutAt();
   const moving = sceneChanged() || dirty > 0;
   if (moving){ if (dirty > 0) dirty--; still = 0; } else still++;
   if (living && (moving || nowT - liveT > 30)){                    // the picture itself moves: about 30 pictures per second are enough for that
@@ -1797,7 +1845,7 @@ function frame(){
     }
     renderer.setScissorTest(true); renderer.setScissor(x, y, size, size); renderer.setViewport(x, y, size, size);
     renderer.setClearColor(0x161d33); renderer.clear();
-    renderer.render(pScene, pCam);
+    cutZ.value = 1e9; renderer.render(pScene, pCam);
     renderer.setClearColor(0x0b0f1a); renderer.setScissorTest(false);
   }
   requestAnimationFrame(frame);
@@ -1841,7 +1889,7 @@ bk.start({part:key => { const list = partsHere(), k = list ? list.findIndex(p =>
   tile:m => { const b = document.createElement('button'); b.innerHTML = '<i></i><span></span>'; b.firstChild.style.backgroundPosition = spriteAt(m); b.lastChild.textContent = MOTIF_NAME[m]; return b; }});
 if (!tourSeen && !embedded && !viewing) setTimeout(function go(){ let closed = false; try { closed = !!localStorage.getItem('cubeswap-tour'); } catch {} if (!closed && !tour.on) pending ? setTimeout(go, 300) : startTour(); }, 1200);
 // debug / test hook
-window.__game = {partGrid, uSel, get viewing(){return viewing}, setViewing, get living(){return living}, get pull(){return pull}, layerOf, layersAt, pickHit, screenAxis, get dist(){return dist}, get grabSet(){return grabSet}, mark, SOFF, V, root, get pending(){return pending}, get nextUp(){return nextUp}, get workerOK(){return workerOK}, full, get slowMs(){return slowMs}, renderer, touch, get rotDrag(){return rotDrag}, setSuper, setMode, get superMode(){return superMode}, get rubikMode(){return rubikMode}, get layerTurn(){return layerTurn}, startTurn, commitTurn, rubikScramble, ROT24, isId, wrongRot, updateRotDrag, finishRotDrag, tour, startTour, endTour, checkForUpdate, get updateReady(){return pwa.updateReady}, makePattern, basePattern, get previewOn(){return previewOn}, pRoot, tryMerge, pickCube, slotDisp, get history(){return history}, get twoMode(){return twoMode}, missing, get puzzle(){return puzzle}, playPuzzle, get moves(){return moves}, get solved(){return solved}, get state(){return state;}, get grid(){return GRID}, slots, layerKind, wholeTurn, settleWholeTurn, scanGeoms, solveNow(){state=ALL();place();refresh();}, swapSlots, slice, applySlice, select, isSolved, cubes, camera, root};
+window.__game = {setPlaneMode, setDepth, shell, get planeOn(){return planeOn}, get sliceReady(){return !!(pictured && pictured.data)}, partGrid, uSel, get viewing(){return viewing}, setViewing, get living(){return living}, get pull(){return pull}, layerOf, layersAt, pickHit, screenAxis, get dist(){return dist}, get grabSet(){return grabSet}, mark, SOFF, V, root, get pending(){return pending}, get nextUp(){return nextUp}, get workerOK(){return workerOK}, full, get slowMs(){return slowMs}, renderer, touch, get rotDrag(){return rotDrag}, setSuper, setMode, get superMode(){return superMode}, get rubikMode(){return rubikMode}, get layerTurn(){return layerTurn}, startTurn, commitTurn, rubikScramble, ROT24, isId, wrongRot, updateRotDrag, finishRotDrag, tour, startTour, endTour, checkForUpdate, get updateReady(){return pwa.updateReady}, makePattern, basePattern, get previewOn(){return previewOn}, pRoot, tryMerge, pickCube, slotDisp, get history(){return history}, get twoMode(){return twoMode}, missing, get puzzle(){return puzzle}, playPuzzle, get moves(){return moves}, get solved(){return solved}, get state(){return state;}, get grid(){return GRID}, slots, layerKind, wholeTurn, settleWholeTurn, scanGeoms, solveNow(){state=ALL();place();refresh();}, swapSlots, slice, applySlice, select, isSolved, cubes, camera, root};
 </script>
 </body>
 </html>
