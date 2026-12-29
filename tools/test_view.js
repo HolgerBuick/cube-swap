@@ -29,7 +29,7 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     await page.touchscreen.tap(195, 345); await page.waitForTimeout(200); const a = await sel(f); await page.touchscreen.tap(195, 345); await page.waitForTimeout(200); check('a part tapped twice: all in colour', a > 0 && await sel(f) === 0, a);
     check('tapping swaps nothing', await sorted(f));
     await f.click('#glassmode'); await page.waitForTimeout(600); check('looking in glass: one outer cube, not 27', await f.evaluate(() => __game.shell.visible)); await f.click('#glassmode');
-    await f.click('#ballbtn'); await page.waitForTimeout(400); check('sphere mode: a ball around the picture, no cube', await f.evaluate(() => __game.planeOn && __game.ball.visible && !__game.shell.visible && __game.ballR > .5)); await shot(page, 'ball'); await f.click('#ballbtn'); await page.waitForTimeout(400); check('sphere mode off', !await f.evaluate(() => __game.planeOn || __game.ball.visible));
+    await f.click('#ballbtn'); await page.waitForTimeout(400); check('sphere mode: a ball around the picture, no cube', await f.evaluate(() => __game.planeOn && __game.ball.visible && !__game.shell.visible && __game.ballR > .5)); check('sphere mode cuts on the surface of the ball, not along a plane', await f.evaluate(() => __game.cutZ.value === 1e9 && Math.abs(__game.cutBall.value.w - __game.ball.scale.x) < 1e-6 && __game.ball.scale.x < __game.ballR)); await f.evaluate(() => __game.setDepth(.7)); await page.waitForTimeout(200); check('the slider shrinks the ball', await f.evaluate(() => Math.abs(__game.ball.scale.x - __game.ballR*.3) < 1e-6)); await shot(page, 'ball'); await f.click('#ballbtn'); await page.waitForTimeout(400); check('sphere mode off', !await f.evaluate(() => __game.planeOn || __game.ball.visible));
     await f.click('#planebtn'); check('cut mode: a slider on the side', await f.evaluate(() => __game.planeOn) && await f.isVisible('#depthrange'));
     check('cut mode: the cube in the middle', await f.evaluate(() => __game.root.position.lengthSq() < .01 && __game.dist === __game.camera.userMin));
     await f.evaluate(() => __game.setDepth(.7)); check('the cut moved: a button to reset it', await f.isVisible('#slicereset')); await shot(page, 'cut'); await f.click('#slicereset'); await f.click('#planebtn'); check('cut mode off', !await f.isVisible('#depthrange') && !await f.isVisible('#slicereset'));
@@ -62,6 +62,18 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     check('the whole skeleton is there', await f.evaluate(() => __game.puzzle.m) === 'skeleton'); const a = await size(); check('to look at: true proportions', a[0] < a[1]*.45 && a[2] < a[1]*.3, a.join());
     await f.evaluate(() => __game.setViewing(false)); await f.waitForFunction(() => !__game.viewing && !__game.pending); const b = await size(); check('as a puzzle: broader, for more filled cubes', b[0] > b[1]*.6 && b[2] > b[1]*.4, b.join()); await ctx.close();
   };
-  await Promise.all([inside(), outside(), proportions()]);
+  // the own look of the scans: two thumb circles, moved at the same time
+  const sticks = async () => {
+    const {ctx, page, f} = await open('frame#nervous-system/brain'); await f.selectOption('#motif', 'cthead'); await f.waitForFunction(() => __game.puzzle.m === 'cthead' && !__game.pending, null, {timeout:60000});
+    check('no thumb circles in the usual views', !await f.isVisible('#sticks'));
+    await f.evaluate(() => { for (let i=0;i<7 && document.getElementById('sticks').hidden;i++) document.getElementById('seethru').click(); }); check('own view: two thumb circles', await f.isVisible('#sticks'));
+    await page.waitForTimeout(600); const [a, b] = [await f.locator('.stick .pad').nth(0).boundingBox(), await f.locator('.stick .pad').nth(1).boundingBox()];
+    check('one bottom left, one bottom right', a.x < 30 && b.x + b.width > 360 && a.y > 400 && b.y > 400, JSON.stringify([a, b]));
+    const cdp = await ctx.newCDPSession(page), at = (dx, dy) => [a, b].map((r, id) => ({id, x:r.x + r.width/2 + dx[id]*r.width, y:r.y + r.height/2 + dy[id]*r.height}));
+    await cdp.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:at([0,0], [0,0])}); await cdp.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:at([.6,-.6], [-.6,.6])}); await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+    const v = await f.evaluate(() => ({...__game.look.value})); check('both thumbs at once set four values', v.x > .9 && v.y > .9 && v.z < .1 && v.w < .1, JSON.stringify(v)); await shot(page, 'sticks');
+    await page.touchscreen.tap(195, a.y + 20); await page.waitForTimeout(200); check('a tap between the circles changes nothing', await f.isVisible('#sticks')); await ctx.close();
+  };
+  await Promise.all([inside(), outside(), proportions(), sticks()]);
   check('no errors on the page', !errors.length, [...new Set(errors)].join(' | ')); await browser.close(); server.close(); process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

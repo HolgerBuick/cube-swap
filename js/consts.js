@@ -9,5 +9,10 @@ export const CP = SIZE, CR = 1.5*SIZE;
 export let GRID = 3, CELL = CP;
 // Screen-plane cut: whatever lies nearer to the eye than this (view space) is not drawn. 1e9 = no cut.
 export const cutZ = {value:1e9};
+// Sphere cut: whatever lies outside this ball (view space: middle and radius) is not drawn. Radius 1e9 = no cut.
+export const cutBall = {value:{x:0, y:0, z:0, w:1e9}};
+// The own look of the scans, steered by the two thumb circles (all 0 .. 1): from which brightness on tissue is seen, how dense it is,
+// where the colours of the rainbow start, how strong they are.
+export const look = {value:{x:.3, y:.5, z:.5, w:.6}};
 export const setGrid = n => { GRID = n === 2 ? 2 : 3; CELL = GRID === 3 ? CP : 2*CR/GRID; };
 export const cellCentre = i => (i - (GRID-1)/2)*CELL;

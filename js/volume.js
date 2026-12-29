@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SP, SIZE, GRID, cutZ } from './consts.js';
+import { SP, SIZE, GRID, cutZ, cutBall, look } from './consts.js';
 import { uLab, uSel } from './parts.js';
 
 // Real scan slices: every cell is a box whose faces show the scan itself (3D texture), so cut faces are genuine CT / MRI slices
@@ -12,11 +12,13 @@ export function makeVolume(buf, {win, seeMode, stepsU, slots}){
     if (Math.max(data[o], col ? data[o+1] : 0, col ? data[o+2] : 0) > 30) far = Math.max(far, (x+.5-N/2)**2 + (y+.5-N/2)**2 + (z+.5-N/2)**2); }
   const material = new THREE.ShaderMaterial({
     transparent:true, depthWrite:false,
-    uniforms:{vol:{value:tex}, uShift:{value:new THREE.Vector3()}, uMode:{value:seeMode % 3}, uRainbow:{value:seeMode >= 3 ? 1 : 0}, uHalf:{value:SIZE*0.996/2}, uUVWScale:{value:1/(GRID*SIZE)}, uDense:{value:18/GRID}, uSteps:stepsU, lab:uLab, uSel:uSel, uCut:cutZ, uWin:{value:new THREE.Vector2(...(win || [0.1, 0.75]))}},
-    vertexShader:'attribute vec3 aUVW; varying vec3 vUVW; varying vec3 vN; varying vec3 vP; varying vec3 vRo; varying vec3 vL; varying float vZ; varying vec3 vZn; void main(){ vZ = (modelViewMatrix * vec4(position, 1.0)).z; vZn = vec3(modelViewMatrix[0][2], modelViewMatrix[1][2], modelViewMatrix[2][2]); vUVW = aUVW; vP = position; vL = normalize((inverse(modelMatrix) * vec4(-0.55, 0.65, 0.55, 0.0)).xyz); vRo = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader:`precision highp sampler3D; uniform sampler3D vol; uniform vec3 uShift; uniform int uMode; uniform int uRainbow; uniform float uHalf; uniform float uUVWScale; uniform float uDense; uniform vec2 uWin; uniform int uSteps; uniform sampler3D lab; uniform int uSel; varying vec3 vL; varying vec3 vUVW; varying vec3 vN; varying vec3 vP; varying vec3 vRo; uniform float uCut; varying float vZ; varying vec3 vZn;
+    uniforms:{vol:{value:tex}, uShift:{value:new THREE.Vector3()}, uMode:{value:seeMode === 6 ? 3 : seeMode % 3}, uRainbow:{value:seeMode >= 3 && seeMode < 6 ? 1 : 0}, uLook:look, uBall:cutBall, uHalf:{value:SIZE*0.996/2}, uUVWScale:{value:1/(GRID*SIZE)}, uDense:{value:18/GRID}, uSteps:stepsU, lab:uLab, uSel:uSel, uCut:cutZ, uWin:{value:new THREE.Vector2(...(win || [0.1, 0.75]))}},
+    vertexShader:'attribute vec3 aUVW; varying vec3 vUVW; varying vec3 vN; varying vec3 vP; varying vec3 vRo; varying vec3 vL; varying float vZ; varying vec3 vZn; varying vec3 vQ; varying mat3 vM; void main(){ vQ = (modelViewMatrix * vec4(position, 1.0)).xyz; vM = mat3(modelViewMatrix); vZ = vQ.z; vZn = vec3(modelViewMatrix[0][2], modelViewMatrix[1][2], modelViewMatrix[2][2]); vUVW = aUVW; vP = position; vL = normalize((inverse(modelMatrix) * vec4(-0.55, 0.65, 0.55, 0.0)).xyz); vRo = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader:`precision highp sampler3D; uniform sampler3D vol; uniform vec3 uShift; uniform int uMode; uniform int uRainbow; uniform float uHalf; uniform float uUVWScale; uniform float uDense; uniform vec2 uWin; uniform int uSteps; uniform sampler3D lab; uniform int uSel; varying vec3 vL; varying vec3 vUVW; varying vec3 vN; varying vec3 vP; varying vec3 vRo; uniform float uCut; varying float vZ; varying vec3 vZn; uniform vec4 uBall; uniform vec4 uLook; varying vec3 vQ; varying mat3 vM;
       vec3 rainbow(float t){ float h = clamp(t, 0.0, 1.0) * 0.78; vec3 k = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); return k * mix(0.25, 1.0, smoothstep(0.0, 0.2, t)); }   // red, orange, yellow, green, blue, indigo, violet
-      vec3 tint(vec3 c){ return uRainbow == 1 ? rainbow(dot(c, vec3(0.3, 0.55, 0.15))) : c; }
+      vec3 tint(vec3 c){
+        if (uMode == 3){ float l = dot(c, vec3(0.3, 0.55, 0.15)); return mix(c, rainbow(fract(l + uLook.z - 0.5)) * mix(0.35, 1.0, smoothstep(0.0, 0.5, l)), uLook.w); }
+        return uRainbow == 1 ? rainbow(dot(c, vec3(0.3, 0.55, 0.15))) : c; }
       vec3 samp(vec3 u){ vec3 q = clamp(u - uShift, 0.002, 0.998); ${col ? 'return texture(vol, q).rgb;' : 'return texture(vol, q).rrr;'} }
       int partAt(vec3 u){ return int(texture(lab, clamp(u - uShift, 0.002, 0.998)).r * 255.0 + 0.5) ; }     // lab repeats like the scan
       void main(){
@@ -26,21 +28,24 @@ export function makeVolume(buf, {win, seeMode, stepsU, slots}){
         tIn = max(tIn, max(lo.x, max(lo.y, lo.z))); tEx = min(tEx, min(hi.x, min(hi.y, hi.z)));
         float over = vZ - uCut; float dz = dot(vZn, d); bool face = false;      // face: the line of sight starts on the cut itself
         if (over > 0.0){ if (dz > -1e-6) discard; float t = over / -dz; face = t >= tIn; tIn = max(tIn, t); } else if (dz > 1e-6) tEx = min(tEx, -over / dz);
+        if (uBall.w < 1e8){   // the stretch inside the ball; where the line of sight enters it, one looks at the cut
+          vec3 o = vQ - uBall.xyz; vec3 v = vM * d; float a = dot(v, v); float b = dot(o, v); float disc = b * b - a * (dot(o, o) - uBall.w * uBall.w);
+          if (disc <= 0.0) discard; float t0 = (-b - sqrt(disc)) / a; tEx = min(tEx, (-b + sqrt(disc)) / a); if (t0 >= tIn){ face = true; tIn = t0; } }
         if (tEx <= tIn + 1e-4) discard;
         if (uMode == 0 && uSel == 0){ float l = tIn > 1e-3 ? 1.0 : 0.8 + 0.2 * max(dot(normalize(vN), normalize(vec3(0.3, 0.5, 0.8))), 0.0); gl_FragColor = vec4(tint(samp(vUVW + ud * (tIn + 1e-4))) * vec3(0.97, 0.98, 1.0) * l, 1.0); return; }
         // see-through: march through this little box; the darkest (or brightest) tissue is clear, the rest becomes translucent
         float dt = (tEx - tIn) / float(uSteps); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));      // every pixel starts a little deeper or shallower: no wood grain
          vec3 L = normalize(vL) * 0.016; vec3 acc = vec3(0.0); float A = 0.0;
         if (face){   // on the cut the scan shows its true section, the air around the body stays clear
-          vec3 c = samp(vUVW + ud * (tIn + 1e-4)); float lum = dot(c, vec3(0.3, 0.55, 0.15)); A = smoothstep(0.04, 0.16, lum);
+          vec3 c = samp(vUVW + ud * (tIn + 1e-4)); float lum = dot(c, vec3(0.3, 0.55, 0.15)); A = uMode == 3 ? smoothstep(uLook.x - 0.06, uLook.x + 0.06, lum) * min(1.0, uLook.y * 2.0) : smoothstep(0.04, 0.16, lum);
           bool marked = uSel > 0 && partAt(vUVW + ud * (tIn + 1e-4)) == uSel; acc = A * (marked ? mix(vec3(lum), vec3(1.0, 0.82, 0.1), 0.8) : tint(c));
         }
         for (int s = 0; s < uSteps && A < 0.98; s++){
           float t = tIn + (float(s) + j) * dt; vec3 c = samp(vUVW + d * t * uUVWScale); float lum = dot(c, vec3(0.3, 0.55, 0.15));
-          float o = uMode == 1 ? smoothstep(uWin.x, uWin.y, lum) : 1.0 - smoothstep(0.25, 0.9, lum);
+          float o = uMode == 3 ? smoothstep(uLook.x - 0.06, uLook.x + 0.2, lum) * pow(144.0, uLook.y - 0.5) : uMode == 1 ? smoothstep(uWin.x, uWin.y, lum) : 1.0 - smoothstep(0.25, 0.9, lum);
           bool marked = false; if (uSel > 0){ marked = partAt(vUVW + d * t * uUVWScale) == uSel; o = marked ? 0.9 : o * 0.22; if (marked) c = mix(vec3(lum), vec3(1.0, 0.82, 0.1), 0.8); }
           if (o < 0.01) continue;
-          float slope = (lum - dot(samp(vUVW + d * t * uUVWScale + L), vec3(0.3, 0.55, 0.15))) * (uMode == 1 ? 1.0 : -1.0);     // tissue that thins out towards the light is lit, the other side lies in shadow
+          float slope = (lum - dot(samp(vUVW + d * t * uUVWScale + L), vec3(0.3, 0.55, 0.15))) * (uMode == 2 ? -1.0 : 1.0);     // tissue that thins out towards the light is lit, the other side lies in shadow
           float a = 1.0 - exp(-o * dt * uDense); acc += (1.0 - A) * a * (marked ? c * 1.15 : tint(c)) * clamp(0.92 + slope * 3.2, 0.3, 1.5); A += (1.0 - A) * a;
         }
         if (A < 0.004) discard; gl_FragColor = vec4(acc / A, A);

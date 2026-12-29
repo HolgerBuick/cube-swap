@@ -1,15 +1,16 @@
 // Draws the living parts of a picture (see js/living.js). All 27 pieces share one mesh; each piece shows only what is inside its own box at that moment.
 import * as THREE from '../vendor/three.module.min.js';
-import { CR, GRID, CELL, cellCentre, cutZ } from './consts.js';
+import { CR, GRID, CELL, cellCentre, cutZ, cutBall } from './consts.js';
+import { SECTION } from './slide.js';
 
 const ROW = 17, tex = {value:null}, clock = {value:0};
 // position, turn and bend of every part come from a small texture (3 texels per part)
 const mat = new THREE.MeshPhongMaterial({vertexColors:true, specular:0xaaaaaa, shininess:80, side:THREE.DoubleSide});
 mat.onBeforeCompile = sh => {
-  sh.uniforms.partTex = tex; sh.uniforms.partTime = clock; sh.uniforms.cutZ = cutZ;
+  sh.uniforms.partTex = tex; sh.uniforms.partTime = clock; sh.uniforms.cutZ = cutZ; sh.uniforms.cutBall = cutBall;
   sh.vertexShader = sh.vertexShader
     .replace('#include <common>', `#include <common>
-      attribute float part; attribute vec4 cell; uniform highp sampler2D partTex; uniform float partTime; varying vec4 vIn; varying float vDepth;
+      attribute float part; attribute vec4 cell; uniform highp sampler2D partTex; uniform float partTime; varying vec4 vIn; varying vec3 vSeen;
       vec3 turnBy(vec4 q, vec3 v){ return v + 2.0*cross(q.xyz, cross(q.xyz, v) + q.w*v); }`)
     .replace('#include <beginnormal_vertex>', `int row = int(part + .5);
       vec4 pPos = texelFetch(partTex, ivec2(0, row), 0), pRot = texelFetch(partTex, ivec2(1, row), 0), pWave = texelFetch(partTex, ivec2(2, row), 0);
@@ -20,12 +21,12 @@ mat.onBeforeCompile = sh => {
       else if (pWave.x > 1.5) transformed.xz += pWave.y*position.y*position.y*vec2(sin(ph - position.y*pWave.z), cos(ph*.8 - position.y*pWave.z));
       else if (pWave.x > .5) transformed.z += pWave.y*sin(ph + position.x*pWave.z)*smoothstep(.35, -.45, position.x*pWave.z/3.4);
       transformed = turnBy(pRot, transformed) + pPos.xyz; vIn = vec4(transformed - cell.xyz, cell.w); transformed = vIn.xyz;`)
-    .replace('#include <project_vertex>', '#include <project_vertex>\nvDepth = mvPosition.z;');
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvSeen = mvPosition.xyz;');
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec4 vIn;\nvarying float vDepth;\nuniform float cutZ;')
-    .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (max(abs(vIn.x), max(abs(vIn.y), abs(vIn.z))) > vIn.w || vDepth > cutZ) discard;')
+    .replace('#include <common>', '#include <common>\nvarying vec4 vIn;\nvarying vec3 vSeen;\nuniform float cutZ;\nuniform vec4 cutBall;')
+    .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (max(abs(vIn.x), max(abs(vIn.y), abs(vIn.z))) > vIn.w || vSeen.z > cutZ || distance(vSeen, cutBall.xyz) > cutBall.w) discard;')
     // where a wall cuts a part one looks at its inside: filled with a flat, slightly dull colour it looks solid
-    .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif (!gl_FrontFacing) gl_FragColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3,.59,.11))), .3)*.72 + .04;');
+    .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + SECTION);
 };
 
 export function makeLive(d){

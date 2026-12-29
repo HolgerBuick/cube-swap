@@ -2,7 +2,7 @@
 // again to the whole picture, and every cube shows the box of it that now lies there. Also used for the cut along
 // the screen plane: what is nearer than that plane is left away. Slid out on one side, the picture does not come back on the other.
 import * as THREE from '../vendor/three.module.min.js';
-import { SIZE, SP, GRID, cutZ } from './consts.js';
+import { SIZE, SP, GRID, cutZ, cutBall } from './consts.js';
 import { join, pieces } from './slidejoin.js';
 
 // Starts putting the picture together (in the background where possible). done: the promise of the data; stop(): not wanted any more.
@@ -20,19 +20,23 @@ export function prepareSlide(geoms, slots){
   return {done, stop(){ stopped = true; worker?.terminate(); worker = null; }};
 }
 
+// the inside of a cut body; on a cut through the ball it is shaded as the ball is, where the line of sight enters it
+export const SECTION = `if (!gl_FrontFacing){ gl_FragColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3,.59,.11))), .3)*.72 + .04;
+  if (cutBall.w < 1e8){ vec3 v = normalize(vSeen); float b = dot(v, cutBall.xyz); vec3 n = normalize(v*(b - sqrt(max(0.0, b*b - dot(cutBall.xyz, cutBall.xyz) + cutBall.w*cutBall.w))) - cutBall.xyz);
+    gl_FragColor.rgb *= .55 + .65*max(0.0, dot(n, vec3(.4, .5, .76))); } }`;
 // the look of the piece, cut off at the walls of the cube; where a wall cuts a body one looks at its inside: flat and dull, so it looks solid
 function slideLook(mat){
   const m = mat.clone(), before = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   m.onBeforeCompile = (sh, renderer) => {
-    before.call(m, sh, renderer); sh.uniforms.slideHalf = {value:SIZE/2}; sh.uniforms.cutZ = cutZ;
+    before.call(m, sh, renderer); sh.uniforms.slideHalf = {value:SIZE/2}; sh.uniforms.cutZ = cutZ; sh.uniforms.cutBall = cutBall;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 slideOff;\nvarying vec3 vSlide;\nvarying float vDepth;')
+      .replace('#include <common>', '#include <common>\nattribute vec3 slideOff;\nvarying vec3 vSlide;\nvarying vec3 vSeen;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += slideOff; vSlide = transformed;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvDepth = mvPosition.z;');
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvSeen = mvPosition.xyz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float slideHalf;\nuniform float cutZ;\nvarying vec3 vSlide;\nvarying float vDepth;')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (max(abs(vSlide.x), max(abs(vSlide.y), abs(vSlide.z))) > slideHalf || vDepth > cutZ) discard;')
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif (!gl_FrontFacing) gl_FragColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3,.59,.11))), .3)*.72 + .04;');
+      .replace('#include <common>', '#include <common>\nuniform float slideHalf;\nuniform float cutZ;\nuniform vec4 cutBall;\nvarying vec3 vSlide;\nvarying vec3 vSeen;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (max(abs(vSlide.x), max(abs(vSlide.y), abs(vSlide.z))) > slideHalf || vSeen.z > cutZ || distance(vSeen, cutBall.xyz) > cutBall.w) discard;')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + SECTION);
   };
   m.customProgramCacheKey = () => 'slide|' + key;
   return m;
