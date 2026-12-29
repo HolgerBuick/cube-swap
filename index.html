@@ -1146,16 +1146,36 @@ function slideSurfaces(){
 const DEPTH_REACH = 2.4;                        // from the middle of the cube to the front and the back end of the slider
 const cutAt = () => planeOn ? root.position.z + DEPTH_REACH*(1 - 2*depth) - dist : 1e9;
 const inCut = p => p.clone().applyMatrix4(camera.matrixWorldInverse).z <= cutAt();
+// where the screen plane goes through the cube: a bright frame (a flat ribbon, lines of WebGL are only one pixel wide), drawn over everything
+const cutFrame = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({color:0x4fe3ff, side:THREE.DoubleSide, transparent:true, opacity:0.95, depthTest:false, depthWrite:false}));
+cutFrame.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6*6*3), 3)); cutFrame.renderOrder = 20; cutFrame.frustumCulled = false; cutFrame.visible = false; scene.add(cutFrame);
+const CORNERS = Array.from({length:8}, () => new THREE.Vector3()), EDGES = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+function paintCutFrame(){
+  cutFrame.visible = planeOn && root.visible && !V.intro; if (!cutFrame.visible) return;
+  const h = GRID*SIZE/2, z = cutZ.value + dist, at = [];           // the camera stands at (0, 0, dist) and looks along -z
+  root.updateMatrixWorld(); CORNERS.forEach((c, i) => c.set(i & 1 ? h : -h, i & 2 ? h : -h, i & 4 ? h : -h).applyMatrix4(root.matrixWorld));
+  for (const [i, j] of EDGES){ const a = CORNERS[i], b = CORNERS[j]; if ((a.z - z)*(b.z - z) < 0){ const f = (z - a.z)/(b.z - a.z); at.push([a.x + (b.x - a.x)*f, a.y + (b.y - a.y)*f]); } }
+  cutFrame.visible = at.length > 2; if (!cutFrame.visible) return;
+  const cx = at.reduce((s, p) => s + p[0], 0)/at.length, cy = at.reduce((s, p) => s + p[1], 0)/at.length;
+  at.sort((p, q) => Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx));
+  const w = 2.5 * 2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)) * (dist - z) / innerHeight;          // 2.5 pixels
+  const inner = at.map(p => { const d = Math.hypot(p[0] - cx, p[1] - cy), k = Math.max(0, d - w)/(d || 1); return [cx + (p[0] - cx)*k, cy + (p[1] - cy)*k]; });
+  const pos = cutFrame.geometry.attributes.position; let n = 0; const put = p => pos.setXYZ(n++, p[0], p[1], z);
+  at.forEach((p, i) => { const j = (i + 1) % at.length; [p, at[j], inner[j], p, inner[j], inner[i]].forEach(put); });
+  cutFrame.geometry.setDrawRange(0, n); pos.needsUpdate = true;
+}
 const paintReset = () => { $('slicereset').hidden = !(slid() || planeOn && depth !== 0.5); };
 function setDepth(d){ depth = d; $('depthrange').value = Math.round(d*1000); paintReset(); touch(); }
 $('depthrange').oninput = () => setDepth($('depthrange').value/1000);
 function setPlaneMode(on){
   if (on && sliceMode) setSliceMode(false);
   planeOn = on; $('planebtn').classList.toggle('on', on); $('planebtn').setAttribute('aria-pressed', on); $('depth').hidden = !on;
-  if (on){ selected = null; refresh(); toast(t('Cut mode: turn as you like, the slider on the side moves the cut')); }
+  if (on){ selected = null; refresh(); recentre(); toast(t('Cut mode: turn as you like, the slider on the side moves the cut')); }
   setDepth(0.5); applySlice();
 }
 $('planebtn').onclick = () => setPlaneMode(!planeOn);
+// back to the middle and to the distance at which the whole cube is seen (the turn stays)
+function recentre(){ dist = camera.userMin; V.packing = true; vel.x = vel.y = 0; touch(); }
 const SEE_TXT = ['solid slices', 'see-through (dark clear)', 'see-through (bright clear)', 'solid, rainbow colours', 'see-through, rainbow (dark clear)', 'see-through, rainbow (bright clear)'];
 function applySee(){ touch(); full.pr = full.max; $('seethru').querySelector('span').textContent = t('Scan view: {v}', {v:t(SEE_TXT[seeMode])}); for (const k in volMats){ volMats[k].uniforms.uMode.value = seeMode % 3; volMats[k].uniforms.uRainbow.value = seeMode >= 3 ? 1 : 0; } try { localStorage.setItem('cubeswap-see', seeMode); } catch(e){} }
 function cycleSee(d, quiet){ seeMode = (seeMode + d + 6) % 6; applySee(); if (!quiet) toast(t('Scan view: {v}', {v:t(SEE_TXT[seeMode])})); }
@@ -1191,7 +1211,7 @@ function updateSliceDrag(x, y){
   applySlice();
 }
 /* ---------- names of the parts (js/parts.js) ---------- */
-let partsOn = false, named = false; const NOSHIFT = new THREE.Vector3();
+let partsOn = false, named = false, markTold = false; const NOSHIFT = new THREE.Vector3();
 const partsHere = () => named && PARTS[shownMotif] || null;            // named: the picture on the screen has a grid of its parts
 const naming = () => !!partsHere() && (viewing || partsOn); let listOpen = false, readAt = null;      // readAt: link to the text of the part (on its own only)
 // One row says which part is marked; its button unfolds the list of all of them, the arrows go from one to the next, "All in colour" ends it.
@@ -1213,6 +1233,7 @@ function paintParts(){
 addEventListener('pointerdown', e => { if (listOpen && !$('parts').contains(e.target)){ listOpen = false; paintParts(); } });
 function pickPart(k, told){                        // k: place in the list, 0 = none (all in colour); told: the Baukasten asked for it, it need not be told back
   const list = partsHere(); if (!list) return; uSel.value = k; touch(); full.pr = full.max;
+  markTold = !!(k && told);
   readAt = k && !told ? bk.picked(list[k-1].bk) : null; paintParts();
 }
 function setParts(on){ partsOn = on; if (!on) uSel.value = 0; touch(); paintParts(); }
@@ -1623,12 +1644,14 @@ function pickCube(x, y){
 }
 function tap(x, y, now = performance.now()){                      // now: when the finger touched, not when a busy phone got round to it
   if (V.intro) return;
+  // a tap on nothing takes the mark away again, but not on a scan (there it changes the view) and not a mark asked for from elsewhere
+  const keepMark = markTold || !$('seethru').hidden;
   const r = canvas.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2(((x-r.left)/r.width)*2-1, -((y-r.top)/r.height)*2+1), camera);
   const hits = ray.intersectObjects(cubes, false);
   if (!hits.length){
     selected = null; refresh();
-    if (naming() && uSel.value){ pickPart(0); lastEmptyTap.t = 0; return; }      // beside the picture: all in colour again
+    if (naming() && uSel.value && !keepMark){ pickPart(0); lastEmptyTap.t = 0; return; }      // beside the picture: all in colour again
     const isVol = !$('seethru').hidden;                    // scan slice motif: a tap on the background cycles the scan view
     if (now - lastEmptyTap.t < 380 && Math.hypot(x-lastEmptyTap.x, y-lastEmptyTap.y) < 50){ if (isVol) cycleSee(-1, true); packTogether(); lastEmptyTap.t = 0; }   // double tap = pack together (undo the view change of the first tap)
     else { lastEmptyTap = {t:now, x, y}; if (isVol) cycleSee(1); }
@@ -1637,7 +1660,7 @@ function tap(x, y, now = performance.now()){                      // now: when t
   if (partsHere() && (viewing || partsOn || solved || sliceMode || planeOn)){   // naming instead of swapping
     const seen = planeOn ? inCut : null, k = slider && (slid() || planeOn) ? partBehind(ray, hits, new THREE.Vector3().fromArray(slice), c => slots[c.userData.home].clone().multiplyScalar(SIZE/SP), seen)     // slid surfaces: what lies behind the wall of the cube
       : partAt(ray, ray.intersectObjects(cubes.map(c => c.userData.piece).filter(Boolean), false), volMats[shownMotif] ? volMats[shownMotif].uniforms.uShift.value : NOSHIFT, seen);
-    if (k){ partsOn = true; pickPart(k === uSel.value ? 0 : k); } else if (naming()) pickPart(0);
+    if (k){ partsOn = true; pickPart(k === uSel.value ? 0 : k); } else if (naming() && !keepMark) pickPart(0);
     return;
   }
   if (viewing || sliceMode || planeOn || rubikMode) return;          // no swapping while slicing and in Rubik's Cube mode
@@ -1823,6 +1846,7 @@ function frame(){
   camera.lookAt(0,0,0);
   if (viewing){ const apart = !V.packing && (root.position.lengthSq() > 1e-4 || SOFF.some(o => o.lengthSq() > 1e-4)); if ($('packbtn').hidden === apart) $('packbtn').hidden = !apart; }
   cutZ.value = cutAt();
+  paintCutFrame();
   const moving = sceneChanged() || dirty > 0;
   if (moving){ if (dirty > 0) dirty--; still = 0; } else still++;
   if (living && (moving || nowT - liveT > 30)){                    // the picture itself moves: about 30 pictures per second are enough for that

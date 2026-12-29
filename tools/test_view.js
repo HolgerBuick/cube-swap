@@ -30,6 +30,7 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     check('tapping swaps nothing', await sorted(f));
     await f.click('#glassmode'); await page.waitForTimeout(600); check('looking in glass: one outer cube, not 27', await f.evaluate(() => __game.shell.visible)); await f.click('#glassmode');
     await f.click('#planebtn'); check('cut mode: a slider on the side', await f.evaluate(() => __game.planeOn) && await f.isVisible('#depthrange'));
+    check('cut mode: the cube in the middle', await f.evaluate(() => __game.root.position.lengthSq() < .01 && __game.dist === __game.camera.userMin));
     await f.evaluate(() => __game.setDepth(.7)); check('the cut moved: a button to reset it', await f.isVisible('#slicereset')); await shot(page, 'cut'); await f.click('#slicereset'); await f.click('#planebtn'); check('cut mode off', !await f.isVisible('#depthrange') && !await f.isVisible('#slicereset'));
     await f.evaluate(() => { for (let s = 0; s < 9; s++) __game.SOFF[s].x -= 1; }); await f.waitForSelector('#packbtn', {state:'visible'}); await f.click('#packbtn'); await f.waitForSelector('#packbtn', {state:'hidden'}); check('pulled apart, a button puts it together', true);
     await f.click('#menubtn'); await shot(page, 'menu'); check('the menu has no game in it', !await f.isVisible('#newpuz') && !await f.isVisible('#lvlrow') && await f.isVisible('#gamebtn'));
@@ -52,7 +53,7 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     check('looking leaves the saved game alone', await page.evaluate(() => localStorage.getItem('cubeswap-save')) === before); await ctx.close();
     const s = await open('', () => { localStorage.setItem('cubeswap-size', '2'); localStorage.setItem('cubeswap-mode', 'rubik'); }); await s.f.evaluate(() => __game.setViewing(true)); await s.f.waitForFunction(() => __game.viewing && __game.grid === 3 && !__game.pending); await ready(s.f);
     check('from the small turning cube: looking is whole and 3×3×3', await sorted(s.f)); await s.f.evaluate(() => __game.setViewing(false)); await s.f.waitForFunction(() => __game.grid === 2 && !__game.pending && __game.rubikMode, null, {timeout:60000}); check('and back to it', true); await s.ctx.close();
-    const w = await open('frame#nervous-system/cerebellum', undefined, {width:800, height:360}); check('sideways: the part asked for is marked', await sel(w.f) > 0); await w.f.click('#partsname'); await shot(w.page, 'wide'); await w.ctx.close();
+    const w = await open('frame#nervous-system/cerebellum', undefined, {width:800, height:360}); check('sideways: the part asked for is marked', await sel(w.f) > 0); await w.page.touchscreen.tap(12, 330); await w.page.waitForTimeout(200); check('a mark asked for from outside stays at a tap beside', await sel(w.f) > 0); await w.f.click('#partsname'); await shot(w.page, 'wide'); await w.ctx.close();
   };
   // a whole skeleton: to look at it stands upright and slim, as a puzzle it is stretched, so more cubes have something in them
   const proportions = async () => {
