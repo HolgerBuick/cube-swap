@@ -47,7 +47,7 @@ The game can be switched off (⋯ menu, or 🧩 below the picture): then a pictu
 Many pictures can name their parts (🏷 button, or a tap in slice mode): the body models, the living cell, the CT and MRI scans. `js/parts.js` is the one list of all parts; each has the id of its text in the Baukasten.
 
 - Body models (lungs, kidneys, eye, heart, brain, skull, digestion, rib cage, shoulder, hand, knee, foot, pelvis, neck, face): from HumanMed, `tools/from_humanmed.py`.
-- 76 more models (organs, bones, muscles, vessels and nerves, molecules of life): all named in **`tools/bodies.txt`**, the one list to edit; `tools/bodies.py` turns it into `js/bodies.js` (menu, names, facts, parts and links follow by themselves). The shapes, `models/*.body` (packed by `tools/meshfile.py`), come from
+- 81 more models (organs, bones, muscles, vessels and nerves, molecules of life): all named in **`tools/bodies.txt`**, the one list to edit; `tools/bodies.py` turns it into `js/bodies.js` (menu, names, facts, parts and links follow by themselves). The shapes, `models/*.body` (packed by `tools/meshfile.py`), come from
   - HumanMed / Z-Anatomy (CC BY-SA 4.0): `tools/from_humanmed.py`
   - [HuBMAP Human Reference Atlas](https://humanatlas.io/3d-reference-library) (CC BY 4.0): `tools/from_hra.py`
   - [Protein Data Bank](https://www.rcsb.org) (CC0), the entry is named below each picture: `tools/from_pdb.py`

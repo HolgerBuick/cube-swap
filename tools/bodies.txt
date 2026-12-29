@@ -436,3 +436,33 @@ collagen | 🪢 | Collagen | Kollagen | molecules
   whole Z:collagen B:collagen
   fact Three chains wind round each other like a rope. Collagen is the most common protein of the body; without vitamin C it becomes weak. | Drei Ketten winden sich umeinander wie ein Seil. Kollagen ist das häufigste Protein des Körpers; ohne Vitamin C wird es schwach.
   parts one:First_chain:Erste_Kette=A two:Second_chain:Zweite_Kette=B three:Third_chain:Dritte_Kette=C
+
+myoglobin | 🥩 | Myoglobin | Myoglobin | molecules
+  source pdb 1mbn H. C. Watson, J. C. Kendrew
+  whole B:myoglobin
+  fact Myoglobin stores oxygen in the muscle and makes it red. It was the first protein whose shape was worked out, in 1958. | Myoglobin speichert Sauerstoff im Muskel und färbt ihn rot. Es war das erste Eiweiß, dessen Form man 1958 aufgeklärt hat.
+  parts protein:Protein_chain:Eiweißkette=#1 heme:Haem_with_iron:Häm_mit_Eisen:B:heme=#3
+
+doublehelix | 🧬 | DNA double helix | DNA-Doppelhelix | molecules
+  source pdb 1bna Drew, Dickerson et al.
+  whole B:dna B:double_helix
+  fact The two strands wind round each other and fit like lock and key: A with T, G with C. So each strand holds the plan for the other. | Die zwei Stränge winden sich umeinander und passen wie Schlüssel und Schloss: A zu T, G zu C. So trägt jeder Strang den Bauplan für den anderen.
+  parts one:First_strand:Erster_Strang=A two:Second_strand:Zweiter_Strang=B
+
+cytochrome | 🔋 | Cytochrome c | Cytochrom c | molecules
+  source pdb 1hrc Bushnell, Louie, Brayer
+  whole B:cytochrome_c
+  fact This small protein carries electrons in the mitochondria. When it escapes from them, the cell starts its own death programme. | Dieses kleine Eiweiß trägt in den Mitochondrien Elektronen. Gelangt es nach außen, startet die Zelle ihr Selbstmordprogramm.
+  parts protein:Protein_chain:Eiweißkette=#1 heme:Haem_with_iron:Häm_mit_Eisen:B:heme=#2
+
+transferrin | 🚚 | Transferrin, the iron taxi | Transferrin, das Eisentaxi | molecules
+  source pdb 3v83 Noinaj, Mason, Buchanan et al.
+  whole B:transferrin
+  fact Transferrin carries iron through the blood. It has two halves, and each holds one iron atom tightly. | Transferrin trägt Eisen durchs Blut. Es hat zwei Hälften, und jede hält ein Eisenatom fest.
+  parts n:First_half:Erste_Hälfte=A:1-331 c:Second_half:Zweite_Hälfte=A:332-700 iron:Iron:Eisen:B:iron=A/FE
+
+keratin | 💇 | Keratin | Keratin | molecules
+  source pdb 3tnu Lee, Leahy, Coulombe et al.
+  whole B:keratin
+  fact Two chains twist into a rope. Bundles of such ropes make skin, hair and nails tough. | Zwei Ketten drehen sich zu einem Seil. Bündel solcher Seile machen Haut, Haare und Nägel zäh.
+  parts five:Keratin_5:Keratin_5=A fourteen:Keratin_14:Keratin_14=B
