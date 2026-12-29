@@ -46,10 +46,7 @@
   <button id="tourbtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>How to play</button>
   <hb-menue name="Cube Swap"></hb-menue>
 </div>
-<div id="ballopts" role="group" aria-label="The sphere" hidden>
-  <button id="globebtn" class="ibtn" aria-label="Show the globe" title="Show the globe" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M5 7h14M5 17h14M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.500 3.500-3.500 14.500 0 18"/></svg></button>
-  <button id="ballmove" class="ibtn" aria-label="Move the sphere" title="Move the sphere" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9.500 5.500L12 3l2.500 2.500M9.500 18.500L12 21l2.500-2.500M5.500 9.500L3 12l2.500 2.500M18.500 9.500L21 12l-2.500 2.500"/></svg></button>
-</div>
+<div id="ballhint" data-hb-zurueck="#ballhintok" hidden><i></i><div><p>Tap the sphere: now you can move it inside the cube. Tap it again to turn it.</p><button id="ballhintok">Got it</button></div></div>
 <div id="depth" hidden><input type="range" id="depthrange" min="0" max="1000" value="500" aria-label="Depth of the cut"></div>
 <div id="slicewait" role="status" hidden><i></i><span>Calculating the slice …</span></div>
 <div id="tools">
@@ -327,7 +324,7 @@ const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.Shade
   vertexShader:'varying vec3 n; varying vec3 v; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalMatrix * normal; v = -p.xyz; gl_Position = projectionMatrix * p; }',
   fragmentShader:'varying vec3 n; varying vec3 v; void main(){ float e = 1.0 - abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(0.87, 0.9, 1.0, 0.03 + 0.5 * e * e * e); }'}));
 ball.visible = false; root.add(ball);
-// the globe on it: circles of longitude and latitude every 30 degrees, shown on request and while the ball is being moved
+// the globe on it: circles of longitude and latitude every 30 degrees, shown while the ball can be moved
 const globe = (() => {
   const P = [], at = (lat, lon) => P.push(Math.cos(lat)*Math.sin(lon), Math.sin(lat), Math.cos(lat)*Math.cos(lon)), R = Math.PI/180;
   for (let a = 0; a < 360; a += 5){
@@ -396,8 +393,10 @@ function layout(snap, fk = 1){
     if (V.packing){ o.multiplyScalar(1 - ease(.18)); if (o.lengthSq() < 1e-5) o.set(0,0,0); }
     if (o.lengthSq() > 1e-4) displaced = true;
   }
-  if (V.packing){ root.position.multiplyScalar(1 - ease(.18)); if (root.position.lengthSq() < 1e-5) root.position.set(0,0,0); }
-  if (V.packing && !displaced && root.position.lengthSq() === 0){ V.packing = false; SOFF.forEach(o => o.set(0,0,0)); }
+  const home = homePos();
+  if (distTo !== null){ dist += (distTo - dist)*ease(.18); if (Math.abs(distTo - dist) < .01){ dist = distTo; distTo = null; } }
+  if (V.packing){ root.position.lerp(home, ease(.18)); if (root.position.distanceToSquared(home) < 1e-5) root.position.copy(home); }
+  if (V.packing && !displaced && root.position.equals(home)){ V.packing = false; SOFF.forEach(o => o.set(0,0,0)); }
   const kT = ASSEMBLED, now = performance.now();
   // loose: 0 = firm, 1 = a layer can be pulled out; grows a little before that, so one can see it coming
   const looseT = pull && pull.hold ? 1 : press ? Math.max(0, Math.min(.45, (now - press.t0 - 170)/(HOLD - 170)*.45)) : 0, from = press ? press.slot : V.looseFrom || 0, was = V.loose;
@@ -863,7 +862,7 @@ $('undo').onclick = () => { if (notInDuel()) return; tourEv('undo'); if (busy ||
 function packTogether(){
   if (V.packing) return;                       // touch devices also fire a dblclick for the same double tap
   const snap = viewSnapshot();
-  const changed = snap.offs.some(o=>o.lengthSq() > 1e-4) || snap.pos.lengthSq() > 1e-4;
+  const changed = snap.offs.some(o=>o.lengthSq() > 1e-4) || snap.pos.distanceToSquared(homePos()) > 1e-4;
   tourEv('pack'); if (!changed) return;
   pushAction({type:'pack', offs:snap.offs, pos:snap.pos});
   V.packing = true;
@@ -1025,7 +1024,8 @@ const SCANS = {
 };
 
 let sliceMode = false, sliceDrag = null, planeOn = false, ballOn = false, ballR = 3, depth = 0.5, slider = null, pictured = null;
-let globeOn = false, ballMove = false, ballDrag = null;
+let distTo = null, turnDist = 0;              // the distance the camera glides to, and the one for turning the ball
+let ballMove = false, ballDrag = false;       // sphere mode: a tap on the ball changes between turning it and moving it
 const ballPos = new THREE.Vector3();         // middle of the ball inside the cube (cube space)
 let living = null;                             // the moving parts of the picture on the screen (js/live.js), if it has any
 function setPieces(geoms, mat, live){
@@ -1154,7 +1154,7 @@ function updateScanUI(m){
   $('seethru').hidden = !vol; if (vol) applySee(); else paintSticks();
   paintSeeList(false);
   $('slicebtn').hidden = $('planebtn').hidden = $('ballbtn').hidden = false;
-  if (ballOn){ ballPos.set(0,0,0); fitBall(); }
+  if (ballOn){ ballPos.set(0,0,0); ballMove = false; V.packing = true; fitBall(); }
   if (planeOn) setDepth(startDepth());
 }
 // The surfaces are put together to one picture before they can be slid or cut (js/slidejoin.js). For a big model that takes a few
@@ -1204,7 +1204,7 @@ cutFrame.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32
 const CORNERS = Array.from({length:8}, () => new THREE.Vector3()), EDGES = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
 function paintCutFrame(){
   ball.visible = ballOn && root.visible && !V.intro; if (ballOn){ ball.scale.setScalar(ballAt()); ball.position.copy(ballPos); }
-  globe.visible = globeOn || !!ballDrag;
+  globe.visible = ballMove; paintBallHint();
   cutFrame.visible = planeOn && !ballOn && root.visible && !V.intro; if (!cutFrame.visible) return;
   const h = GRID*SIZE/2, z = cutZ.value + dist, at = [];           // the camera stands at (0, 0, dist) and looks along -z
   root.updateMatrixWorld(); CORNERS.forEach((c, i) => c.set(i & 1 ? h : -h, i & 2 ? h : -h, i & 4 ? h : -h).applyMatrix4(root.matrixWorld));
@@ -1220,15 +1220,27 @@ function paintCutFrame(){
 }
 const ballMoved = () => ballOn && ballPos.lengthSq() > 1e-6;
 const paintReset = () => { $('slicereset').hidden = !(slid() || planeOn && depth !== startDepth() || ballMoved()); };
-// the two buttons of sphere mode: the globe, and dragging the ball about inside the cube
-function paintBallOpts(){
-  $('ballopts').hidden = !ballOn;
-  for (const [id, lit] of [['globebtn', globeOn], ['ballmove', ballMove]]){ $(id).classList.toggle('on', lit); $(id).setAttribute('aria-pressed', lit); }
-  touch();
+// A short tap on the ball changes between turning it (only the ball is seen, it turns about its own middle) and moving it (the cube and
+// the globe are seen, a drag moves the ball inside). The cube glides to the middle of the screen for moving, the ball for turning.
+function setBallMove(on){ if (on) turnDist = distTo ?? dist; distTo = on ? clampDist(Math.max(turnDist, camera.userMin*1.12)) : turnDist; ballMove = on; ballDrag = false; V.packing = true; vel.x = vel.y = 0; learnBall(); paintReset(); toast(t(on ? 'Move: drag the sphere. Tap it: turn again' : 'Turn: drag to turn the sphere')); touch(); }
+const onBall = (x, y) => { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((x-r.left)/r.width)*2-1, -((y-r.top)/r.height)*2+1), camera); return ray.ray.intersectsSphere(new THREE.Sphere(ballWorld(), ballAt())); };
+// where the middle of the cube belongs: while turning, the ball is in the middle of the screen, otherwise the cube
+const homePos = () => ballOn && !ballMove ? ballPos.clone().applyQuaternion(root.quaternion).negate() : new THREE.Vector3();
+// the ball turns about its own middle, not about that of the cube: what a turn of the cube would move it is taken back
+const lastQ = new THREE.Quaternion();
+function holdBall(){
+  if (ballOn && !ballMove && !lastQ.equals(root.quaternion)) root.position.add(ballPos.clone().applyQuaternion(lastQ)).sub(ballPos.clone().applyQuaternion(root.quaternion));
+  lastQ.copy(root.quaternion);
 }
-function setBallMove(on){ ballMove = on; ballDrag = null; paintBallOpts(); if (on) toast(t('Drag on the picture to move the sphere, beside it to turn')); }
-$('globebtn').onclick = () => { globeOn = !globeOn; paintBallOpts(); };
-$('ballmove').onclick = () => setBallMove(!ballMove);
+// Explained when sphere mode is opened, until the ball has been tapped once (or "Got it")
+let ballKnown = false; try { ballKnown = !!localStorage.getItem('cubeswap-ball'); } catch {}
+function learnBall(){ ballKnown = true; try { localStorage.setItem('cubeswap-ball', '1'); } catch {} }
+function paintBallHint(){
+  const el = $('ballhint'), show = !ballKnown && ball.visible; if (el.hidden === show) el.hidden = !show; if (!show) return;
+  const p = ballWorld().project(camera), r = canvas.getBoundingClientRect();          // the pulsing ring sits on the ball
+  el.firstElementChild.style.transform = `translate(${r.left + (p.x+1)/2*r.width}px, ${r.top + (1-p.y)/2*r.height}px)`;
+}
+$('ballhintok').onclick = () => { learnBall(); touch(); };
 // the middle of the ball follows the finger in the plane of the screen; it stays inside the cube
 function moveBall(dx, dy){
   const px = 2*(dist - ballWorld().z)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/innerHeight, h = GRID*SIZE/2;
@@ -1241,9 +1253,9 @@ function setPlaneMode(on, round = false){             // round: a sphere around 
   if (on && sliceMode) setSliceMode(false);
   planeOn = on; ballOn = on && round; $('depth').hidden = !on; $('glassmode').disabled = ballOn;
   for (const [id, lit] of [['planebtn', on && !round], ['ballbtn', ballOn]]){ $(id).classList.toggle('on', lit); $(id).setAttribute('aria-pressed', lit); }
-  ballPos.set(0,0,0); ballMove = false; ballDrag = null; paintBallOpts();
+  ballPos.set(0,0,0); ballMove = ballDrag = false; lastQ.copy(root.quaternion);
   if (ballOn){ slice.fill(0); fitBall(); }
-  if (on){ selected = null; refresh(); recentre(); toast(t(round ? 'Sphere mode: turn as you like, the slider on the side moves the cut' : 'Cut mode: turn as you like, the slider on the side moves the cut')); }
+  if (on){ selected = null; refresh(); recentre(); if (!round || ballKnown) toast(t(round ? 'Sphere mode: turn as you like, the slider on the side moves the cut' : 'Cut mode: turn as you like, the slider on the side moves the cut')); }
   setDepth(startDepth()); applySlice(); touch();
 }
 $('planebtn').onclick = () => setPlaneMode(!(planeOn && !ballOn));
@@ -1257,7 +1269,7 @@ function fitBall(){
 // back to the middle and to the distance at which the whole cube is seen (the turn stays)
 function recentre(){
   const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov/2)) * Math.min(1, camera.aspect*(innerWidth - 40)/innerWidth));
-  dist = ballOn ? ballR/Math.sin(half) : camera.userMin; V.packing = true; vel.x = vel.y = 0; touch(); }
+  distTo = null; dist = ballOn ? ballR/Math.sin(half) : camera.userMin; V.packing = true; vel.x = vel.y = 0; touch(); }
 const SEE_TXT = ['solid slices', 'see-through (dark clear)', 'see-through (bright clear)', 'solid, rainbow colours', 'see-through, rainbow (dark clear)', 'see-through, rainbow (bright clear)', 'your own (two thumb circles)'];
 function applySee(){ touch(); full.pr = full.max; $('seethru').title = t('Scan view: {v}', {v:t(SEE_TXT[seeMode])}); for (const k in volMats){ volMats[k].uniforms.uMode.value = seeMode === OWN ? 3 : seeMode % 3; volMats[k].uniforms.uRainbow.value = seeMode >= 3 && seeMode < OWN ? 1 : 0; } try { localStorage.setItem('cubeswap-see', seeMode); } catch(e){} paintSticks(); }
 const paintSticks = () => { const on = !$('seethru').hidden && seeMode === OWN, fresh = on && $('sticks').hidden; $('sticks').hidden = !on; if (fresh) wakeSticks(); document.body.classList.toggle('steering', on); };
@@ -1280,7 +1292,7 @@ function setSliceMode(on){
   if (on) toast(t('Slice mode: drag along the cube – the picture slides through'));
 }
 $('slicebtn').onclick = () => setSliceMode(!sliceMode);
-$('slicereset').onclick = () => { slice.fill(0); ballPos.set(0,0,0); if (planeOn) setDepth(startDepth()); applySlice(); };
+$('slicereset').onclick = () => { slice.fill(0); if (ballMoved()){ ballPos.set(0,0,0); V.packing = true; } if (planeOn) setDepth(startDepth()); applySlice(); };
 function startSliceDrag(e){
   const h = pickHit(e.clientX, e.clientY); if (!h) return null;
   const rel = root.worldToLocal(h.point.clone()).sub(h.object.position);
@@ -1490,7 +1502,7 @@ addEventListener('blur', () => held.clear());
 function keyStep(fk){                                               // called for every frame: keys that are held down
   if (!held.size || pending) return; const on = k => held.has(k) ? 1 : 0, r = .03*fk, turn = (x, y, z, a) => { if (a) root.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x,y,z), a)); };
   turn(0,1,0, (on('ArrowRight')-on('ArrowLeft'))*r); turn(1,0,0, (on('ArrowDown')-on('ArrowUp'))*r); turn(0,0,1, (on('q')-on('e'))*r);
-  const z = on('-') - Math.max(on('+'), on('=')); if (z) dist = clampDist(dist*(1 + z*.018*fk));
+  const z = on('-') - Math.max(on('+'), on('=')); if (z){ distTo = null; dist = clampDist(dist*(1 + z*.018*fk)); }
 }
 
 canvas.addEventListener('pointerdown', e=>{
@@ -1519,11 +1531,11 @@ canvas.addEventListener('pointerdown', e=>{
     if (h){ const r = root.worldToLocal(h.point.clone()), rel = r.clone().sub(h.object.position);
       rubDrag = {x:e.clientX, y:e.clientY, slot:h.object.userData.slot, r, k:[0,1,2].reduce((b,i) => Math.abs(rel.getComponent(i)) > Math.abs(rel.getComponent(b)) ? i : b, 0), t:null, angle:0}; }
   }
-  ballDrag = pointers.size === 1 && ballMove && pickCube(e.clientX, e.clientY) ? true : null;     // beside the picture one still turns
-  if (pointers.size === 1 && !ballDrag) startHold(e);
+  ballDrag = pointers.size === 1 && ballMove && (!!pickCube(e.clientX, e.clientY) || onBall(e.clientX, e.clientY));     // beside the cube one still turns
+  if (pointers.size === 1 && !ballOn) startHold(e);                     // no layers are pulled out in sphere mode: a tap stays a tap
   if (pointers.size === 1) downInfo = {x:e.clientX, y:e.clientY, t:e.timeStamp, moved:false, stopOnly: Math.abs(vel.x)+Math.abs(vel.y) > 0.01};   // a tap on a spinning cube just stops it
   else if (pointers.size === 2){
-    sliceDrag = ballDrag = null; touch();
+    sliceDrag = null; ballDrag = false;
     if (rotDrag){ const u = cubes[rotDrag.ci].userData; u.rot.copy(rotDrag.base); rotDrag = null; }     // a second finger cancels the turn
     if (rubDrag){ if (layerTurn && layerTurn.dragging) layerTurn = null; rubDrag = null; }
     if (downInfo) downInfo.moved = true;
@@ -1635,7 +1647,7 @@ function endPointer(e){
   if (press && press.id === e.pointerId) cancelHold();
   const had = pointers.delete(e.pointerId);
   if (!had) return;
-  if (ballDrag){ ballDrag = null; touch(); }
+  ballDrag = false;
   if (rotDrag && pointers.size === 0) finishRotDrag();
   if (rubDrag && pointers.size === 0) finishRubDrag();
   if (pointers.size === 1 && twoMode === 'pending' && twoTap && twoTap.simul && twoTap.sa != null && performance.now()-twoTap.t < 450)
@@ -1657,9 +1669,9 @@ canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('wheel', e=>{
   e.preventDefault();
-  dist = clampDist(dist * (1 + (e.deltaY || e.deltaX)*0.001)); tourEv('zoom');
+  distTo = null; dist = clampDist(dist * (1 + (e.deltaY || e.deltaX)*0.001)); tourEv('zoom');
 }, {passive:false});
-canvas.addEventListener('dblclick', e => { if (!pickCube(e.clientX, e.clientY)) packTogether(); });
+canvas.addEventListener('dblclick', e => { if (!pickCube(e.clientX, e.clientY) && !(ballOn && onBall(e.clientX, e.clientY))) packTogether(); });
 function clampDist(d){ return Math.min(camera.userMin*1.6, Math.max(camera.userMin*(viewing ? .3 : .55), d)); }
 
 // Two-finger gestures are evaluated once per frame, when both fingers' positions are up to date
@@ -1694,13 +1706,13 @@ function twoFingerStep(){
 // Zoom and roll join in as soon as they are clearly meant (so a plain zoom does not wobble).
 let view2 = null;
 function startView(curD, mx, my, ang){
-  view2 = {zoom:twoMode === 'zoom', roll:twoMode === 'roll', ang, mx, my}; pinchStart = dist; pinchDist0 = curD;
+  distTo = null; view2 = {zoom:twoMode === 'zoom', roll:twoMode === 'roll', ang, mx, my}; pinchStart = dist; pinchDist0 = curD;
 }
 function viewStep(curD, mx, my, ang, wrap){
   const v = view2, unit = worldPerPixel;                                                                                   // world units per pixel
   const at = (x, y, u) => new THREE.Vector3((x - innerWidth/2)*u, -(y - innerHeight/2 + viewUp + tourLift)*u, 0);                      // the place under a point of the screen
   const rel = root.position.clone().sub(at(v.mx, v.my, unit())), d = wrap(ang - v.ang);
-  if (v.roll){ const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), -d); root.quaternion.premultiply(q); rel.applyQuaternion(q); v.ang = ang; }
+  if (v.roll){ const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), -d); root.quaternion.premultiply(q); if (!ballOn) rel.applyQuaternion(q); v.ang = ang; }
   else if (Math.abs(d) > .14 && Math.abs(d)*curD/2 > 10){ v.roll = true; v.ang = ang; }
   if (v.zoom) dist = clampDist(pinchStart * pinchDist0 / Math.max(10, curD));
   else if (Math.abs(curD - pinchDist0) > Math.max(14, pinchDist0*.1)){ v.zoom = true; pinchStart = dist; pinchDist0 = curD; }
@@ -1743,6 +1755,11 @@ function tap(x, y, now = performance.now()){                      // now: when t
   const r = canvas.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2(((x-r.left)/r.width)*2-1, -((y-r.top)/r.height)*2+1), camera);
   const hits = ray.intersectObjects(cubes, false);
+  if (ballOn){                                                        // sphere mode: a tap marks no part, on the ball it changes between turning and moving
+    if (onBall(x, y)) setBallMove(!ballMove);
+    else if (!hits.length){ if (now - lastEmptyTap.t < 380 && Math.hypot(x-lastEmptyTap.x, y-lastEmptyTap.y) < 50){ packTogether(); lastEmptyTap.t = 0; } else lastEmptyTap = {t:now, x, y}; }
+    return;
+  }
   if (!hits.length){
     selected = null; refresh();
     if (naming() && uSel.value && !keepMark){ pickPart(0); lastEmptyTap.t = 0; return; }      // beside the picture: all in colour again
@@ -1933,11 +1950,12 @@ function frame(){
     }
   }
   root.quaternion.normalize();
+  holdBall();
   const nearWanted = Math.max(0.3, dist*0.25);                    // a close near plane wastes depth precision (flickering faces on phones)
   if (Math.abs(camera.near - nearWanted) > 0.02){ camera.near = nearWanted; camera.far = dist + 40; camera.updateProjectionMatrix(); }
   camera.position.set(0,0,dist);
   camera.lookAt(0,0,0);
-  if (viewing){ const apart = !V.packing && (root.position.lengthSq() > 1e-4 || SOFF.some(o => o.lengthSq() > 1e-4)); if ($('packbtn').hidden === apart) $('packbtn').hidden = !apart; }
+  if (viewing){ const apart = !V.packing && (root.position.distanceToSquared(homePos()) > 1e-4 || SOFF.some(o => o.lengthSq() > 1e-4)); if ($('packbtn').hidden === apart) $('packbtn').hidden = !apart; }
   placeCut();
   paintCutFrame();
   const moving = sceneChanged() || dirty > 0;
@@ -2006,7 +2024,7 @@ bk.start({part:key => { const list = partsHere(), k = list ? list.findIndex(p =>
   tile:m => { const b = document.createElement('button'); b.innerHTML = '<i></i><span></span>'; b.firstChild.style.backgroundPosition = spriteAt(m); b.lastChild.textContent = MOTIF_NAME[m]; return b; }});
 if (!tourSeen && !embedded && !viewing) setTimeout(function go(){ let closed = false; try { closed = !!localStorage.getItem('cubeswap-tour'); } catch {} if (!closed && !tour.on) pending ? setTimeout(go, 300) : startTour(); }, 1200);
 // debug / test hook
-window.__game = {setPlaneMode, setDepth, shell, ball, globe, ballPos, look, cutBall, cutZ, inCut, get ballOn(){return ballOn}, get ballR(){return ballR}, get planeOn(){return planeOn}, get sliceReady(){return !!(pictured && pictured.data)}, partGrid, uSel, get viewing(){return viewing}, setViewing, get living(){return living}, get pull(){return pull}, layerOf, layersAt, pickHit, screenAxis, get dist(){return dist}, get grabSet(){return grabSet}, mark, SOFF, V, root, get pending(){return pending}, get nextUp(){return nextUp}, get workerOK(){return workerOK}, full, get slowMs(){return slowMs}, renderer, touch, get rotDrag(){return rotDrag}, setSuper, setMode, get superMode(){return superMode}, get rubikMode(){return rubikMode}, get layerTurn(){return layerTurn}, startTurn, commitTurn, rubikScramble, ROT24, isId, wrongRot, updateRotDrag, finishRotDrag, tour, startTour, endTour, checkForUpdate, get updateReady(){return pwa.updateReady}, makePattern, basePattern, get previewOn(){return previewOn}, pRoot, tryMerge, pickCube, slotDisp, get history(){return history}, get twoMode(){return twoMode}, missing, get puzzle(){return puzzle}, playPuzzle, get moves(){return moves}, get solved(){return solved}, get state(){return state;}, get grid(){return GRID}, slots, layerKind, wholeTurn, settleWholeTurn, scanGeoms, solveNow(){state=ALL();place();refresh();}, swapSlots, slice, applySlice, select, isSolved, cubes, camera, root};
+window.__game = {setPlaneMode, setDepth, shell, ball, globe, ballPos, look, cutBall, cutZ, inCut, get ballOn(){return ballOn}, get ballR(){return ballR}, get ballMove(){return ballMove}, get planeOn(){return planeOn}, get sliceReady(){return !!(pictured && pictured.data)}, partGrid, uSel, get viewing(){return viewing}, setViewing, get living(){return living}, get pull(){return pull}, layerOf, layersAt, pickHit, screenAxis, get dist(){return dist}, get grabSet(){return grabSet}, mark, SOFF, V, root, get pending(){return pending}, get nextUp(){return nextUp}, get workerOK(){return workerOK}, full, get slowMs(){return slowMs}, renderer, touch, get rotDrag(){return rotDrag}, setSuper, setMode, get superMode(){return superMode}, get rubikMode(){return rubikMode}, get layerTurn(){return layerTurn}, startTurn, commitTurn, rubikScramble, ROT24, isId, wrongRot, updateRotDrag, finishRotDrag, tour, startTour, endTour, checkForUpdate, get updateReady(){return pwa.updateReady}, makePattern, basePattern, get previewOn(){return previewOn}, pRoot, tryMerge, pickCube, slotDisp, get history(){return history}, get twoMode(){return twoMode}, missing, get puzzle(){return puzzle}, playPuzzle, get moves(){return moves}, get solved(){return solved}, get state(){return state;}, get grid(){return GRID}, slots, layerKind, wholeTurn, settleWholeTurn, scanGeoms, solveNow(){state=ALL();place();refresh();}, swapSlots, slice, applySlice, select, isSolved, cubes, camera, root};
 </script>
 </body>
 </html>
