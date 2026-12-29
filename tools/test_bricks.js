@@ -58,12 +58,12 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
     const many = Object.keys(map).filter(id => map[id].length > 2 && map[id][0].includes(':')).slice(0, 2);
     for (const id of many){
       const {page, f, ctx} = await open(id), motifs = map[id].map(e => e.split(':')[0]);
-      const tiles = () => f.$$eval('#bkpics button', l => l.map(b => b.classList.contains('on')));
+      const tiles = async () => { if (!await f.isVisible('#bklist')) await f.click('#bkname'); return f.$$eval('#bklist button', l => l.map(b => b.classList.contains('on'))); };
       check(id + ': the best picture first', await f.evaluate(() => __game.puzzle.m) === motifs[0]);
       check(id + ': all ' + motifs.length + ' pictures offered', (await tiles()).join() === motifs.map((_, i) => !i).join(), (await tiles()).join());
       check(id + ': its part is marked', !!await f.$('#parts .on'));
       if (SHOTS) await page.screenshot({path:`${SHOTS}/w_${id.split('/')[1]}.png`});
-      await f.click('#bkpics button:nth-child(2)'); await f.waitForFunction(m => __game.puzzle.m === m && !__game.pending, motifs[1], {timeout:60000}); await ready(f);
+      await f.click('#bklist button:nth-child(2)'); await f.waitForFunction(m => __game.puzzle.m === m && !__game.pending, motifs[1], {timeout:60000}); await ready(f);
       check(id + ': the second one opens and the choice stays', (await tiles()).indexOf(true) === 1 && (await tiles()).length === motifs.length);
       await ctx.close();
     }

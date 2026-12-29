@@ -18,13 +18,27 @@ export async function initBaukasten(){
   const say = (method, params) => { if (embedded) window.parent.postMessage({jsonrpc:'2.0', method, params}, '*'); };      // only public ids of pictures
   const strip = document.getElementById('bkpics'), knopf = document.querySelector('.bk-knopf');
   const elsewhere = () => !!(g && g.motif() && thing && !entryOf(thing, g.motif()));      // the reader has gone on to something this picture does not show
-  // all pictures of the thing; without a choice there is nothing to show
+  // All pictures of the thing, built like the row of the parts below it: one button names the picture and unfolds the list, the arrows go
+  // from one to the next. Without a choice there is nothing to show.
+  let open = false;
   function paint(){
     const list = thing ? pictures(thing) : [], now = g && g.motif(); strip.hidden = !now || !(list.length > 1 || elsewhere());
-    if (!strip.hidden) strip.replaceChildren(...list.map(e => { const m = motifOf(e), b = g.tile(m); b.classList.toggle('on', m === now); b.setAttribute('aria-pressed', m === now); b.onclick = () => { if (m !== g.motif()) g.pick(m, !elsewhere()); }; return b; }));
     document.body.classList.toggle('choice', !strip.hidden);
-    const on = strip.querySelector('.on'); if (on) strip.scrollLeft = on.offsetLeft - (strip.clientWidth - on.offsetWidth)/2;
+    if (strip.hidden){ open = false; return; }
+    const at = list.findIndex(e => motifOf(e) === now), pick = m => { open = false; if (m !== g.motif()) g.pick(m, !elsewhere()); paint(); };
+    const name = g.tile(motifOf(list[Math.max(at, 0)])); name.type = 'button'; name.id = 'bkname'; name.setAttribute('aria-expanded', open);
+    if (at < 0 && list.length > 1) name.querySelector('span').textContent = g.t('{n} pictures', {n:list.length});
+    if (list.length > 1) name.append(Object.assign(document.createElement('b'), {textContent:open ? '▴' : '▾'}));
+    name.onclick = () => { if (list.length === 1) return pick(motifOf(list[0])); open = !open; paint(); };
+    const step = (d, text, label) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'step'; b.textContent = text; b.setAttribute('aria-label', g.t(label)); b.onclick = () => pick(motifOf(list[(at + d + list.length) % list.length])); return b; };
+    row.replaceChildren(...at >= 0 && list.length > 1 ? [step(-1, '‹', 'Previous picture'), name, step(1, '›', 'Next picture')] : [name]);
+    all.hidden = !open; if (!open) return;
+    all.replaceChildren(...list.map(e => { const m = motifOf(e), b = g.tile(m); b.type = 'button'; b.classList.toggle('on', m === now); b.setAttribute('aria-pressed', m === now); b.onclick = () => pick(m); return b; }));
+    all.querySelector('.on')?.scrollIntoView({block:'nearest'});
   }
+  const row = strip.appendChild(document.createElement('div')), all = strip.appendChild(document.createElement('div'));
+  row.id = 'bkrow'; all.id = 'bklist'; all.hidden = true; all.dataset.hbZurueck = '#bkname';
+  addEventListener('pointerdown', e => { if (open && !strip.contains(e.target)){ open = false; paint(); } });
   const mark = () => { const e = thing && g && entryOf(thing, g.motif()); if (e && partOf(e)) g.part(partOf(e)); };
   // Beside the text on a phone the cube is small: while playing it gets the whole screen, the 📖 button brings the text back
   const text = document.getElementById('bktext');

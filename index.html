@@ -28,7 +28,6 @@
   <button id="albumbtn"><svg viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6"/></svg>Album</button>
   <button id="photo"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Puzzle from my photo</button>
   <button id="share"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>Share puzzle</button>
-  <button id="seethru" hidden><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Scan view: see-through</span></button>
   <button class="sect" data-sect="modes" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M6 8h12a4 4 0 0 1 4 4v2a3 3 0 0 1-5.5 1.7L15 14H9l-1.5 1.7A3 3 0 0 1 2 14v-2a4 4 0 0 1 4-4zM7 10v3M5.5 11.5h3M16 11h.01M18 12.5h.01"/></svg><span>Ways to play</span><i>▸</i></button>
   <div class="sub" id="modes" hidden>
   <button id="duel"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c0-3 2-5 5-5s5 2 5 5M13 15c1-1 2-1 3-1 3 0 5 2 5 5"/></svg><span id="dueltxt">Duel for two: off</span></button>
@@ -63,6 +62,7 @@
   <button id="ballbtn" class="ibtn" aria-label="Cut through a sphere" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M2 12h20"/><ellipse cx="12" cy="12" rx="3.5" ry="8.5"/></svg></button>
   </div>
   <button id="slicereset" class="ibtn" aria-label="Reset slice" hidden><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.3-5.2M19 3.5V8h-4.5M8.5 12h7"/></svg></button>
+  <button id="seethru" class="ibtn" aria-label="Scan view" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
   <div id="motifwrap" class="ibtn"><span id="motifico">🎲</span>
     <select id="motif" aria-label="Pattern">
       <optgroup label="Random">
@@ -196,6 +196,7 @@
   <div class="stick" data-x="x" data-y="y"><div class="pad" role="application" aria-label="Threshold and density"><i></i></div><span><b>↔</b> <em>Threshold</em><br><b>↕</b> <em>Density</em></span></div>
   <div class="stick" data-x="z" data-y="w"><div class="pad" role="application" aria-label="Hue and colour"><i></i></div><span><b>↔</b> <em>Hue</em><br><b>↕</b> <em>Colour</em></span></div>
 </div>
+<div id="seelist" role="group" aria-label="Scan view" data-hb-zurueck="#seethru" hidden></div>
 <div id="motifpanel"></div>
 <div id="duelbar" hidden><span></span><span></span></div>
 <input id="photofile" type="file" accept="image/*" hidden>
@@ -442,6 +443,16 @@ const GLASS_MODES = ['clear','off'];
 let glassMode = 'clear';
 let level = 1, moves = 0, history = [], selected = null, busy = false, solved = false, hintOn = false;
 const $ = id => document.getElementById(id);
+// What lies over the picture (the bars at the top, the thumb circles) turns faint when it has not been used for a while; a touch brings it back at once.
+function fader(els, ms){
+  const held = new Set(); let timer;
+  const fade = () => { if (held.size || els.some(e => e.contains(document.activeElement) && document.activeElement.matches('input, textarea, :focus-visible, hb-suche') || e.querySelector('[aria-expanded=true]'))) return wake(); els.forEach(e => e.classList.add('faded')); };
+  function wake(){ els.forEach(e => e.classList.remove('faded')); clearTimeout(timer); timer = setTimeout(fade, ms); }
+  for (const e of els){ e.addEventListener('pointerdown', v => { held.add(v.pointerId); wake(); }); e.addEventListener('pointerenter', wake); }
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, v => { if (held.delete(v.pointerId)) wake(); }, true);
+  wake(); return wake;
+}
+const wakeTop = fader([document.querySelector('.hb-name'), $('top'), $('bkpics'), $('parts'), $('bktext')], 3500), wakeSticks = fader([$('sticks')], 2500);
 
 // empty pieces look the same, so swapping two of them still counts as solved
 // ---- Super Heavy mode: every piece can also be turned inside its own cube (24 possible orientations) ----
@@ -1103,7 +1114,7 @@ async function applyMotif(restore){
   delete progress[m]; hidePending();
   if (failed) m = 'pebbles';                                        // what is shown is what counts (album, records, links)
   genSeed = seed; setPieces(res.geoms, res.mat ? MATERIALS[res.mat] : SCANS[m].mat(), res.live);
-  showCredit(m); $('motif').value = motifPref; shownMotif = m; updateMotifLabel(); paintParts(); bk.shown(m);
+  showCredit(m); $('motif').value = motifPref; shownMotif = m; updateMotifLabel(); paintParts(); bk.shown(m); wakeTop();
   prepareNext.h = setTimeout(prepareNext, 2500);
   return true;
 }
@@ -1123,6 +1134,7 @@ function updateScanUI(m){
   slice.fill(0); applySlice();
   const vol = !!(SCANS[m] && SCANS[m].vol && scanGeoms[m]);
   $('seethru').hidden = !vol; if (vol) applySee(); else paintSticks();
+  paintSeeList(false);
   $('slicebtn').hidden = $('planebtn').hidden = $('ballbtn').hidden = false;
   if (ballOn) fitBall();
   if (planeOn) setDepth(startDepth());
@@ -1209,10 +1221,16 @@ function recentre(){
   const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov/2)) * Math.min(1, camera.aspect*(innerWidth - 40)/innerWidth));
   dist = ballOn ? ballR/Math.sin(half) : camera.userMin; V.packing = true; vel.x = vel.y = 0; touch(); }
 const SEE_TXT = ['solid slices', 'see-through (dark clear)', 'see-through (bright clear)', 'solid, rainbow colours', 'see-through, rainbow (dark clear)', 'see-through, rainbow (bright clear)', 'your own (two thumb circles)'];
-function applySee(){ touch(); full.pr = full.max; $('seethru').querySelector('span').textContent = t('Scan view: {v}', {v:t(SEE_TXT[seeMode])}); for (const k in volMats){ volMats[k].uniforms.uMode.value = seeMode === OWN ? 3 : seeMode % 3; volMats[k].uniforms.uRainbow.value = seeMode >= 3 && seeMode < OWN ? 1 : 0; } try { localStorage.setItem('cubeswap-see', seeMode); } catch(e){} paintSticks(); }
-const paintSticks = () => { const on = !$('seethru').hidden && seeMode === OWN; $('sticks').hidden = !on; document.body.classList.toggle('steering', on); };
-function cycleSee(d, quiet){ seeMode = (seeMode + d + SEE_TXT.length) % SEE_TXT.length; applySee(); if (!quiet) toast(t('Scan view: {v}', {v:t(SEE_TXT[seeMode])})); }
-$('seethru').onclick = () => cycleSee(1);
+function applySee(){ touch(); full.pr = full.max; $('seethru').title = t('Scan view: {v}', {v:t(SEE_TXT[seeMode])}); for (const k in volMats){ volMats[k].uniforms.uMode.value = seeMode === OWN ? 3 : seeMode % 3; volMats[k].uniforms.uRainbow.value = seeMode >= 3 && seeMode < OWN ? 1 : 0; } try { localStorage.setItem('cubeswap-see', seeMode); } catch(e){} paintSticks(); }
+const paintSticks = () => { const on = !$('seethru').hidden && seeMode === OWN, fresh = on && $('sticks').hidden; $('sticks').hidden = !on; if (fresh) wakeSticks(); document.body.classList.toggle('steering', on); };
+// the views of a scan: a list above its button in the bar
+function paintSeeList(open = !$('seelist').hidden){
+  open = open && !$('seethru').hidden; $('seelist').hidden = !open; $('seethru').classList.toggle('on', open); $('seethru').setAttribute('aria-expanded', open); if (!open) return;
+  $('seelist').replaceChildren(...SEE_TXT.map((v, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t(v); b.classList.toggle('on', k === seeMode); b.setAttribute('aria-pressed', k === seeMode);
+    b.onclick = () => { seeMode = k; applySee(); paintSeeList(false); }; return b; }));
+}
+$('seethru').onclick = () => paintSeeList($('seelist').hidden);
+addEventListener('pointerdown', e => { if (!$('seelist').hidden && !$('seelist').contains(e.target) && !$('seethru').contains(e.target)) paintSeeList(false); });
 function applySlice(){ touch();
   paintReset();
   for (const k in volMats) volMats[k].uniforms.uShift.value.fromArray(slice);
@@ -1221,7 +1239,7 @@ function applySlice(){ touch();
 function setSliceMode(on){
   if (on && planeOn) setPlaneMode(false);
   sliceMode = on; $('slicebtn').classList.toggle('on', on); sliceDrag = null;
-  if (on) toast(t($('seethru').hidden ? 'Slice mode: drag along the cube – the picture slides through' : 'Slice mode: drag along the cube – the scan slides through (tap the background: scan view)'));
+  if (on) toast(t('Slice mode: drag along the cube – the picture slides through'));
 }
 $('slicebtn').onclick = () => setSliceMode(!sliceMode);
 $('slicereset').onclick = () => { slice.fill(0); if (planeOn) setDepth(startDepth()); applySlice(); };
@@ -1247,7 +1265,7 @@ function updateSliceDrag(x, y){
 let partsOn = false, named = false, markTold = false; const NOSHIFT = new THREE.Vector3();
 const partsHere = () => named && PARTS[shownMotif] || null;            // named: the picture on the screen has a grid of its parts
 const naming = () => !!partsHere() && (viewing || partsOn); let listOpen = false, readAt = null;      // readAt: link to the text of the part (on its own only)
-// One row says which part is marked; its button unfolds the list of all of them, the arrows go from one to the next, "All in colour" ends it.
+// One row says which part is marked; its button unfolds the list of all of them, the arrows go from one to the next, "Unselect" ends it.
 function paintParts(){
   const list = partsHere(), box = $('parts'), on = naming(), k = on ? uSel.value : 0; $('partsbtn').hidden = !list || viewing; $('partsbtn').classList.toggle('on', on);
   box.hidden = !on; document.body.classList.toggle('naming', on); if (!on){ listOpen = false; return; }
@@ -1256,15 +1274,15 @@ function paintParts(){
   const step = d => () => { listOpen = false; pickPart((k - 1 + d + list.length) % list.length + 1); };
   const name = paint(mk('name' + (k ? ' on' : ''), '', () => { listOpen = !listOpen; paintParts(); }), k ? list[k-1] : null);
   name.id = 'partsname'; name.append(Object.assign(document.createElement('span'), {textContent:k ? t(list[k-1].name) : t('{n} parts', {n:list.length})}), Object.assign(document.createElement('i'), {textContent:listOpen ? '▴' : '▾'})); name.setAttribute('aria-expanded', listOpen);
-  row.replaceChildren(...k ? [mk('step', '‹', step(-1), 'Previous part'), name, mk('step', '›', step(1), 'Next part'), mk('allback', '✕ ' + t('All in colour'), () => { listOpen = false; pickPart(0); })] : [name]);
+  row.replaceChildren(...k ? [mk('step', '‹', step(-1), 'Previous part'), name, mk('step', '›', step(1), 'Next part'), mk('allback', '✕ ' + t('Unselect'), () => { listOpen = false; pickPart(0); })] : [name]);
   if (k && readAt){ const a = document.createElement('a'); a.href = readAt; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t('Read about it ›'); row.append(a); }
   all.hidden = !listOpen; if (!listOpen) return;
   const top = all.scrollTop;
-  all.replaceChildren(paint(mk(k ? '' : 'on', t('All in colour'), () => { listOpen = false; pickPart(0); }), null), ...list.map((p, i) => { const b = paint(mk(k === i+1 ? 'on' : '', t(p.name), () => { listOpen = false; pickPart(k === i+1 ? 0 : i+1); }), p); b.dataset.key = p.key; return b; }));
+  all.replaceChildren(...k ? [paint(mk('', t('Unselect'), () => { listOpen = false; pickPart(0); }), null)] : [], ...list.map((p, i) => { const b = paint(mk(k === i+1 ? 'on' : '', t(p.name), () => { listOpen = false; pickPart(k === i+1 ? 0 : i+1); }), p); b.dataset.key = p.key; return b; }));
   all.scrollTop = top; const cur = all.querySelector('.on'); if (cur && k) cur.scrollIntoView({block:'nearest'});
 }
 addEventListener('pointerdown', e => { if (listOpen && !$('parts').contains(e.target)){ listOpen = false; paintParts(); } });
-function pickPart(k, told){                        // k: place in the list, 0 = none (all in colour); told: the Baukasten asked for it, it need not be told back
+function pickPart(k, told){ wakeTop();                        // k: place in the list, 0 = none (all in colour); told: the Baukasten asked for it, it need not be told back
   const list = partsHere(); if (!list) return; uSel.value = k; touch(); full.pr = full.max;
   markTold = !!(k && told);
   readAt = k && !told ? bk.picked(list[k-1].bk) : null; paintParts();
@@ -1679,18 +1697,16 @@ function pickCube(x, y){
 }
 function tap(x, y, now = performance.now()){                      // now: when the finger touched, not when a busy phone got round to it
   if (V.intro) return;
-  // a tap on nothing takes the mark away again, but not on a scan (there it changes the view) and not a mark asked for from elsewhere
-  const keepMark = markTold || !$('seethru').hidden;
+  // a tap on nothing takes the mark away again, but not a mark asked for from elsewhere
+  const keepMark = markTold;
   const r = canvas.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2(((x-r.left)/r.width)*2-1, -((y-r.top)/r.height)*2+1), camera);
   const hits = ray.intersectObjects(cubes, false);
   if (!hits.length){
     selected = null; refresh();
     if (naming() && uSel.value && !keepMark){ pickPart(0); lastEmptyTap.t = 0; return; }      // beside the picture: all in colour again
-    const isVol = !$('seethru').hidden;                    // scan slice motif: a tap on the background cycles the scan view
-    if (!$('sticks').hidden && y > $('sticks').getBoundingClientRect().top - 24) return;      // a thumb that misses its circle changes nothing
-    if (now - lastEmptyTap.t < 380 && Math.hypot(x-lastEmptyTap.x, y-lastEmptyTap.y) < 50){ if (isVol) cycleSee(-1, true); packTogether(); lastEmptyTap.t = 0; }   // double tap = pack together (undo the view change of the first tap)
-    else { lastEmptyTap = {t:now, x, y}; if (isVol) cycleSee(1); }
+    if (now - lastEmptyTap.t < 380 && Math.hypot(x-lastEmptyTap.x, y-lastEmptyTap.y) < 50){ packTogether(); lastEmptyTap.t = 0; }   // double tap = pack together
+    else lastEmptyTap = {t:now, x, y};
     return;
   }
   if (partsHere() && (viewing || partsOn || solved || sliceMode || planeOn)){   // naming instead of swapping
@@ -1944,7 +1960,7 @@ if (linked && (!inSave || confirm(t('Open the shared puzzle? The one you were pl
 frame();
 let tourSeen = false; try { tourSeen = !!localStorage.getItem('cubeswap-tour'); } catch {}
 bk.start({part:key => { const list = partsHere(), k = list ? list.findIndex(p => p.key === key) + 1 : 0; if (k){ partsOn = true; listOpen = false; pickPart(k, true); } }, motif:() => shownMotif, inProgress:() => shownMotif ? gameInProgress() : inSave && !viewing,
-  lang, name:m => MOTIF_NAME[m], motifs:ALL_MOTIFS.map(m => ({motif:m, names:[MOTIF_NAME[m], MOTIF_EN[m]]})),
+  lang, t, name:m => MOTIF_NAME[m], motifs:ALL_MOTIFS.map(m => ({motif:m, names:[MOTIF_NAME[m], MOTIF_EN[m]]})),
   pick:(m, ask) => { if (!ask || !gameInProgress() || confirm(t('Start a new puzzle?'))) pickMotif(m); },
   tile:m => { const b = document.createElement('button'); b.innerHTML = '<i></i><span></span>'; b.firstChild.style.backgroundPosition = spriteAt(m); b.lastChild.textContent = MOTIF_NAME[m]; return b; }});
 if (!tourSeen && !embedded && !viewing) setTimeout(function go(){ let closed = false; try { closed = !!localStorage.getItem('cubeswap-tour'); } catch {} if (!closed && !tour.on) pending ? setTimeout(go, 300) : startTour(); }, 1200);

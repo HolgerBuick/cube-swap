@@ -23,7 +23,7 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     await f.click('#partsname'); const box = await f.locator('#partslist').boundingBox(); check('the list stays on the screen', box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 700, JSON.stringify(box)); await shot(page, 'list');
     await f.click('#partslist [data-key=cerebellum]'); check('a name marks its part and folds the list', await sel(f) > 0 && !await f.isVisible('#partslist'));
     await page.waitForTimeout(400); await shot(page, 'picked'); check('the Baukasten is told', await page.evaluate(() => said.some(d => d.method === 'gewaehlt' && d.params.id === 'nervous-system/cerebellum')));
-    await f.click('.allback'); check('"All in colour" ends it', await sel(f) === 0);
+    await f.click('.allback'); check('"Unselect" ends it', await sel(f) === 0);
     await f.click('#partsrow button'); await f.click('#partslist button:nth-child(4)'); const k = await sel(f); await f.click('#partsrow .step:last-of-type, #partsrow .step >> nth=1'); check('the arrow goes to the next part', await sel(f) === k + 1);
     await page.touchscreen.tap(12, 600); await page.waitForTimeout(200); check('a tap beside the picture: all in colour', await sel(f) === 0);
     await page.touchscreen.tap(195, 345); await page.waitForTimeout(200); const a = await sel(f); await page.touchscreen.tap(195, 345); await page.waitForTimeout(200); check('a part tapped twice: all in colour', a > 0 && await sel(f) === 0, a);
@@ -66,13 +66,17 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
   const sticks = async () => {
     const {ctx, page, f} = await open('frame#nervous-system/brain'); await f.selectOption('#motif', 'cthead'); await f.waitForFunction(() => __game.puzzle.m === 'cthead' && !__game.pending, null, {timeout:60000});
     check('no thumb circles in the usual views', !await f.isVisible('#sticks'));
-    await f.evaluate(() => { for (let i=0;i<7 && document.getElementById('sticks').hidden;i++) document.getElementById('seethru').click(); }); check('own view: two thumb circles', await f.isVisible('#sticks'));
+    await page.touchscreen.tap(12, 560); await page.waitForTimeout(200); check('a tap beside the picture does not change the view', !await f.isVisible('#sticks') && !await f.isVisible('#seelist'));
+    await f.click('#seethru'); check('the views of a scan: a list above the bar', await f.locator('#seelist button').count() === 7); await shot(page, 'seelist'); await f.click('#seelist button:nth-child(7)'); check('own view: two thumb circles', await f.isVisible('#sticks'));
     await page.waitForTimeout(600); const [a, b] = [await f.locator('.stick .pad').nth(0).boundingBox(), await f.locator('.stick .pad').nth(1).boundingBox()];
     check('one bottom left, one bottom right', a.x < 30 && b.x + b.width > 360 && a.y > 400 && b.y > 400, JSON.stringify([a, b]));
     const cdp = await ctx.newCDPSession(page), at = (dx, dy) => [a, b].map((r, id) => ({id, x:r.x + r.width/2 + dx[id]*r.width, y:r.y + r.height/2 + dy[id]*r.height}));
     await cdp.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:at([0,0], [0,0])}); await cdp.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:at([.6,-.6], [-.6,.6])}); await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
     const v = await f.evaluate(() => ({...__game.look.value})); check('both thumbs at once set four values', v.x > .9 && v.y > .9 && v.z < .1 && v.w < .1, JSON.stringify(v)); await shot(page, 'sticks');
-    await page.touchscreen.tap(195, a.y + 20); await page.waitForTimeout(200); check('a tap between the circles changes nothing', await f.isVisible('#sticks')); await ctx.close();
+    const faint = s => f.evaluate(s => +getComputedStyle(document.querySelector(s)).opacity, s);
+    await page.waitForTimeout(5500); check('not used: circles and top bars turn faint', await faint('#sticks') < .2 && await faint('#parts') < .4 && await faint('#top') < .4); await shot(page, 'faint');
+    await page.touchscreen.tap(a.x + a.width/2, a.y + a.height/2); await f.waitForFunction(() => getComputedStyle(document.getElementById('sticks')).opacity === '1', null, {timeout:5000}).catch(() => {}); check('a touch brings the circles back, the top stays faint', await faint('#sticks') === 1 && await faint('#parts') < .4, [await faint('#sticks'), await faint('#parts')].join());
+    await f.click('#partsname'); await page.waitForTimeout(4500); check('an open list stays clear', await faint('#parts') === 1); await ctx.close();
   };
   await Promise.all([inside(), outside(), proportions(), sticks()]);
   check('no errors on the page', !errors.length, [...new Set(errors)].join(' | ')); await browser.close(); server.close(); process.exit(failed ? 1 : 0);
