@@ -54,7 +54,7 @@ export async function initBaukasten(){
     picked(id){
       if (!pictures(id).length) return null;
       thing = id; paint();
-      if (!embedded) return BAUKASTEN + '?apps=cubeswap,lernen#' + id;
+      if (!embedded) return BAUKASTEN + '?apps=cubeswap,bibliothek#' + id;
       declined = true; size(false); told = id; history.replaceState(null, '', '#' + id); say('gewaehlt', {id}); return null;
     },
     solved(motif){
@@ -65,6 +65,6 @@ export async function initBaukasten(){
       say('gewaehlt', {id});
     },
     // on its own: where to read about this picture
-    readUrl(motif){ const id = idOf(motif); return id && !embedded ? BAUKASTEN + '?apps=cubeswap,lernen#' + id : null; },
+    readUrl(motif){ const id = idOf(motif); return id && !embedded ? BAUKASTEN + '?apps=cubeswap,bibliothek#' + id : null; },
   };
 }
