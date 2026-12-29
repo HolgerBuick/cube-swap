@@ -31,12 +31,19 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     await f.evaluate(() => { for (let s = 0; s < 9; s++) __game.SOFF[s].x -= 1; }); await f.waitForSelector('#packbtn', {state:'visible'}); await f.click('#packbtn'); await f.waitForSelector('#packbtn', {state:'hidden'}); check('pulled apart, a button puts it together', true);
     await f.click('#menubtn'); await shot(page, 'menu'); check('the menu has no game in it', !await f.isVisible('#newpuz') && !await f.isVisible('#lvlrow') && await f.isVisible('#gamebtn'));
     await f.click('#gamebtn'); await f.waitForFunction(() => !__game.viewing && !__game.pending && !__game.V.intro, null, {timeout:20000}); check('switched on: mixed, with undo and solve', !await sorted(f) && await f.isVisible('#undo') && await f.isVisible('#solvebtn')); await shot(page, 'game');
+    check('the puzzle button stays, lit up', await f.isVisible('#playbtn.on'));
+    for (const w of [320, 390]){ await page.setViewportSize({width:w, height:700}); await page.waitForTimeout(300); const r = await f.evaluate(() => [...document.querySelectorAll('#tools > *')].map(e => e.getBoundingClientRect()).filter(r => r.width).flatMap(r => [r.left, r.right])); check(`the buttons of the game fit ${w} px`, Math.min(...r) >= 0 && Math.max(...r) <= w, r.join()); }
+    await shot(page, 'game_buttons');
     await page.reload(); await page.waitForFunction(() => frames_.contentWindow.__game); const g = page.frames().at(-1); await ready(g); check('the choice is remembered', !await g.evaluate(() => __game.viewing));
+    check('also after a reload there is a way back', await g.isVisible('#playbtn.on'));
+    await g.click('#playbtn'); await g.waitForFunction(() => __game.viewing && !__game.pending); check('the same button leads back: whole', await sorted(g) && await g.isVisible('#playbtn:not(.on)'));
+    await g.click('#playbtn'); await g.waitForFunction(() => !__game.viewing && !__game.pending && !__game.V.intro, null, {timeout:20000});
     await g.click('#menubtn'); await g.click('#gamebtn'); await g.waitForFunction(() => __game.viewing && !__game.pending); check('and off again: whole', await sorted(g));
     check('all texts in German', !(await g.evaluate(() => [...__game.missing])).length, (await g.evaluate(() => [...__game.missing])).join()); await ctx.close();
   };
   const outside = async () => {
-    const {ctx, page, f} = await open(''); check('on its own: a mixed puzzle', !await f.evaluate(() => __game.viewing) && !await f.evaluate(() => __game.state.every((c, s) => c === s)));
+    const {ctx, page, f} = await open(''); check('on its own: no puzzle button while playing', !await f.isVisible('#playbtn'));
+    check('on its own: a mixed puzzle', !await f.evaluate(() => __game.viewing) && !await f.evaluate(() => __game.state.every((c, s) => c === s)));
     const before = await f.evaluate(() => { dispatchEvent(new Event('pagehide')); return localStorage.getItem('cubeswap-save'); });
     await page.goto(url + 'frame#skeletal-system/skull'); await page.waitForFunction(() => frames_.contentWindow.__game); await ready(page.frames().at(-1)); await page.waitForTimeout(2500);
     check('looking leaves the saved game alone', await page.evaluate(() => localStorage.getItem('cubeswap-save')) === before); await ctx.close();

@@ -556,10 +556,12 @@ function lookFrom(){
   const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   return Math.min(far, Math.max(camera.userMin*.4, w + 1.05*w/(tan*Math.min(1, camera.aspect)), .4*w + 1.4*h/tan));
 }
+// in the Baukasten the puzzle button stays while playing, lit up: it is also the way back to looking
+function showPlayButton(){ const b = $('playbtn'); b.hidden = !viewing && !embedded; b.classList.toggle('on', !viewing); b.setAttribute('aria-pressed', !viewing); }
 function setViewing(on, quiet){
   if (!quiet && (pending || on && gameInProgress() && !confirm(t('Stop this puzzle?')))) return;
   viewing = on; if (!quiet) try { localStorage.setItem(GAME_KEY, on ? '0' : '1'); } catch {}
-  document.body.classList.toggle('viewing', on); $('playbtn').hidden = !on; $('gametxt').textContent = t(on ? 'Puzzle game: off' : 'Puzzle game: on'); $('gamebtn').classList.toggle('active', !on);
+  document.body.classList.toggle('viewing', on); showPlayButton(); $('gametxt').textContent = t(on ? 'Puzzle game: off' : 'Puzzle game: on'); $('gamebtn').classList.toggle('active', !on);
   if (on){ dist = camera.userMin*.82; endTour(); if (duel) setDuel(false); gameKeep = {mode:curMode(), glass:preGlass || glassMode}; preGlass = null; setMode('normal', true); setGlassMode('off'); }
   else { setParts(false); if (gameKeep){ setGlassMode(gameKeep.glass); setMode(gameKeep.mode, true); gameKeep = null; } }
   hintOn = false; $('hint').classList.remove('on'); setMusic(relax && !on); if (quiet) return;
@@ -568,6 +570,7 @@ function setViewing(on, quiet){
   size === GRID && shownMotif && !cut ? newLevel(null, true) : newLevel(shownMotif ? {shown:shownMotif, seed:genSeed, size} : null);
 }
 $('gamebtn').onclick = $('playbtn').onclick = () => setViewing(!viewing);
+showPlayButton();                                                    // also when it starts with the game on
 $('packbtn').onclick = () => packTogether();
 let puzzle = null, elapsed = 0, par = 0;                             // what is on the screen (js/puzzle.js), the time spent on it, swaps needed
 async function newLevel(restore, keepPieces){
