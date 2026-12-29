@@ -87,7 +87,7 @@ const DE = {
   // messages
   '🔍 zoom':'🔍 Zoom', '⟳ roll':'⟳ Kippen', '✥ move all':'✥ Verschieben',
   'solid slices':'feste Schnitte', 'see-through (dark clear)':'durchsichtig (Dunkles klar)', 'see-through (bright clear)':'durchsichtig (Helles klar)', 'solid, rainbow colours':'fest, Regenbogenfarben', 'see-through, rainbow (dark clear)':'durchsichtig, Regenbogen (Dunkles klar)', 'see-through, rainbow (bright clear)':'durchsichtig, Regenbogen (Helles klar)',
-  'Scan view: {v}':'Scan-Ansicht: {v}', 'Slice mode: drag along the cube – the scan slides through (tap the background: scan view)':'Schnittmodus: am Würfel entlang ziehen verschiebt den Scan (Hintergrund antippen: Ansicht)',
+  'Scan view: {v}':'Scan-Ansicht: {v}', 'Slice mode: drag along the cube – the picture slides through':'Schnittmodus: am Würfel entlang ziehen verschiebt das Bild', 'Slice mode: drag along the cube – the scan slides through (tap the background: scan view)':'Schnittmodus: am Würfel entlang ziehen verschiebt den Scan (Hintergrund antippen: Ansicht)',
   'Loading scan':'Scan wird geladen', 'Loading scan – {mb} MB':'Scan wird geladen – {mb} MB', 'Designing the picture':'Das Bild entsteht', 'Cutting into 27 cubes':'Wird in 27 Würfel geschnitten', 'Cutting into 8 cubes':'Wird in 8 Würfel geschnitten',
   'Scan not available right now – showing pebbles instead':'Scan gerade nicht verfügbar – stattdessen Kiesel', 'That did not work – showing pebbles instead':'Das hat nicht geklappt – stattdessen Kiesel',
   'Start a new level in this mode?':'In diesem Modus neu beginnen?', 'Start a new puzzle at level {n}?':'Neues Rätsel in Level {n} beginnen?', 'Start a new puzzle?':'Neues Rätsel beginnen?', 'Start the puzzle of the day?':'Rätsel des Tages beginnen?',

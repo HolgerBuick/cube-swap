@@ -211,13 +211,14 @@ import { initTour } from './js/tour.js';
 import { initAlbum } from './js/albumui.js';
 import { initPwa, pageUrl, saveData } from './js/pwa.js';
 import { initBaukasten, embedded } from './js/baukasten.js';
-import { PARTS, partsMat, useGrid, uSel, addPlaces, unpackGrid, partAt, partGrid} from './js/parts.js';
+import { PARTS, partsMat, useGrid, uSel, addPlaces, unpackGrid, partAt, partBehind, partGrid} from './js/parts.js';
 import { makeVolume } from './js/volume.js';
 import { SP, SIZE, CR, GRID, setGrid } from './js/consts.js';
 import { brainMat, makePattern, basePattern, unpackCells } from './js/motifs.js';
 import { MATERIALS, generate } from './js/generate.js';
 import { makeLive } from './js/live.js';
 import { buildScan, unpackBody } from './js/scanmesh.js';
+import { makeSlide } from './js/slide.js';
 import { buildRelief } from './js/relief.js';
 import * as P from './js/puzzle.js';
 import { photoMat, hasPhoto, storePhoto, photoPieces } from './js/photo.js';
@@ -467,14 +468,17 @@ function symmetries(geom){
   });
   symCache.set(geom, r); return r;
 }
+const slice = [0, 0, 0];                          // how far the picture is slid through the cube (slice mode), 0 .. 1 along each axis
+const slid = () => slice.some(v => Math.min(v, 1 - v) > 0.0005);
+const empty = c => !c.userData.piece && !slid();  // slid, an empty cube may show something too: then each one has its own place
 function rotOK(c, rot = c.userData.rot){          // is the piece in this cube turned so that it looks right?
-  const u = c.userData; if (!u.piece) return true;
-  if (isId(rot)) return true; if (living) return false;
+  const u = c.userData; if (empty(c)) return true;
+  if (isId(rot)) return true; if (living || slid()) return false;
   const qi = ROT24.findIndex(q => isSame(q, rot)); if (qi < 0) return false;
   return symmetries(u.piece.geometry)[qi];
 }
 const wrongRot = c => tracksRot() && !rotOK(c);
-function isSolved(){ return state.every((ci,s)=>ci===s || (!cubes[ci].userData.piece && !cubes[s].userData.piece)) && !cubes.some(wrongRot) || !!wholeTurn(); }
+function isSolved(){ return state.every((ci,s)=>ci===s || (empty(cubes[ci]) && empty(cubes[s]))) && !cubes.some(wrongRot) || !!wholeTurn(); }
 // Rubik's Cube: turning all layers one after the other turns the whole cube. The picture is complete then too, only the player looks at it from
 // another side. Gives that turn (null: not solved, or nothing is turned).
 function wholeTurn(){
@@ -774,7 +778,7 @@ function pushAction(h){ if (!viewing && h.type !== 'view' && h.type !== 'solve' 
 function viewSnapshot(){ return {pos:root.position.clone(), dist, q:root.quaternion.clone(), offs:SOFF.map(o=>o.clone())}; }
 function autoSolve(){
   if (viewing || pending || notInDuel()) return;                              // the cubes glide home by themselves; Undo brings the puzzle back
-  const shifted = slice.some(v => v > 0.0005);                  // the scan was slid through the cube: Solve slides it back home too
+  const shifted = slid();                                       // the picture was slid through the cube: Solve slides it back home too
   if (busy || layerTurn || (isSolved() && !shifted)) return;
   if (isSolved()){ pushAction({type:'solve', state:state.slice(), rots:cubes.map(c => c.userData.rot.clone()), soff:SOFF.map(o => o.clone()), moves, slice:slice.slice()}); slice.fill(0); applySlice(); return; }
   clearTimeout(selTimer); selected = null; hintOn = false; $('hint').classList.remove('on'); rotHintOn = false; $('rothint').classList.remove('on');
@@ -970,6 +974,7 @@ const SCANS = {
 
 let living = null;                             // the moving parts of the picture on the screen (js/live.js), if it has any
 function setPieces(geoms, mat, live){
+  slider?.dispose(); slider = null; slice.fill(0); pictured = {geoms, mat};
   if (living){ cubes.forEach(c => { if (c.userData.live) c.remove(c.userData.live); c.userData.live = null; }); living.dispose(); }
   living = live ? makeLive(live) : null;
   if (geoms.lab) addPlaces(geoms, slots);
@@ -1084,26 +1089,40 @@ function updateMotifLabel(){      // the button shows the motif on screen; with 
 
 // Brain model: reduced from a Wikimedia Commons scan (see models/ and tools/)
 // Slice mode: drag along the cube surface and the whole picture slides through the cube (wraps around, 100% = 0%).
-// Scan volumes do it live in the shader; the other motifs are cut again while you drag (as fast as the device manages).
-const slice = [0, 0, 0]; let sliceMode = false, sliceDrag = null;
-function updateScanUI(m){                        // slicing only for the scan volumes (done live in the shader; meshes would be too slow)
-  slice.fill(0); $('slicereset').hidden = true;
-  for (const k in volMats) volMats[k].uniforms.uShift.value.set(0,0,0);
+// Scan volumes do it live in their shader, the surfaces with js/slide.js, the moving pictures with js/live.js.
+let sliceMode = false, sliceDrag = null, slider = null, pictured = null;
+function updateScanUI(m){
+  slice.fill(0); applySlice();
   const vol = !!(SCANS[m] && SCANS[m].vol && scanGeoms[m]);
   $('seethru').hidden = !vol; if (vol) applySee();
-  $('slicebtn').hidden = !vol; if (!vol && sliceMode) setSliceMode(false);
+  $('slicebtn').hidden = false;
+}
+// the surfaces are put together for sliding only when they are slid for the first time
+function slideSurfaces(){
+  const {geoms, mat} = pictured || {}, moved = slid();
+  if (!geoms || geoms.some(g => g?.userData.volume) || !geoms.some(g => g)) return;
+  if (!slider){
+    if (!moved) return;
+    slider = makeSlide(geoms, slots, mat);
+    slider.view().forEach((g, i) => { cubes[i].add(cubes[i].userData.slide = g); });
+    slider.view().forEach((g, i) => { g.position.copy(slots[i]).multiplyScalar(SIZE/SP); pRoot.add(g); g.userData.preview = true; });
+  }
+  if (moved) slider.set(slice);
+  cubes.forEach(c => { if (c.userData.piece) c.userData.piece.visible = !moved; if (c.userData.slide) c.userData.slide.visible = moved; });
+  pRoot.children.forEach(o => { if (o.isMesh && o !== living?.whole) o.visible = !moved; else if (o.userData.preview) o.visible = moved; });
 }
 const SEE_TXT = ['solid slices', 'see-through (dark clear)', 'see-through (bright clear)', 'solid, rainbow colours', 'see-through, rainbow (dark clear)', 'see-through, rainbow (bright clear)'];
 function applySee(){ touch(); full.pr = full.max; $('seethru').querySelector('span').textContent = t('Scan view: {v}', {v:t(SEE_TXT[seeMode])}); for (const k in volMats){ volMats[k].uniforms.uMode.value = seeMode % 3; volMats[k].uniforms.uRainbow.value = seeMode >= 3 ? 1 : 0; } try { localStorage.setItem('cubeswap-see', seeMode); } catch(e){} }
 function cycleSee(d, quiet){ seeMode = (seeMode + d + 6) % 6; applySee(); if (!quiet) toast(t('Scan view: {v}', {v:t(SEE_TXT[seeMode])})); }
 $('seethru').onclick = () => cycleSee(1);
 function applySlice(){ touch();
-  $('slicereset').hidden = !slice.some(v => v > 0.0005);
-  const M = volMats[shownMotif]; if (M) M.uniforms.uShift.value.set(slice[0], slice[1], slice[2]);
+  $('slicereset').hidden = !slid();
+  for (const k in volMats) volMats[k].uniforms.uShift.value.fromArray(slice);
+  slideSurfaces(); living?.setShift(slice);
 }
 function setSliceMode(on){
   sliceMode = on; $('slicebtn').classList.toggle('on', on); sliceDrag = null;
-  if (on) toast(t('Slice mode: drag along the cube – the scan slides through (tap the background: scan view)'));
+  if (on) toast(t($('seethru').hidden ? 'Slice mode: drag along the cube – the picture slides through' : 'Slice mode: drag along the cube – the scan slides through (tap the background: scan view)'));
 }
 $('slicebtn').onclick = () => setSliceMode(!sliceMode);
 $('slicereset').onclick = () => { slice.fill(0); applySlice(); };
@@ -1569,7 +1588,8 @@ function tap(x, y, now = performance.now()){                      // now: when t
     return;
   }
   if (partsHere() && (viewing || partsOn || solved || sliceMode)){   // naming instead of swapping
-    const k = partAt(ray, ray.intersectObjects(cubes.map(c => c.userData.piece).filter(Boolean), false), volMats[shownMotif] ? volMats[shownMotif].uniforms.uShift.value : NOSHIFT);
+    const k = slider && slid() ? partBehind(ray, hits, new THREE.Vector3().fromArray(slice), c => slots[c.userData.home].clone().multiplyScalar(SIZE/SP))     // slid surfaces: what lies behind the wall of the cube
+      : partAt(ray, ray.intersectObjects(cubes.map(c => c.userData.piece).filter(Boolean), false), volMats[shownMotif] ? volMats[shownMotif].uniforms.uShift.value : NOSHIFT);
     if (k){ partsOn = true; pickPart(k === uSel.value ? 0 : k); } else if (naming()) pickPart(0);
     return;
   }

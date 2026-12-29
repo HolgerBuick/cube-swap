@@ -165,6 +165,24 @@ export async function unpackGrid(buf){                        // models/*.lab: g
   const n = new Uint32Array(raw, 0, 1)[0]; return {n, data:new Uint8Array(raw, 4, n*n*n).slice()};
 }
 const at = (u, v, w) => { const n = grid.n, x = Math.floor(u*n), y = Math.floor(v*n), z = Math.floor(w*n); return x < 0 || y < 0 || z < 0 || x >= n || y >= n || z >= n ? 0 : grid.data[x + n*(y + n*z)]; };
+// the first named place on the way from p (on the wall of a cube, direction d) into the little box, in a picture slid by shift
+function march(p, d, home, shift){
+  const w = GRID*SIZE, v = new THREE.Vector3(), wrap = (q, o) => ((q/w + .5 - o) % 1 + 1) % 1;
+  for (let s=0;s<60;s++){
+    v.copy(p).addScaledVector(d, s*SIZE/40 + .002);
+    if (Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) > SIZE*.5) break;
+    const k = at(wrap(home.x+v.x, shift.x), wrap(home.y+v.y, shift.y), wrap(home.z+v.z, shift.z)); if (k) return k;
+  }
+  return 0;
+}
+// like partAt for surfaces that are slid through the cube (js/slide.js): hits are the cubes themselves; homeOf: where a cube's content belongs
+export function partBehind(ray, hits, shift, homeOf){
+  if (!grid) return 0;
+  for (const h of hits){
+    const k = march(h.object.worldToLocal(h.point.clone()), ray.ray.direction.clone().transformDirection(h.object.matrixWorld.clone().invert()), homeOf(h.object), shift); if (k) return k;
+  }
+  return 0;
+}
 // the number of the part under the finger (0: none). hits: what the ray meets among the cubes' contents; shift: how far a scan is slid
 export const partGrid = () => grid;                             // for the tests
 export function partAt(ray, hits, shift){
@@ -176,12 +194,7 @@ export function partAt(ray, hits, shift){
     if (!mesh.geometry.userData.volume){ const k = at((home.x+p.x)/w + .5, (home.y+p.y)/w + .5, (home.z+p.z)/w + .5); if (k) return k; continue; }
     // a scan: go on into the little box until something with a name comes (the first one, as you see it)
     d.copy(ray.ray.direction).transformDirection(mesh.matrixWorld.clone().invert());
-    for (let s=0;s<60;s++){
-      v.copy(p).addScaledVector(d, s*SIZE/40 + .002);
-      if (Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) > SIZE*.5) break;
-      const wrap = (q, o) => ((q/w + .5 - o) % 1 + 1) % 1;
-      const k = at(wrap(home.x+v.x, shift.x), wrap(home.y+v.y, shift.y), wrap(home.z+v.z, shift.z)); if (k) return k;
-    }
+    const k = march(p, d, home, shift); if (k) return k;
   }
   return 0;
 }

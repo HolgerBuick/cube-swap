@@ -26,7 +26,8 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
   const choose = async (f, m) => { await f.selectOption('#motif', m); await f.waitForFunction(m => !__game.pending && __game.puzzle.m === m, m, {timeout:60000}); await ready(f); };
   const said = page => page.evaluate(() => said.filter(d => d && d.method === 'gewaehlt').map(d => d.params.id));
   // taps on the picture until one hits a part; gives the ids that were told
-  const touchPart = async (page, f) => { for (const [x, y] of [[195,330],[180,300],[215,350],[160,340],[230,300],[195,390],[195,270],[150,290],[240,380]]){ const n = (await said(page)).length; await page.touchscreen.tap(x, y); await page.waitForTimeout(250); const s = await said(page); if (s.length > n) return s.at(-1); } return null; };
+  const MIDDLE = [[195,330],[180,300],[215,350],[160,340],[230,300],[195,390],[195,270],[150,290],[240,380]], WIDE = [...MIDDLE, ...[280,100,320,60,350].flatMap(x => [330,230,430,180,500].map(y => [x, y]))];      // slid, a thin figure may have moved to a side
+  const touchPart = async (page, f, points = MIDDLE) => { for (const [x, y] of points){ const n = (await said(page)).length; await page.touchscreen.tap(x, y); await page.waitForTimeout(250); const s = await said(page); if (s.length > n) return s.at(-1); } return null; };
   const names = Object.keys(PARTS), [,, K = 1, OF = 1] = process.argv, share = names.filter((_, i) => i % OF === K - 1), half = k => share.filter((_, i) => i % 2 === k);      // node tools/test_bricks.js 1 4 … 4 4: a quarter each
   const parts = async list => {
     const {page, f, ctx} = await open('');
@@ -35,12 +36,20 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
       const seen = await f.evaluate(() => { const L = __game.partGrid(); return L && [...new Set(L.data)]; });
       const lost = seen ? PARTS[m].filter((p, i) => !seen.includes(i + 1)).map(p => p.key) : ['no grid'];
       check(m + ': all ' + PARTS[m].length + ' parts are in the picture', !lost.length, lost.join());
-      const scan = await f.isVisible('#slicebtn'), before = await f.evaluate(() => __game.state.join());
+      const scan = await f.$eval('#seethru', e => !e.hidden), before = await f.evaluate(() => __game.state.join());
       if (scan){ if (await f.isVisible('#partsbtn') && await f.isVisible('#parts')) await f.click('#partsbtn'); await f.click('#slicebtn'); }       // without the names: the slice mode alone is enough
       else { await f.evaluate(() => __game.solveNow()); if (await f.isVisible('#partsbtn') && !await f.isVisible('#parts')) await f.click('#partsbtn'); } await page.waitForTimeout(300);
       const id = await touchPart(page, f);
       check(m + ': a tap ' + (scan ? 'in slice mode ' : '') + 'tells the Baukasten', PARTS[m].some(p => p.bk === id), String(id));
       if (scan){ check(m + ': and swaps nothing', before === await f.evaluate(() => __game.state.join())); await f.click('#slicebtn'); }
+      if (!scan){                                           // a surface slides through the cube too: what is seen there is what gets named
+        await f.click('#slicebtn'); await f.evaluate(() => { __game.uSel.value = 0; __game.slice[0] = .17; __game.slice[1] = .11; __game.applySlice(); }); await page.waitForTimeout(300);
+        const on = await f.evaluate(() => [__game.cubes.filter(c => c.userData.piece?.visible).length, __game.cubes.filter(c => c.userData.slide?.visible).length]);
+        check(m + ': slid through the cube', !on[0] && on[1] > 0, on.join());
+        const there = await touchPart(page, f, WIDE);
+        check(m + ': a tap on the slid picture names a part', PARTS[m].some(p => p.bk === there), String(there));
+        await f.click('#slicebtn'); await f.evaluate(() => { __game.slice.fill(0); __game.applySlice(); });
+      }
       if (SHOTS) await page.screenshot({path:`${SHOTS}/b_${m}.png`});
     }
     const missing = await f.evaluate(() => [...__game.missing]); check('all names in German', !missing.length, missing.join()); await ctx.close();

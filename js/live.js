@@ -31,11 +31,22 @@ export function makeLive(d){
   const G = GRID, L = CELL;
   const n = d.ranges.length/2, data = new Float32Array(n*12), shared = {position:new THREE.BufferAttribute(d.pos, 3), normal:new THREE.BufferAttribute(d.nor, 3, true), color:new THREE.BufferAttribute(d.col, 3, true), part:new THREE.BufferAttribute(d.ids, 1)}, index = new THREE.BufferAttribute(d.idx, 1);
   const T = new THREE.DataTexture(data, 3, n, THREE.RGBAFormat, THREE.FloatType); T.needsUpdate = true;
-  const box = (x, y, z, half) => { const g = new THREE.InstancedBufferGeometry(); g.instanceCount = 1; g.setIndex(index); for (const k in shared) g.setAttribute(k, shared[k]); g.setAttribute('cell', new THREE.InstancedBufferAttribute(new Float32Array([x,y,z,half]), 4)); const m = new THREE.Mesh(g, [mat]); m.frustumCulled = false; m.raycast = () => {}; return m; };
+  const box = (x, y, z, half) => { const g = new THREE.InstancedBufferGeometry(); g.instanceCount = 1; g.userData.home = [x, y, z, half]; g.setIndex(index); for (const k in shared) g.setAttribute(k, shared[k]); g.setAttribute('cell', new THREE.InstancedBufferAttribute(new Float32Array(32), 4)); g.attributes.cell.array.set([x,y,z,half]); const m = new THREE.Mesh(g, [mat]); m.frustumCulled = false; m.raycast = () => {}; return m; };
   const cells = Array.from({length:G*G*G}, (_, s) => { const m = box(cellCentre(Math.floor(s/(G*G))), cellCentre(Math.floor(s/G)%G), cellCentre(s%G), L/2); m.scale.setScalar(G/3); return m; }), whole = box(0, 0, 0, CR); whole.geometry.addGroup(0, d.idx.length, 0);
   const pos = new THREE.Vector3(), dir = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ax = new THREE.Vector3(), Y = new THREE.Vector3(0,1,0), Z = new THREE.Vector3(0,0,1), yaw = new Float32Array(n);
   const at = (o, k, f, v) => { f = ((f % k) + k) % k; const i = Math.floor(f), a = (o+i)*3, b = (o+(i+1)%k)*3, w = f-i, P = d.paths; return v.set(P[a]+(P[b]-P[a])*w, P[a+1]+(P[b+1]-P[a+1])*w, P[a+2]+(P[b+2]-P[a+2])*w); };
   let time = 0;
+  // slice mode: a cube shows the box of the scene that now lies there; the scene wraps around, so that box may come in up to 8 pieces
+  const boxes = cells.map(c => [c.geometry.userData.home.slice(0, 3)]);
+  const slide = (mesh, shift) => {
+    const g = mesh.geometry, [x, y, z, half] = g.userData.home, a = g.attributes.cell, list = [];
+    for (let wrap=0;wrap<8;wrap++){
+      const c = [x, y, z].map((v, k) => v - (shift[k] - (wrap >> k & 1))*2*CR);
+      if (c.some(v => v - half >= CR - 1e-6 || v + half <= -CR + 1e-6)) continue;
+      a.setXYZW(list.length, ...c, half); list.push(c);
+    }
+    g.instanceCount = list.length; a.needsUpdate = true; return list;
+  };
   const live = {cells, whole, parts:n, tris:d.idx.length/3, get time(){ return time; }, where:i => [data[i*12], data[i*12+1], data[i*12+2]],
     step(dt){
       time += dt; clock.value = time % 6283.18; for (const c of cells) c.geometry.clearGroups();
@@ -46,11 +57,12 @@ export function makeLive(d){
         q.multiply(q2.set(F[I+13], F[I+14], F[I+15], F[I+16]));
         data[j] = pos.x; data[j+1] = pos.y; data[j+2] = pos.z; data[j+3] = i*1.7; data[j+4] = q.x; data[j+5] = q.y; data[j+6] = q.z; data[j+7] = q.w; for (let c=0;c<4;c++) data[j+8+c] = F[I+6+c];
         // only the boxes this part touches draw it
-        const lo = v => Math.max(0, Math.floor((v-R+CR)/L)), hi = v => Math.min(G-1, Math.floor((v+R+CR)/L));
-        for (let x=lo(pos.x); x<=hi(pos.x); x++) for (let y=lo(pos.y); y<=hi(pos.y); y++) for (let z=lo(pos.z); z<=hi(pos.z); z++) cells[(x*G+y)*G+z].geometry.addGroup(d.ranges[i*2], d.ranges[i*2+1], 0);
+        const near = R + L/2;
+        for (let s=0;s<cells.length;s++) if (boxes[s].some(c => Math.abs(pos.x-c[0]) <= near && Math.abs(pos.y-c[1]) <= near && Math.abs(pos.z-c[2]) <= near)) cells[s].geometry.addGroup(d.ranges[i*2], d.ranges[i*2+1], 0);
       }
       T.needsUpdate = true; tex.value = T;
     },
+    setShift(shift){ cells.forEach((c, s) => boxes[s] = slide(c, shift)); slide(whole, shift); live.step(0); },
     dispose(){ for (const c of [...cells, whole]) c.geometry.dispose(); T.dispose(); }};
   live.step(0); return live;
 }
