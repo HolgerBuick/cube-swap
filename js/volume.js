@@ -7,6 +7,9 @@ export function makeVolume(buf, {win, seeMode, stepsU, slots}){
   const N = new Uint32Array(buf, 0, 1)[0], col = buf.byteLength >= 4 + N*N*N*4, data = new Uint8Array(buf, 4, N*N*N*(col ? 4 : 1)).slice();   // colour volumes (RGBA) or grey (1 byte)
   const tex = new THREE.Data3DTexture(data, N, N, N);
   tex.format = col ? THREE.RGBAFormat : THREE.RedFormat; tex.type = THREE.UnsignedByteType; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping; tex.needsUpdate = true;
+  let far = 0;                                    // how far from the middle there is something to see (for the ball of sphere mode), in units of the cube
+  for (let z = 0, ch = col ? 4 : 1; z < N; z += 2) for (let y = 0; y < N; y += 2) for (let x = 0; x < N; x += 2){ const o = (x + N*(y + N*z))*ch;
+    if (Math.max(data[o], col ? data[o+1] : 0, col ? data[o+2] : 0) > 30) far = Math.max(far, (x+.5-N/2)**2 + (y+.5-N/2)**2 + (z+.5-N/2)**2); }
   const material = new THREE.ShaderMaterial({
     transparent:true, depthWrite:false,
     uniforms:{vol:{value:tex}, uShift:{value:new THREE.Vector3()}, uMode:{value:seeMode % 3}, uRainbow:{value:seeMode >= 3 ? 1 : 0}, uHalf:{value:SIZE*0.996/2}, uUVWScale:{value:1/(GRID*SIZE)}, uDense:{value:18/GRID}, uSteps:stepsU, lab:uLab, uSel:uSel, uCut:cutZ, uWin:{value:new THREE.Vector2(...(win || [0.1, 0.75]))}},
@@ -42,6 +45,7 @@ export function makeVolume(buf, {win, seeMode, stepsU, slots}){
         }
         if (A < 0.004) discard; gl_FragColor = vec4(acc / A, A);
       }`});
+  material.userData.radius = Math.sqrt(far)/N*GRID*SIZE;
   const geoms = slots.map(s => {
     const g = new THREE.BoxGeometry(SIZE*0.996, SIZE*0.996, SIZE*0.996), P = g.attributes.position, uvw = new Float32Array(P.count*3), c = s.clone().multiplyScalar(SIZE/SP);
     for (let k=0;k<P.count;k++){ uvw[k*3] = (c.x + P.getX(k))/(GRID*SIZE) + .5; uvw[k*3+1] = (c.y + P.getY(k))/(GRID*SIZE) + .5; uvw[k*3+2] = (c.z + P.getZ(k))/(GRID*SIZE) + .5; }
