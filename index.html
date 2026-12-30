@@ -1617,7 +1617,7 @@ canvas.addEventListener('pointermove', e=>{
   if (rotDrag && pointers.size === 1){ if (downInfo && downInfo.moved) updateRotDrag(e.clientX, e.clientY); return; }
   if (rubDrag && pointers.size === 1){ if (downInfo && downInfo.moved) updateRubDrag(e.clientX, e.clientY); return; }
   if (downInfo && downInfo.moved){
-    const k = 0.006;                                                // HumanMed turns by the same angle for each pixel
+    const k = 0.008;                                                // HumanMed turns by the same angle for each pixel
     turnView(dx*k, dy*k);
     vel.x = dx*k; vel.y = dy*k; lastMoveT = performance.now();
     tourEv('rotate', Math.hypot(dx, dy));
