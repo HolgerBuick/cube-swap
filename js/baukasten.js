@@ -6,12 +6,14 @@
 const BAUKASTEN = 'https://holgerbuick.github.io/baukasten/';
 export const embedded = window.parent !== window;
 
-export async function initBaukasten(){
+export async function initBaukasten(isScan){
   let map = {};
   try { map = await (await fetch('baukasten.json')).json(); } catch {}
   let g = null;                                                   // what it needs from the game, given by start()
   const motifOf = e => e.split(':')[0], partOf = e => e.split(':')[1];
   const pictures = id => Object.hasOwn(map, id) ? map[id] : [], entryOf = (id, motif) => pictures(id).find(e => motifOf(e) === motif);
+  // In the Baukasten the real scans come first (a thing inside a body is seen better there); on its own the order of the file, models first
+  const best = id => embedded ? [...pictures(id)].sort((a, b) => isScan(motifOf(b)) - isScan(motifOf(a)) || !!partOf(b) * isScan(motifOf(b)) - !!partOf(a) * isScan(motifOf(a))) : pictures(id);
   const inAddress = () => { try { const id = decodeURIComponent(location.hash.slice(1)); return pictures(id).length ? id : null; } catch { return null; } };
   let thing = inAddress();                                        // what it is about: asked for by the Baukasten or tapped here
   const idOf = motif => thing && entryOf(thing, motif) ? thing : Object.keys(map).find(id => map[id].includes(motif)) || null;
@@ -22,7 +24,7 @@ export async function initBaukasten(){
   // from one to the next. Without a choice there is nothing to show.
   let open = false;
   function paint(){
-    const list = thing ? pictures(thing) : [], now = g && g.motif(); strip.hidden = !now || !(list.length > 1 || elsewhere());
+    const list = thing ? best(thing) : [], now = g && g.motif(); strip.hidden = !now || !(list.length > 1 || elsewhere());
     document.body.classList.toggle('choice', !strip.hidden);
     if (strip.hidden){ open = false; return; }
     const at = list.findIndex(e => motifOf(e) === now), pick = m => { open = false; if (m !== g.motif()) g.pick(m, !elsewhere()); paint(); };
@@ -53,14 +55,14 @@ export async function initBaukasten(){
   });
   function show(id, busy){
     thing = id;
-    const here = entryOf(id, g.motif());
-    if (here && (partOf(here) || busy || here === map[id][0])) mark();      // the picture on the screen shows it too
-    else if (!busy) return g.pick(motifOf(map[id][0]), g.inProgress());
+    const here = entryOf(id, g.motif()), list = best(id), scanThere = embedded && isScan(motifOf(list[0]));
+    if (here && (busy || here === list[0] || partOf(here) && (!scanThere || isScan(motifOf(here))))) mark();      // the picture on the screen shows it too
+    else if (!busy) return g.pick(motifOf(list[0]), g.inProgress());
     paint();
   }
   // The search (magnifier at the top: menue.js, in the Baukasten its own search field asks the same): every structure of the books that has a picture, then the other pictures
   let names = null; const loading = fetch('names.json').then(r => r.json()).catch(() => ({})).then(n => { names = n; });
-  const things = game => { const seen = new Set(), known = Object.entries(names).filter(([id]) => pictures(id).length).map(([id, [de, en, ...other]]) => { const own = game.lang === 'de' ? [de, en] : [en, de]; seen.add(own[0].toLowerCase()); return {id, motif:motifOf(map[id][0]), names:[...own, ...other]}; });
+  const things = game => { const seen = new Set(), known = Object.entries(names).filter(([id]) => pictures(id).length).map(([id, [de, en, ...other]]) => { const own = game.lang === 'de' ? [de, en] : [en, de]; seen.add(own[0].toLowerCase()); return {id, motif:motifOf(best(id)[0]), names:[...own, ...other]}; });
     return [...known, ...game.motifs.filter(m => !seen.has(m.names[0].toLowerCase()))]; };
   let find = null;
   window.hbSuche = async text => {
@@ -80,12 +82,12 @@ export async function initBaukasten(){
   });
   return {
     turned:blick => { linked = blick; say('gedreht', {blick}); },
-    wanted:() => thing && motifOf(map[thing][0]),
+    wanted:() => thing && motifOf(best(thing)[0]),
     start(game){ g = game; say('bereit', {dreht:true}); if (linked) g.look(linked); mark(); paint(); },
     // another picture is on screen: the 🧱 button takes it along
     moved(){ if (embedded && !declined && !big && window.innerHeight < 480) size(true); },
     shown(motif){
-      rest(); if (!first && thing && !entryOf(thing, motif)) thing = null; first = false;      // chosen in the menu: something else
+      rest(); if (!embedded && !first && thing && !entryOf(thing, motif)) thing = null; first = false;      // chosen in the menu: something else (in the Baukasten the choice stays, it is shared)
       const id = idOf(motif); knopf.href = BAUKASTEN + '?apps=cubeswap' + (id ? '#' + id : ''); mark(); paint();
     },
     // a part was tapped: the Baukasten shows its text; on its own the game gets the link to it

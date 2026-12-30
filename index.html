@@ -247,7 +247,7 @@ for (const m in BODIES) document.querySelector(`[data-bodies=${BODIES[m].group}]
 translatePage(document.body);
 for (const a of document.querySelectorAll('[title]')) if (!a.closest('hb-suche')) a.title = t(a.title);
 window.Aussehen.male();
-const bk = await initBaukasten();
+const bk = await initBaukasten(m => !!SCANS[m]?.vol);         // the scans with real slices (asked for later, SCANS stands further down)
 /* ---------- setup ---------- */
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false});
@@ -1803,8 +1803,9 @@ function pickCube(x, y){
 }
 function tap(x, y, now = performance.now()){                      // now: when the finger touched, not when a busy phone got round to it
   if (V.intro) return;
-  // a tap on nothing takes the mark away again, but not a mark asked for from elsewhere
-  const keepMark = markTold;
+  // a tap on nothing takes the mark away again, but not a mark asked for from elsewhere; in the Baukasten the mark is shared by all apps and
+  // only goes with "Unselect" or a tap on the marked part itself
+  const keepMark = markTold || embedded;
   const r = canvas.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2(((x-r.left)/r.width)*2-1, -((y-r.top)/r.height)*2+1), camera);
   const hits = ray.intersectObjects(cubes, false);

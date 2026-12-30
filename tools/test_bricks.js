@@ -55,9 +55,11 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
     const missing = await f.evaluate(() => [...__game.missing]); check('all names in German', !missing.length, missing.join()); await ctx.close();
   };
   const choice = async () => {
+    // in the Baukasten the real scans come first, those where the part can be tapped before whole pictures
+    const scans = new Set([...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/^ {2}(\w+): \{file:[^\n]*vol:true/gm)].map(x => x[1])), rank = e => scans.has(e.split(':')[0]) ? (e.includes(':') ? 2 : 1) : 0;
     const many = Object.keys(map).filter(id => map[id].length > 2 && map[id][0].includes(':')).slice(0, 2);
     for (const id of many){
-      const {page, f, ctx} = await open(id), motifs = map[id].map(e => e.split(':')[0]);
+      const {page, f, ctx} = await open(id), motifs = [...map[id]].sort((a, b) => rank(b) - rank(a)).map(e => e.split(':')[0]);
       const tiles = async () => { if (!await f.isVisible('#bklist')) await f.click('#bkname'); return f.$$eval('#bklist button', l => l.map(b => b.classList.contains('on'))); };
       check(id + ': the best picture first', await f.evaluate(() => __game.puzzle.m) === motifs[0]);
       check(id + ': all ' + motifs.length + ' pictures offered', (await tiles()).join() === motifs.map((_, i) => !i).join(), (await tiles()).join());
