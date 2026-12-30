@@ -56,7 +56,7 @@ if __name__ == '__main__':
         if len({p[0] for p in parts}) != len(parts): sys.exit(f'{k}: two parts with the same key')
         src = m['source']; credit = src[0] if src[0] != 'pdb' else 'pdb ' + src[1][:4].upper()
         for x in m['parts']: name(x['bk'], True)
-        lines.append(f"  {k}:{{icon:{json.dumps(m['icon'], ensure_ascii=False)}, en:{json.dumps(m['en'])}, de:{json.dumps(m['de'], ensure_ascii=False)}, group:'{m['group']}', source:'{credit}',\n    fact:{json.dumps(m['fact'], ensure_ascii=False)},\n    whole:{json.dumps(m['whole'])},\n    parts:{json.dumps(parts, ensure_ascii=False, separators=(',', ':'))}}}")
+        lines.append(f"  {k}:{{en:{json.dumps(m['en'])}, de:{json.dumps(m['de'], ensure_ascii=False)}, group:'{m['group']}', source:'{credit}',\n    fact:{json.dumps(m['fact'], ensure_ascii=False)},\n    whole:{json.dumps(m['whole'])},\n    parts:{json.dumps(parts, ensure_ascii=False, separators=(',', ':'))}}}")
     if lost: sys.exit('not in the Baukasten texts: ' + ' '.join(sorted(set(lost))))
     open(f'{here}/js/bodies.js', 'w').write('// Written by tools/bodies.py from tools/bodies.txt: do not change by hand.\n// Each part: key, English name, German name, id in the Baukasten, colour.\nexport const BODIES = {\n' + ',\n'.join(lines) + '\n};\n')
     print(len(lines), 'models', sum(l.count('[[') for l in lines), os.path.getsize(f'{here}/js/bodies.js'), 'bytes')

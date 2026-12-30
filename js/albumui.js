@@ -4,6 +4,7 @@ import { t, lang } from './i18n.js';
 
 const $ = id => document.getElementById(id);
 
+const zeichen = (e, n) => { e.innerHTML = hbZ('stern-voll').repeat(n || 0); return e; };
 export function initAlbum(g){
 const {ALL_MOTIFS, MOTIF_NAME, spriteAt, fact, pickMotif, endTour} = g;
 
@@ -13,7 +14,7 @@ function openAlbum(){
   const a = stickers(g.doneMotifs), got = new Set(earned(a, ALL_MOTIFS).map(x => x.id)), body = $('albumbody');
   body.textContent = ''; $('albumcount').textContent = t('{k} of {n}', {k:ALL_MOTIFS.filter(m => a[m]).length, n:ALL_MOTIFS.length});
   const badges = el('div', 'badges');
-  for (const x of ACHIEVEMENTS) badges.appendChild(el('span', got.has(x.id) ? 'got' : '', x.icon + ' ' + x[lang]));
+  for (const x of ACHIEVEMENTS) badges.appendChild(hbZeige(el('span', got.has(x.id) ? 'got' : ''), x.icon, x[lang]));
   body.appendChild(badges);
   for (const g of $('motif').querySelectorAll('optgroup')){
     const list = [...g.querySelectorAll('option')].map(o => o.value).filter(m => ALL_MOTIFS.includes(m)); if (!list.length) continue;
@@ -21,7 +22,7 @@ function openAlbum(){
     const grid = el('div', 'grid');
     for (const m of list){
       const e = a[m], b = el('button', 'card' + (e ? '' : ' open')), pic = el('i');
-      pic.style.backgroundPosition = spriteAt(m); b.append(pic, el('span', '', MOTIF_NAME[m]), el('em', '', e && e.stars ? '★'.repeat(e.stars) : ''));
+      pic.style.backgroundPosition = spriteAt(m); b.append(pic, el('span', '', MOTIF_NAME[m]), zeichen(el('em'), e ? e.stars : 0));
       b.onclick = () => showCard(m, e); grid.appendChild(b);
     }
     body.appendChild(grid);

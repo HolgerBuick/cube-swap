@@ -37,7 +37,7 @@ const DE = {
   'Nucleus':'Zellkern', 'Endoplasmic reticulum':'Endoplasmatisches Retikulum', 'Nucleolus':'Kernkörperchen', 'DNA':'DNA', 'Mitochondrion':'Mitochondrium', 'Golgi apparatus':'Golgi-Apparat', 'Vesicles':'Bläschen (Vesikel)', 'Ribosomes':'Ribosomen',
   'Cytoskeleton':'Zellskelett', 'Membrane proteins':'Membranproteine', 'Red blood cell':'Rotes Blutkörperchen', 'Bacterium':'Bakterium',
   // Baukasten and colours
-  'Open in the Baukasten':'Im Baukasten öffnen', 'Colours':'Farben', 'Dark':'Dunkel', 'Light':'Hell', 'Like the phone':'Wie Handy', 'Read about it ›':'Dazu lesen ›', '📖 Show the text':'📖 Text zeigen',
+  'Open in the Baukasten':'Im Baukasten öffnen', 'Colours':'Farben', 'Dark':'Dunkel', 'Light':'Hell', 'Like the phone':'Wie Handy', 'Read about it ›':'Dazu lesen ›', 'Show the text':'Text zeigen',
   // menu and buttons
   'Level':'Level', 'Easier':'Leichter', 'Harder':'Schwerer', 'New puzzle':'Neues Rätsel', 'Puzzle of the day':'Rätsel des Tages', 'Share':'Teilen',
   'Super Heavy: off':'Super Heavy: aus', 'Super Heavy: on':'Super Heavy: an', "Rubik's Cube: off":'Zauberwürfel: aus', "Rubik's Cube: on":'Zauberwürfel: an', 'Small cube 2×2×2: off':'Kleiner Würfel 2×2×2: aus', 'Small cube 2×2×2: on':'Kleiner Würfel 2×2×2: an',
@@ -62,7 +62,7 @@ const DE = {
   'Install on iPhone / iPad':'Auf iPhone / iPad installieren', 'In Safari tap':'In Safari auf', 'and then':'tippen und dann', '“Add to Home Screen”':'„Zum Home-Bildschirm“',
   'Installed – find Cube Swap on your home screen':'Installiert – Cube Swap liegt auf deinem Startbildschirm',
   // tour
-  'Skip step':'Überspringen', '✕ Close':'✕ Schließen', '▶ Play':'▶ Spielen', "You're ready":'Alles klar',
+  'Skip step':'Überspringen', '✕ Close':'✕ Schließen', 'Play':'Spielen', "You're ready":'Alles klar',
   'Bring every piece back to its place. Open ⋯ → How to play to see this tour again.':'Bring jedes Teil an seinen Platz. Unter ⋯ → Spielanleitung siehst du diese Einführung wieder.',
   'Drag with one finger.':'Mit einem Finger ziehen.', 'Tap one cube, then another one.':'Tippe einen Würfel an, dann einen anderen.', 'Now tap a second cube.':'Jetzt tippe einen zweiten Würfel an.',
   'Two fingers: pinch open or closed. Twist and move the cube at the same time.':'Zwei Finger: auseinander oder zusammen. Drehen und Verschieben geht gleichzeitig.', 'Two fingers: twist them around each other.':'Zwei Finger umeinander drehen.',
@@ -85,7 +85,7 @@ const DE = {
   "Rubik's Cube: drag across the cubes to turn a layer.":'Zauberwürfel: über die Würfel ziehen dreht eine Schicht.', 'Super Heavy: click a cube, then drag over it.':'Super Heavy: Würfel anklicken, dann darüber ziehen.', 'Undo takes back any step.':'Rückgängig nimmt jeden Schritt zurück.',
   'First pull a layer out: hold one finger on the middle cube of a side, then slide. After that tap the layer and its neighbour with two fingers.':'Ziehe zuerst eine Schicht heraus: Finger auf den mittleren Würfel einer Seite halten, dann schieben. Danach Schicht und Nachbar mit zwei Fingern antippen.',
   // messages
-  '🔍 zoom':'🔍 Zoom', '⟳ roll':'⟳ Kippen', '✥ move all':'✥ Verschieben',
+  'zoom':'Zoom', 'roll':'Kippen', 'move all':'Verschieben',
   'solid slices':'feste Schnitte', 'see-through (dark clear)':'durchsichtig (Dunkles klar)', 'see-through (bright clear)':'durchsichtig (Helles klar)', 'solid, rainbow colours':'fest, Regenbogenfarben', 'see-through, rainbow (dark clear)':'durchsichtig, Regenbogen (Dunkles klar)', 'see-through, rainbow (bright clear)':'durchsichtig, Regenbogen (Helles klar)', 'your own settings':'eigene Einstellung', 'Change':'Ändern', 'Done':'Fertig', 'Saved for this scan':'Für diesen Scan gespeichert', 'Threshold':'Schwelle', 'Density':'Dichte', 'Hue':'Farbton', 'Colour':'Farbe', 'Threshold and density':'Schwelle und Dichte', 'Hue and colour':'Farbton und Farbe',
   'Scan view: {v}':'Scan-Ansicht: {v}', 'Slice mode: drag along the cube – the picture slides through':'Schnittmodus: am Würfel entlang ziehen verschiebt das Bild',
   'Loading scan':'Scan wird geladen', 'Loading scan – {mb} MB':'Scan wird geladen – {mb} MB', 'Designing the picture':'Das Bild entsteht', 'Cutting into 27 cubes':'Wird in 27 Würfel geschnitten', 'Cutting into 8 cubes':'Wird in 8 Würfel geschnitten',
@@ -124,7 +124,7 @@ export function t(text, vars){
   if (lang === 'de'){ if (text in DE) out = DE[text]; else missing.add(text); }
   return vars ? out.replace(/\{(\w+)\}/g, (all, k) => k in vars ? vars[k] : all) : out;
 }
-// the texts that already stand in the page; "🧠 Brain" is looked up without its picture
+// the texts that already stand in the page; a leading sign (✓) is not part of the text
 export function translatePage(root){
   if (lang !== 'de') return;
   document.documentElement.lang = 'de';

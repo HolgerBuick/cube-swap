@@ -43,7 +43,7 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
     for (;;){ const s = __game.state, i = s.findIndex((c, k) => c !== k); if (i < 0 || __game.solved) break; __game.swapSlots(i, s.indexOf(i)); await new Promise(r => setTimeout(r, 600)); }
   });
   const msg = await p.evaluate(() => document.getElementById('msg').innerText);
-  check('solved message with stars and time', /★★★/.test(msg) && /\d:\d\d/.test(msg), JSON.stringify(msg));
+  check('solved message with stars and time', await p.evaluate(() => document.querySelectorAll('#msg .stars > svg').length === 3) && /\d:\d\d/.test(msg), JSON.stringify(msg));
   // the puzzle of the day
   await p.click('#menubtn'); await p.click('#daily'); await p.waitForTimeout(300); await ready(p);
   check('puzzle of the day', await p.evaluate(() => !!__game.puzzle.daily));

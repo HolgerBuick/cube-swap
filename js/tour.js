@@ -17,27 +17,27 @@ let used = null;
 addEventListener('pointerdown', e => { used = e.pointerType === 'mouse' ? 'mouse' : 'touch'; }, true);
 const smallSide = () => hand === 'touch' ? 'Hold one finger on a dot until the layer of that side shimmers. Then slide it out.' : 'Hold the mouse button on a dot until the layer of that side shimmers, then drag. Or drag with the right button at once. A right-click puts it back.';      // the small cube has no middle cubes
 const TOUR_TOUCH = [
-  {ic:'👆', t:'Turn the cube', x:'Drag with one finger.', ev:'rotate', demo:'rotate'},
-  {ic:'🔀', t:'Swap two cubes', x:'Tap one cube, then another one.', x2:'Now tap a second cube.', ev:'swap', demo:'swap', not:'rubik'},
-  {ic:'🔍', t:'Zoom', x:'Two fingers: pinch open or closed. Twist and move the cube at the same time.', ev:'zoom', demo:'zoom'},
+  {ic:'hand', t:'Turn the cube', x:'Drag with one finger.', ev:'rotate', demo:'rotate'},
+  {ic:'mischen', t:'Swap two cubes', x:'Tap one cube, then another one.', x2:'Now tap a second cube.', ev:'swap', demo:'swap', not:'rubik'},
+  {ic:'suchen', t:'Zoom', x:'Two fingers: pinch open or closed. Twist and move the cube at the same time.', ev:'zoom', demo:'zoom'},
   {ic:'⟳', t:'Roll', x:'Two fingers: twist them around each other.', ev:'roll', demo:'roll'},
-  {ic:'✥', t:'Move a side layer', x:'Hold one finger on a dot – the middle cube of a side – until its layer shimmers. Then slide it out.', ev:'side', demo:'side', not:'rubik', small:true},
-  {ic:'🧲', t:'Join again', x:'Tap the moved part and its neighbour with two fingers at the same time.', ev:'merge', demo:'merge', not:'rubik'},
-  {ic:'✥', t:'Move the middle layer', x:'Hold one finger on a dot – the middle cube of an edge – until the layer in between shimmers. Then slide it out. A finger on the seam between two cubes holds both layers.', ev:'middle', demo:'middle', not:'rubik'},
-  {ic:'📦', t:'Pack together', x:'Double-tap beside the cube: everything goes back to its place.', ev:'pack', demo:'pack'},
-  {ic:'🧊', t:'Turn a layer', x:"Rubik's Cube: drag across the cubes to turn a whole layer. Start beside the cube to turn the view.", ev:'turn', demo:'turnlayer', only:'rubik'},
-  {ic:'🌀', t:'Turn a cube', x:'Super Heavy: tap a cube, then drag over it. It turns and clicks into place. The ⟳ button shows what is still turned wrong.', ev:'rotcube', demo:'rotcube', only:'heavy'},
+  {ic:'weg', t:'Move a side layer', x:'Hold one finger on a dot – the middle cube of a side – until its layer shimmers. Then slide it out.', ev:'side', demo:'side', not:'rubik', small:true},
+  {ic:'link', t:'Join again', x:'Tap the moved part and its neighbour with two fingers at the same time.', ev:'merge', demo:'merge', not:'rubik'},
+  {ic:'weg', t:'Move the middle layer', x:'Hold one finger on a dot – the middle cube of an edge – until the layer in between shimmers. Then slide it out. A finger on the seam between two cubes holds both layers.', ev:'middle', demo:'middle', not:'rubik'},
+  {ic:'puzzle', t:'Pack together', x:'Double-tap beside the cube: everything goes back to its place.', ev:'pack', demo:'pack'},
+  {ic:'wuerfel', t:'Turn a layer', x:"Rubik's Cube: drag across the cubes to turn a whole layer. Start beside the cube to turn the view.", ev:'turn', demo:'turnlayer', only:'rubik'},
+  {ic:'erneuern', t:'Turn a cube', x:'Super Heavy: tap a cube, then drag over it. It turns and clicks into place. The turn button shows what is still turned wrong.', ev:'rotcube', demo:'rotcube', only:'heavy'},
   {ic:'↩', t:'Undo', x:'Undo takes back any step – swaps and moves.', ev:'undo', demo:'undo'},
 ];
 const TOUR_MOUSE = [
-  {ic:'🖱️', t:'Turn the cube', x:'Drag with the mouse.', ev:'rotate', demo:'rotate'},
-  {ic:'🔀', t:'Swap two cubes', x:'Click one cube, then another one.', x2:'Now click a second cube.', ev:'swap', demo:'swap', not:'rubik'},
-  {ic:'✥', t:'Move a side layer', x:'Hold the mouse button on a dot – the middle cube of a side – until its layer shimmers, then drag. Or drag with the right button at once. A right-click puts it back.', ev:'side', demo:'side', not:'rubik', small:true},
-  {ic:'✥', t:'Move the middle layer', x:'Hold the mouse button on a dot – the middle cube of an edge – until the layer in between shimmers, then drag.', ev:'middle', demo:'middle', not:'rubik'},
-  {ic:'🔍', t:'Zoom', x:'Turn the mouse wheel.', ev:'zoom', demo:null},
-  {ic:'📦', t:'Pack together', x:'Double-click beside the cube: everything goes back to its place.', ev:'pack', demo:'pack'},
-  {ic:'🧊', t:'Turn a layer', x:"Rubik's Cube: drag across the cubes to turn a layer.", ev:'turn', demo:'turnlayer', only:'rubik'},
-  {ic:'🌀', t:'Turn a cube', x:'Super Heavy: click a cube, then drag over it.', ev:'rotcube', demo:'rotcube', only:'heavy'},
+  {ic:'hand', t:'Turn the cube', x:'Drag with the mouse.', ev:'rotate', demo:'rotate'},
+  {ic:'mischen', t:'Swap two cubes', x:'Click one cube, then another one.', x2:'Now click a second cube.', ev:'swap', demo:'swap', not:'rubik'},
+  {ic:'weg', t:'Move a side layer', x:'Hold the mouse button on a dot – the middle cube of a side – until its layer shimmers, then drag. Or drag with the right button at once. A right-click puts it back.', ev:'side', demo:'side', not:'rubik', small:true},
+  {ic:'weg', t:'Move the middle layer', x:'Hold the mouse button on a dot – the middle cube of an edge – until the layer in between shimmers, then drag.', ev:'middle', demo:'middle', not:'rubik'},
+  {ic:'suchen', t:'Zoom', x:'Turn the mouse wheel.', ev:'zoom', demo:null},
+  {ic:'puzzle', t:'Pack together', x:'Double-click beside the cube: everything goes back to its place.', ev:'pack', demo:'pack'},
+  {ic:'wuerfel', t:'Turn a layer', x:"Rubik's Cube: drag across the cubes to turn a layer.", ev:'turn', demo:'turnlayer', only:'rubik'},
+  {ic:'erneuern', t:'Turn a cube', x:'Super Heavy: click a cube, then drag over it.', ev:'rotcube', demo:'rotcube', only:'heavy'},
   {ic:'↩', t:'Undo', x:'Undo takes back any step.', ev:'undo', demo:'undo'},
 ];
 const CHECK_SVG = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></svg>';
@@ -46,7 +46,7 @@ function tourShow(){
   const el = $('tour'), st = tour.steps[tour.i];
   el.classList.add('show'); el.classList.remove('ok');
   $('tourskip').hidden = false; $('tourend').textContent = t('✕ Close');
-  el.querySelector('.ic').textContent = st.ic; el.querySelector('.tt').textContent = t(st.t); el.querySelector('.tx').textContent = t(GRID === 2 && st.small ? smallSide() : st.x);
+  el.querySelector('.ic').innerHTML = hbZ(st.ic); el.querySelector('.tt').textContent = t(st.t); el.querySelector('.tx').textContent = t(GRID === 2 && st.small ? smallSide() : st.x);
   el.querySelector('.dots').innerHTML = tour.steps.map((_,k) => `<i class="${k<tour.i?'d':k===tour.i?'c':''}"></i>`).join('');
   $('undo').classList.toggle('pulse', st.ev === 'undo');
   tour.acc = 0; tour.done = false; tour.t0 = performance.now(); tour.plan = null;
@@ -86,7 +86,7 @@ function tourNext(){
   el.querySelector('.ic').innerHTML = CHECK_SVG; el.querySelector('.tt').textContent = t("You're ready");
   el.querySelector('.tx').textContent = t('Bring every piece back to its place. Open ⋯ → How to play to see this tour again.');
   el.querySelector('.dots').innerHTML = tour.steps.map(() => '<i class="d"></i>').join('');
-  $('tourskip').hidden = true; $('tourend').textContent = t('▶ Play');
+  $('tourskip').hidden = true; $('tourend').textContent = t('Play');
   tour.done = true; tour.plan = null; showSpots([]); $('f0').style.opacity = $('f1').style.opacity = 0;
 }
 function tourEv(name, amount){

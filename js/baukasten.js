@@ -42,7 +42,7 @@ export async function initBaukasten(isScan){
   row.id = 'bkrow'; all.id = 'bklist'; all.hidden = true; all.dataset.hbZurueck = '#bkname';
   addEventListener('pointerdown', e => { if (open && !strip.contains(e.target)){ open = false; paint(); } });
   const mark = () => { const e = thing && g && entryOf(thing, g.motif()); if (e && partOf(e)) g.part(partOf(e)); };
-  // Beside the text on a phone the cube is small: while playing it gets the whole screen, the 📖 button brings the text back
+  // Beside the text on a phone the cube is small: while playing it gets the whole screen, the text button brings the text back
   const text = document.getElementById('bktext');
   let big = false, declined = false, told = null, first = true;          // told: the part last tapped here
   const size = on => { if (big === on) return; big = on; text.hidden = !on; say('platz', {ganz:on}); };
@@ -84,7 +84,7 @@ export async function initBaukasten(isScan){
     turned:blick => { linked = blick; say('gedreht', {blick}); },
     wanted:() => thing && motifOf(best(thing)[0]),
     start(game){ g = game; say('bereit', {dreht:true}); if (linked) g.look(linked); mark(); paint(); },
-    // another picture is on screen: the 🧱 button takes it along
+    // another picture is on screen: the Baukasten button takes it along
     moved(){ if (embedded && !declined && !big && window.innerHeight < 480) size(true); },
     shown(motif){
       rest(); if (!embedded && !first && thing && !entryOf(thing, motif)) thing = null; first = false;      // chosen in the menu: something else (in the Baukasten the choice stays, it is shared)
