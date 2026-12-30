@@ -5,12 +5,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .ibtn svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .ibtn:active{background:#ffffff30}
 .ibtn.on{background:#7f9cff38;border-color:#9fb6ffaa;color:#fff}
-#tools{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px + var(--lift, 0px));display:flex;justify-content:center;align-items:center;gap:clamp(3px,1.2vw,11px);padding:0 4px;z-index:3;pointer-events:none}
-#tools > *{pointer-events:auto;flex:0 1 auto;min-width:0;width:min(40px,9.6vw);height:auto;aspect-ratio:1}      /* many buttons on a narrow screen: they all get a little smaller */
+#slicegroup > .ibtn{border:0;background:transparent}#slicegroup > .ibtn.on{background:#7f9cff38}
+#tools{position:fixed;left:50%;translate:-50% 0;width:max-content;max-width:calc(100% - 8px);bottom:calc(env(safe-area-inset-bottom) + 18px + var(--lift, 0px));justify-content:center;align-items:center;z-index:3}
+#tools#tools > *{flex:0 1 auto;min-width:0;min-height:0;width:min(44px,9.6vw);height:auto;aspect-ratio:1}      /* many buttons on a narrow screen: they all get a little smaller */
 /* the three ways to look inside belong together; only when looking, the puzzle has none */
-#tools > #slicegroup{display:flex;width:auto;aspect-ratio:auto;flex:0 0 auto;gap:1px;padding:3px;border-radius:8px;background:#ffffff12;border:1px solid #ffffff2a}
+#tools#tools > #slicegroup{display:flex;width:auto;aspect-ratio:auto;flex:0 0 auto;gap:1px;border-radius:8px;background:#ffffff0f}
 #slicegroup > button{width:min(38px,9vw);height:auto;aspect-ratio:1}
-body:not(.viewing) #tools > :is(#slicegroup, #slicereset){display:none}
+body:not(.viewing) #tools#tools > :is(#slicegroup, #slicereset){display:none}
 #glassmode:disabled{opacity:.35}
 #ballhint{position:fixed;inset:0;z-index:5;pointer-events:none}
 #ballhint[hidden]{display:none}
@@ -124,7 +125,7 @@ body.solved #pvbox{visibility:hidden}
 #workgrid{display:grid;grid-template-columns:repeat(3,13px);gap:4px;flex:none} #workgrid i{width:13px;height:13px;border-radius:3px;background:#ffffff24;transition:background .15s} #workgrid i.lit{background:#7fb2ff}
 #work.busy.on #workgrid i{background:#7fb2ff;animation:workpulse 1.1s ease-in-out infinite} #workgrid i:nth-child(3n+2){animation-delay:.12s!important} #workgrid i:nth-child(3n){animation-delay:.24s!important} #workgrid i:nth-child(n+4){animation-delay:.18s} #workgrid i:nth-child(n+7){animation-delay:.36s}
 @keyframes workpulse{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
-#pvbox{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 60px);z-index:3;box-sizing:border-box;border-radius:4px;touch-action:manipulation;cursor:pointer}
+#pvbox{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 60px);z-index:3;box-sizing:border-box;border-radius:12px;overflow:hidden;touch-action:manipulation;cursor:pointer}
 #pvbox.off{background:#8d97b02e;border:1px dashed #ffffff30}
 #credit{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 3px);text-align:center;font-size:10px;opacity:.45}
 #credit a{color:inherit}
@@ -141,6 +142,8 @@ body.solved #pvbox{visibility:hidden}
 #tour .dots i.d{background:#2fa866} #tour .dots i.c{background:#fff}
 #tour .ft button{min-height:32px;padding:4px 12px;font-size:13px;border-radius:10px;margin-left:6px;white-space:nowrap}
 @media (max-width:350px){ #tour .dots{display:none} #tour .ft{justify-content:flex-end} }
+#tour .row{padding-right:40px}
+#tour .ft button.hb-zu{position:absolute;right:8px;top:8px;margin:0}
 #tour.ok{border-color:#2fa866}
 #tour.ok .ic{animation:pop .5s}
 @keyframes pop{50%{transform:scale(1.4)}}
@@ -234,3 +237,6 @@ body.choice #parts{top:calc(env(safe-area-inset-top) + 120px)}
   #bkpics{top:calc(env(safe-area-inset-top) + 0px);left:110px;right:110px} #bkpics button{min-height:36px} #bkpics i{width:28px;height:28px} #bkpics .step{width:38px} #bklist{max-height:70vh} body.choice #parts{top:calc(env(safe-area-inset-top) + 42px)} }
 /* Narrow and low (one of two apps in the Baukasten on a phone): the rows take the whole width, or they pile up over the middle of the thing */
 @media (max-height:480px) and (max-width:600px){ #parts,#bkpics{left:0;right:0} body.choice #parts{top:calc(env(safe-area-inset-top) + 50px)} #partsname{max-width:52vw} }
+/* die Bühne bleibt dunkel, also auch die Leiste darauf */
+html[data-theme=light] #tools{background:#161d2fe6;border-color:#ffffff1c}
+#tools > div.ibtn{border-color:transparent;background:transparent}#tools > div.ibtn:hover{background:#ffffff14}

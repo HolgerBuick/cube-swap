@@ -62,7 +62,7 @@ const DE = {
   'Install on iPhone / iPad':'Auf iPhone / iPad installieren', 'In Safari tap':'In Safari auf', 'and then':'tippen und dann', '“Add to Home Screen”':'„Zum Home-Bildschirm“',
   'Installed – find Cube Swap on your home screen':'Installiert – Cube Swap liegt auf deinem Startbildschirm',
   // tour
-  'Skip step':'Überspringen', '✕ Close':'✕ Schließen', 'Play':'Spielen', "You're ready":'Alles klar',
+  'Skip step':'Überspringen', 'Play':'Spielen', "You're ready":'Alles klar',
   'Bring every piece back to its place. Open ⋯ → How to play to see this tour again.':'Bring jedes Teil an seinen Platz. Unter ⋯ → Spielanleitung siehst du diese Einführung wieder.',
   'Drag with one finger.':'Mit einem Finger ziehen.', 'Tap one cube, then another one.':'Tippe einen Würfel an, dann einen anderen.', 'Now tap a second cube.':'Jetzt tippe einen zweiten Würfel an.',
   'Two fingers: pinch open or closed. Twist and move the cube at the same time.':'Zwei Finger: auseinander oder zusammen. Drehen und Verschieben geht gleichzeitig.', 'Two fingers: twist them around each other.':'Zwei Finger umeinander drehen.',

@@ -42,10 +42,15 @@ const TOUR_MOUSE = [
 ];
 const CHECK_SVG = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/></svg>';
 const tour = {on:false, steps:[], i:0, acc:0, done:false, t0:0, plan:null};
+// während der Tour zu mit dem gemeinsamen ✕ oben rechts, am Ende heißt derselbe Knopf „Spielen“
+function tourEnde(fertig){
+  const b = $('tourend'); b.className = fertig ? '' : 'hb-zu'; b.textContent = fertig ? t('Play') : '✕';
+  b.setAttribute('aria-label', t(fertig ? 'Play' : 'Close'));
+}
 function tourShow(){
   const el = $('tour'), st = tour.steps[tour.i];
   el.classList.add('show'); el.classList.remove('ok');
-  $('tourskip').hidden = false; $('tourend').textContent = t('✕ Close');
+  $('tourskip').hidden = false; tourEnde(false);
   el.querySelector('.ic').innerHTML = hbZ(st.ic); el.querySelector('.tt').textContent = t(st.t); el.querySelector('.tx').textContent = t(GRID === 2 && st.small ? smallSide() : st.x);
   el.querySelector('.dots').innerHTML = tour.steps.map((_,k) => `<i class="${k<tour.i?'d':k===tour.i?'c':''}"></i>`).join('');
   $('undo').classList.toggle('pulse', st.ev === 'undo');
@@ -86,7 +91,7 @@ function tourNext(){
   el.querySelector('.ic').innerHTML = CHECK_SVG; el.querySelector('.tt').textContent = t("You're ready");
   el.querySelector('.tx').textContent = t('Bring every piece back to its place. Open ⋯ → How to play to see this tour again.');
   el.querySelector('.dots').innerHTML = tour.steps.map(() => '<i class="d"></i>').join('');
-  $('tourskip').hidden = true; $('tourend').textContent = t('Play');
+  $('tourskip').hidden = true; tourEnde(true);
   tour.done = true; tour.plan = null; showSpots([]); $('f0').style.opacity = $('f1').style.opacity = 0;
 }
 function tourEv(name, amount){
