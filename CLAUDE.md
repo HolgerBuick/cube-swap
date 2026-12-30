@@ -16,6 +16,7 @@ Cube Swap ist auch eine App im Baukasten (Repo `holgerbuick/baukasten`, Vertrag 
 - **Im Baukasten ist das Spiel aus** (nur ansehen: ganz, nicht gemischt, nichts fliegt ein, keine Züge, Sterne, Uhr), einschaltbar im Menü ⋯ und mit dem Puzzle-Knopf, der im Baukasten auch beim Spielen (leuchtend) bleibt und zurück zum Ansehen führt; allein geöffnet ist es an (`setViewing` in `index.html`). Neues vom Spiel dort mit ausblenden.
 - Prüfen: `node tools/links.js --check`, `node tools/test_bricks.js` (jedes Teil ist im Bild, Antippen meldet, auch im Schnittmodus; in Vierteln `1 4` … `4 4`), `node tools/test_view.js` (nur ansehen, Liste der Teile) und `node tools/test.js` (schneller in vier Teilen zugleich: `node tools/test.js 1 4` … `4 4`).
 - Adresse `#paket/kennung`, Nachrichten in `js/baukasten.js` (`bereit`, `gewaehlt`, `platz`).
+- „Für unterwegs laden“ im Baukasten öffnet das Spiel verdeckt mit `?mitnehmen`; `js/pwa.js` holt dann alle Bilder und meldet `offline`.
 - Alle Apps des Baukastens sind ein System (dort „Gemeinsame Bedienung“): Lego-Knopf und ⋯ oben rechts, „Als App installieren“ im Menü, Hell/Dunkel im Menü; `aussehen.js` ist eine unveränderte Kopie aus dem Baukasten. Die Bühne mit dem Würfel bleibt dunkel.
 
 ## Suche

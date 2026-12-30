@@ -78,5 +78,17 @@ if ('serviceWorker' in navigator){
   addEventListener('appinstalled', () => saveOffline(true));
 }
 
+// The Baukasten's button „Für unterwegs laden“ opens the game hidden with ?mitnehmen: fetch all pictures and tell it how far we are
+// (baukasten/VERTRAG.md, „Fremde Seiten“).
+if (window.parent !== window && new URLSearchParams(location.search).has('mitnehmen')){
+  const say = params => window.parent.postMessage({jsonrpc:'2.0', method:'offline', params}, '*'), fail = () => say({fehler:true});
+  if (!('serviceWorker' in navigator)) fail();
+  else navigator.serviceWorker.ready.then(reg => {
+    const ch = new MessageChannel();
+    ch.port1.onmessage = e => { const {done, total, end, failed} = e.data; if (end && failed) fail(); else say({fertig:done, gesamt:total}); };
+    reg.active.postMessage('scans', [ch.port2]);
+  }).catch(fail);
+}
+
 return {offlineLabel, checkForUpdate, get updateReady(){ return updateReady; }};
 }
