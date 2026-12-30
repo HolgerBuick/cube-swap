@@ -1720,7 +1720,9 @@ canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('wheel', e=>{
   e.preventDefault();
-  distTo = null; dist = clampDist(dist * (1 + (e.deltaY || e.deltaX)*0.001)); tourEv('zoom');
+  // one notch of the wheel changes the distance by about a quarter, as in the other apps
+  const d = (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 33 : 1) * (e.ctrlKey ? 6 : 1);
+  distTo = null; dist = clampDist(dist * Math.exp(Math.max(-300, Math.min(300, d)) * 0.0025)); tourEv('zoom');
 }, {passive:false});
 canvas.addEventListener('dblclick', e => { if (!pickCube(e.clientX, e.clientY) && !(ballOn && onBall(e.clientX, e.clientY))) packTogether(); });
 function clampDist(d){ return Math.min(camera.userMin*1.6, Math.max(camera.userMin*(viewing ? .3 : .55), d)); }
