@@ -193,8 +193,9 @@
 <div id="bkpics" role="group" aria-label="Pictures of this" hidden></div>
 <div id="parts" hidden><div id="partsrow"></div><div id="partslist" role="group" aria-label="Names of the parts" data-hb-zurueck="#partsname" hidden></div></div>
 <button id="bktext" hidden>📖 Show the text</button>
-<div id="sticks" hidden>
+<div id="sticks" data-hb-zurueck="#sticksok" hidden>
   <div class="stick" data-x="x" data-y="y"><div class="pad" role="application" aria-label="Threshold and density"><i></i></div><span><b>↔</b> <em>Threshold</em><br><b>↕</b> <em>Density</em></span></div>
+  <button id="sticksok" type="button">✓ <span>Done</span></button>
   <div class="stick" data-x="z" data-y="w"><div class="pad" role="application" aria-label="Hue and colour"><i></i></div><span><b>↔</b> <em>Hue</em><br><b>↕</b> <em>Colour</em></span></div>
 </div>
 <div id="seelist" role="group" aria-label="Scan view" data-hb-zurueck="#seethru" hidden></div>
@@ -234,7 +235,7 @@ import { prepareSlide, makeSlide } from './js/slide.js';
 import { buildRelief } from './js/relief.js';
 import * as P from './js/puzzle.js';
 import { cutZ, cutBall, look } from './js/consts.js';
-import { initSticks } from './js/sticks.js';
+import { initSticks } from './js/sticks.js';   // the own look of the scans
 import { photoMat, hasPhoto, storePhoto, photoPieces } from './js/photo.js';
 import { FACTS } from './js/facts.js';
 import { BODIES } from './js/bodies.js';
@@ -1151,6 +1152,7 @@ const SLID_MAX = 0.9;                            // the picture can be slid almo
 function updateScanUI(m){
   slice.fill(0); applySlice();
   const vol = !!(SCANS[m] && SCANS[m].vol && scanGeoms[m]);
+  steering = false; sticks.load(m);                        // every scan has its own look; one that was not confirmed is dropped
   $('seethru').hidden = !vol; if (vol) applySee(); else paintSticks();
   paintSeeList(false);
   $('slicebtn').hidden = $('planebtn').hidden = $('ballbtn').hidden = false;
@@ -1270,14 +1272,22 @@ function fitBall(){
 function recentre(){
   const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov/2)) * Math.min(1, camera.aspect*(innerWidth - 40)/innerWidth));
   distTo = null; dist = ballOn ? ballR/Math.sin(half) : camera.userMin; V.packing = true; vel.x = vel.y = 0; touch(); }
-const SEE_TXT = ['solid slices', 'see-through (dark clear)', 'see-through (bright clear)', 'solid, rainbow colours', 'see-through, rainbow (dark clear)', 'see-through, rainbow (bright clear)', 'your own (two thumb circles)'];
+const SEE_TXT = ['solid slices', 'see-through (dark clear)', 'see-through (bright clear)', 'solid, rainbow colours', 'see-through, rainbow (dark clear)', 'see-through, rainbow (bright clear)', 'your own settings'];
 function applySee(){ touch(); full.pr = full.max; $('seethru').title = t('Scan view: {v}', {v:t(SEE_TXT[seeMode])}); for (const k in volMats){ volMats[k].uniforms.uMode.value = seeMode === OWN ? 3 : seeMode % 3; volMats[k].uniforms.uRainbow.value = seeMode >= 3 && seeMode < OWN ? 1 : 0; } try { localStorage.setItem('cubeswap-see', seeMode); } catch(e){} paintSticks(); }
-const paintSticks = () => { const on = !$('seethru').hidden && seeMode === OWN, fresh = on && $('sticks').hidden; $('sticks').hidden = !on; if (fresh) wakeSticks(); document.body.classList.toggle('steering', on); };
+// The thumb circles are there only while the own look is being changed: they are too easy to touch by chance.
+let steering = false;
+const paintSticks = () => { const on = !$('seethru').hidden && steering, fresh = on && $('sticks').hidden; $('sticks').hidden = !on; if (fresh) wakeSticks(); document.body.classList.toggle('steering', on); };
 // the views of a scan: a list above its button in the bar
 function paintSeeList(open = !$('seelist').hidden){
   open = open && !$('seethru').hidden; $('seelist').hidden = !open; $('seethru').classList.toggle('on', open); $('seethru').setAttribute('aria-expanded', open); if (!open) return;
-  $('seelist').replaceChildren(...SEE_TXT.map((v, k) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t(v); b.classList.toggle('on', k === seeMode); b.setAttribute('aria-pressed', k === seeMode);
-    b.onclick = () => { seeMode = k; applySee(); paintSeeList(false); }; return b; }));
+  const mk = (text, act) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = () => { act(); paintSeeList(false); }; return b; };
+  $('seelist').replaceChildren(...SEE_TXT.map((v, k) => { const b = mk(t(v), () => chooseSee(k)); b.classList.toggle('on', k === seeMode); b.setAttribute('aria-pressed', k === seeMode);
+    if (k !== OWN) return b;
+    const row = document.createElement('div'), edit = mk('✎ ' + t('Change'), () => chooseSee(k, true)); edit.id = 'seeedit'; row.append(b, edit); return row; }));
+}
+function chooseSee(k, change = false){
+  if (steering && !(change && k === OWN)) sticks.load(shownMotif);      // left without "Done": as it was before
+  steering = change; seeMode = k; applySee();
 }
 $('seethru').onclick = () => paintSeeList($('seelist').hidden);
 addEventListener('pointerdown', e => { if (!$('seelist').hidden && !$('seelist').contains(e.target) && !$('seethru').contains(e.target)) paintSeeList(false); });
@@ -1344,7 +1354,8 @@ function showCredit(m){ updateScanUI(m); const s = SCANS[m]; if (s && scanGeoms[
 if (window.ResizeObserver) new ResizeObserver(() => { const h = $('credit').offsetHeight; document.body.style.setProperty('--lift', Math.max(0, h + 9 - 22) + 'px'); }).observe($('credit'));
 const volMats = {}, stepsU = {value:14};            // samples per little cube: few while something moves, many for the still picture
 const OWN = 6;
-initSticks(document.getElementById('sticks'), look.value, () => { touch(); full.pr = full.max; });
+const sticks = initSticks(document.getElementById('sticks'), look.value, () => { touch(); full.pr = full.max; });
+$('sticksok').onclick = () => { sticks.save(shownMotif); steering = false; paintSticks(); toast(t('Saved for this scan')); };
 let seeMode = 1; try { seeMode = +(localStorage.getItem('cubeswap-see') ?? 1); } catch {}   // 0 solid slices, 1 dark is clear, 2 bright is clear
 function volumePieces(key, buf){
   const {material, geoms} = makeVolume(buf, {win:SCANS[key].win, seeMode, stepsU, slots});
@@ -1932,6 +1943,17 @@ function quality(now){                             // called for every picture w
   lastDrawT = now;
 }
 document.addEventListener('visibilitychange', touch); canvas.addEventListener('webglcontextrestored', touch); addEventListener('focus', touch);
+// While the ball is moved, what lies outside it shows faintly, so one sees where in the object the ball is: first the whole picture, uncut,
+// then a veil in the colour of the background over it, then the picture as usual on top.
+const veil = new THREE.Scene(), veilCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+veil.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({color:0x0b0f1a, transparent:true, opacity:0.73, depthTest:false, depthWrite:false})));
+function drawPicture(){
+  if (!(ball.visible && ballMove)) return renderer.render(scene, camera);
+  const r = cutBall.value.w, framed = shell.visible;
+  cutBall.value.w = 1e9; ball.visible = shell.visible = false; renderer.render(scene, camera);
+  cutBall.value.w = r; ball.visible = true; shell.visible = framed;
+  renderer.autoClear = false; renderer.render(veil, veilCam); renderer.clearDepth(); renderer.render(scene, camera); renderer.autoClear = true;
+}
 function frame(){
   const nowT = performance.now(), frameMs = nowT - lastFrameT, fk = Math.min(4, frameMs/16.67); lastFrameT = nowT;
   keyStep(fk);
@@ -1969,7 +1991,7 @@ function frame(){
   else setSharp(true);                                             // at rest: once more in full resolution
   renderer.setScissorTest(false);
   renderer.setViewport(0, 0, innerWidth, innerHeight);
-  renderer.render(scene, camera);
+  drawPicture();
   if (previewOn && !viewing && !solved && !document.body.classList.contains('naming') && pRoot.children.length){
     const rc = $('pvbox').getBoundingClientRect(), size = Math.round(rc.width), x = Math.round(rc.left), y = Math.round(innerHeight - rc.bottom);
     pRoot.quaternion.copy(root.quaternion);

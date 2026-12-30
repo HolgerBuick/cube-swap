@@ -36,6 +36,7 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     const quat = () => f.evaluate(() => __game.root.quaternion.toArray().join()), middle = () => f.evaluate(() => __game.ball.getWorldPosition(__game.ball.position.clone()).length());
     await tapBall(); check('a tap on the ball: move it, the cube and the globe are seen', await f.evaluate(() => __game.ballMove && __game.globe.visible && __game.shell.visible) && !await f.isVisible('#ballhint')); check('a tap marks no part', await sel(f) === 0);
     const q = await quat(); await drag(195, 345, 60, -45);
+    check('what is outside the ball shows faintly, the cut stays', await f.evaluate(() => __game.cutBall.value.w < 1e8 && __game.ball.visible));
     check('a drag moves the ball, not the cube', await f.evaluate(() => __game.ballPos.length() > .1 && Math.abs(__game.ball.scale.x - __game.ballR*.3) < 1e-6) && await quat() === q); check('the cut is where the ball is', await f.evaluate(() => __game.cutBall.value.x > .1 && __game.root.position.length() < .01)); await shot(page, 'moved'); check('moving: far enough away for the cube', await f.evaluate(() => __game.dist > __game.camera.userMin*1.05), await f.evaluate(() => __game.dist));
     await tapBall(); check('another tap: turn again, no cube, no globe, the ball in the middle', await f.evaluate(() => !__game.ballMove && !__game.globe.visible && !__game.shell.visible) && await middle() < .01, await middle()); await shot(page, 'turn');
     const q2 = await quat(); await drag(120, 250, 130, 120); check('the ball turns about its own middle', await quat() !== q2 && await middle() < .01, await middle()); check('no layer pulled, no button to put together', !await f.isVisible('#packbtn') && await f.evaluate(() => __game.SOFF.every(o => !o.length())));
@@ -77,7 +78,9 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     const {ctx, page, f} = await open('frame#nervous-system/brain'); await f.selectOption('#motif', 'cthead'); await f.waitForFunction(() => __game.puzzle.m === 'cthead' && !__game.pending, null, {timeout:60000});
     check('no thumb circles in the usual views', !await f.isVisible('#sticks'));
     await page.touchscreen.tap(12, 560); await page.waitForTimeout(200); check('a tap beside the picture does not change the view', !await f.isVisible('#sticks') && !await f.isVisible('#seelist'));
-    await f.click('#seethru'); check('the views of a scan: a list above the bar', await f.locator('#seelist button').count() === 7); await shot(page, 'seelist'); await f.click('#seelist button:nth-child(7)'); check('own view: two thumb circles', await f.isVisible('#sticks'));
+    await f.click('#seethru'); check('the views of a scan: a list above the bar', await f.locator('#seelist button').count() === 8); await shot(page, 'seelist');
+    await f.click('#seelist div > button:first-child'); check('choosing the own view shows no thumb circles', !await f.isVisible('#sticks') && await f.evaluate(() => localStorage.getItem('cubeswap-see') === '6'));
+    await f.click('#seethru'); await f.click('#seeedit'); check('changing it: two thumb circles', await f.isVisible('#sticks') && await f.isVisible('#sticksok'));
     await page.waitForTimeout(600); const [a, b] = [await f.locator('.stick .pad').nth(0).boundingBox(), await f.locator('.stick .pad').nth(1).boundingBox()];
     check('one bottom left, one bottom right', a.x < 30 && b.x + b.width > 360 && a.y > 400 && b.y > 400, JSON.stringify([a, b]));
     const cdp = await ctx.newCDPSession(page), at = (dx, dy) => [a, b].map((r, id) => ({id, x:r.x + r.width/2 + dx[id]*r.width, y:r.y + r.height/2 + dy[id]*r.height}));
@@ -86,6 +89,12 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     const faint = s => f.evaluate(s => +getComputedStyle(document.querySelector(s)).opacity, s);
     await page.waitForTimeout(5500); check('not used: circles and top bars turn faint', await faint('#sticks') < .2 && await faint('#parts') < .4 && await faint('#top') < .4); await shot(page, 'faint');
     await page.touchscreen.tap(a.x + a.width/2, a.y + a.height/2); await f.waitForFunction(() => getComputedStyle(document.getElementById('sticks')).opacity === '1', null, {timeout:5000}).catch(() => {}); check('a touch brings the circles back, the top stays faint', await faint('#sticks') === 1 && await faint('#parts') < .4, [await faint('#sticks'), await faint('#parts')].join());
+    const kept = () => f.evaluate(() => JSON.stringify(__game.look.value)), mine = await kept(), pick = async m => { await f.selectOption('#motif', m); await f.waitForFunction(m => __game.puzzle.m === m && !__game.pending, m, {timeout:60000}); };
+    await f.click('#sticksok'); check('"Done" takes the circles away and keeps the values', !await f.isVisible('#sticks') && await kept() === mine);
+    await pick('mrihead'); const other = await kept(); check('another scan has its own values', other !== mine, other);
+    await f.click('#seethru'); await f.click('#seeedit'); await page.waitForTimeout(300); const c = await f.locator('.stick .pad').nth(0).boundingBox(); await page.mouse.click(c.x + c.width*.3, c.y + c.height*.3); check('a change shows at once', await kept() !== other);
+    await f.click('#seethru'); await f.click('#seelist > button:nth-child(2)'); check('left without "Done": dropped', !await f.isVisible('#sticks') && await kept() === other);
+    await pick('cthead'); await f.click('#seethru'); await f.click('#seelist div > button:first-child'); check('the saved values come back, without circles', await kept() === mine && !await f.isVisible('#sticks'), await kept());
     await f.click('#partsname'); await page.waitForTimeout(4500); check('an open list stays clear', await faint('#parts') === 1); await ctx.close();
   };
   await Promise.all([inside(), outside(), proportions(), sticks()]);
