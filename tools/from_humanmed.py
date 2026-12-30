@@ -69,10 +69,10 @@ CUTS = {
     'heartparts': {'aorta': [(1, 127, None)], 'inferior_vena_cava': [(1, 121, None)], 'superior_vena_cava': [(1, None, 139)], **{k: [(0, -4, 7), (1, 126, 142)] for k in ('pulmonary_veins', 'pulmonary_trunk')}},
     'digestion': {'oesophagus': [(1, None, 125)]}, 'shoulder': [(1, 119, None)], 'hands': [(1, None, 88)], 'knee': [(1, 34, 54)], 'feet': [(1, None, 14)],
     'pelvis': [(1, 76, None)], 'neckspine': {'occipital_bone': [(1, 154, None)], '': [(1, 141, None)]}, 'face': [(1, 141, None)],
-    'hipjoint': [(1, 74, None)], 'hipmuscles': {'femur': [(1, 68, None)]}, 'elbow': [(1, 99, 121)], 'spinaltracts': [(1, 146.4, 148.4)], 'cranialnerves': [(1, 149, None)], 'brainvessels': [(1, 150, None)],
+    'hipjoint': [(1, 74, None)], 'hipmuscles': {'femur': [(1, 68, None)]}, 'elbow': [(1, 99, 121)], 'spinaltracts': [(1, 146.4, 148.4)], 'cranialnerves': [(1, 149, None)], 'brainvessels': [(1, 150, None)], 'legplexus': [(1, 68, None)],
 }
 # very thin vessels and nerves of the whole body would hardly be seen: so much thicker (cm)
-THICK = {'arteries': .3, 'veins': .3, 'nerves': .4, 'lymph': .45, 'cranialnerves': .04}
+THICK = {'arteries': .3, 'veins': .3, 'nerves': .4, 'lymph': .45, 'cranialnerves': .04, 'legplexus': .25}
 def cut(motif, part, v, f):
     r = CUTS.get(motif, []); r = r.get(part, r.get('', [])) if isinstance(r, dict) else r
     for axis, lo, hi in r:

@@ -466,3 +466,43 @@ keratin | 💇 | Keratin | Keratin | molecules
   whole B:keratin
   fact Two chains twist into a rope. Bundles of such ropes make skin, hair and nails tough. | Zwei Ketten drehen sich zu einem Seil. Bündel solcher Seile machen Haut, Haare und Nägel zäh.
   parts five:Keratin_5:Keratin_5=A fourteen:Keratin_14:Keratin_14=B
+
+pelvicfloor | 🦴 | Pelvic floor | Beckenboden | muscles
+  whole M:pelvic_floor_muscles M:levator_ani
+  fact The pelvic floor closes the pelvis from below like a hammock and carries the organs of the belly. | Der Beckenboden schließt das Becken unten wie eine Hängematte und trägt die Bauchorgane.
+  parts M: pubococcygeus iliococcygeus coccygeus external_anal_sphincter K: hip_bone sacrum coccyx
+
+tonguemuscles | 👅 | Muscles below the tongue | Muskeln unter der Zunge | muscles
+  whole M:tongue_muscles M:suprahyoid_muscles
+  fact The tongue is made almost entirely of muscle and can change its shape in nearly every direction. | Die Zunge besteht fast nur aus Muskeln und kann ihre Form in fast jede Richtung ändern.
+  parts M: genioglossus hyoglossus geniohyoid stylohyoid mylohyoid digastric K: mandible hyoid_bone
+
+neckmovers | 🦒 | Muscles of the neck | Halsmuskeln | muscles
+  whole M:neck_movers M:scalene_muscles
+  fact The scalene muscles hold and tilt the neck and lift the first ribs when you breathe in deeply. | Die Treppenmuskeln halten und neigen den Hals und heben beim tiefen Einatmen die ersten Rippen.
+  parts M: sternocleidomastoid scalene_muscles longus_capitis K: cervical_vertebrae clavicle
+
+legplexus | ⚡ | Nerve networks for the legs | Nervengeflechte für die Beine | vessels
+  whole N:lumbar_plexus N:sacral_plexus
+  fact The nerves for the legs leave the spine in the lower back and pelvis and join into two networks. | Die Nerven für die Beine verlassen die Wirbelsäule im unteren Rücken und Becken und bilden dort zwei Geflechte.
+  parts N: lumbar_plexus sacral_plexus K: lumbar_vertebrae sacrum hip_bone
+
+meninges | 🧠 | Partitions inside the skull | Trennwände im Schädel | organs
+  whole N:meninges N:dura_mater
+  fact Stiff sheets of the dura mater divide the skull and keep the brain from sliding about. | Feste Blätter der harten Hirnhaut unterteilen den Schädel und halten das Gehirn an seinem Platz.
+  parts N: falx_cerebri tentorium_cerebelli cerebellum pons medulla
+
+coronaries | ❤️ | Vessels of the heart | Herzkranzgefäße | vessels
+  whole C:left_coronary_artery C:right_coronary_artery
+  fact The heart muscle is fed by its own vessels. If one of them is blocked, the result is a heart attack. | Der Herzmuskel wird von eigenen Gefäßen versorgt. Ist eines verstopft, entsteht ein Herzinfarkt.
+  parts C: left_coronary_artery lad_artery circumflex_artery right_coronary_artery coronary_sinus great_cardiac_vein middle_cardiac_vein ascending_aorta
+
+spineligaments | 🦴 | Ligaments of the spine | Bänder der Wirbelsäule | bones
+  whole K:spinal_ligaments
+  fact Long ligaments run along the whole spine and keep the vertebrae from moving too far. | Lange Bänder ziehen an der ganzen Wirbelsäule entlang und verhindern, dass die Wirbel zu weit ausschlagen.
+  parts K: anterior_longitudinal ligamentum_flavum supraspinous_ligament nuchal_ligament cervical_vertebrae thoracic_vertebrae lumbar_vertebrae sacrum
+
+sternum | 🦴 | Breastbone and collarbones | Brustbein und Schlüsselbeine | bones
+  whole K:sternum K:sternoclavicular_joint
+  fact The breastbone has three parts. The small tip at the bottom often turns to bone only in adults. | Das Brustbein hat drei Teile. Die kleine Spitze unten verknöchert oft erst bei Erwachsenen.
+  parts K: manubrium sternal_body xiphoid_process costal_cartilage clavicle sternoclavicular_joint
