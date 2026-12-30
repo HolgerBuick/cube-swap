@@ -1225,7 +1225,7 @@ const paintReset = () => { $('slicereset').hidden = !(slid() || planeOn && depth
 // A short tap on the ball changes between turning it (only the ball is seen, it turns about its own middle) and moving it (the cube and
 // the globe are seen, a drag moves the ball inside). The cube glides to the middle of the screen for moving, the ball for turning.
 function setBallMove(on){ if (on) turnDist = distTo ?? dist; distTo = on ? clampDist(Math.max(turnDist, camera.userMin*1.12)) : turnDist; ballMove = on; ballDrag = false; V.packing = true; vel.x = vel.y = 0; learnBall(); paintReset(); toast(t(on ? 'Move: drag the sphere. Tap it: turn again' : 'Turn: drag to turn the sphere')); touch(); }
-const onBall = (x, y) => { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((x-r.left)/r.width)*2-1, -((y-r.top)/r.height)*2+1), camera); return ray.ray.intersectsSphere(new THREE.Sphere(ballWorld(), ballAt())); };
+const onBall = (x, y) => { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((x-r.left)/r.width)*2-1, -((y-r.top)/r.height)*2+1), camera); const c = ballWorld(), thumb = 22*2*(dist - c.z)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/r.height; return ray.ray.intersectsSphere(new THREE.Sphere(c, Math.max(ballAt(), thumb))); };     // a tiny ball still has room for a thumb
 // where the middle of the cube belongs: while turning, the ball is in the middle of the screen, otherwise the cube
 const homePos = () => ballOn && !ballMove ? ballPos.clone().applyQuaternion(root.quaternion).negate() : new THREE.Vector3();
 // the ball turns about its own middle, not about that of the cube: what a turn of the cube would move it is taken back
@@ -1249,8 +1249,9 @@ function moveBall(dx, dy){
   ballPos.add(new THREE.Vector3(dx*px, -dy*px, 0).applyQuaternion(root.quaternion.clone().invert())).clampScalar(-h, h);
   paintReset(); touch();
 }
-function setDepth(d){ depth = d; $('depthrange').value = Math.round(d*1000); paintReset(); touch(); }
-$('depthrange').oninput = () => setDepth($('depthrange').value/1000);
+const slid01 = d => ballOn ? 1 - d : d;          // for the ball the slider runs the other way: up is a big ball
+function setDepth(d){ depth = d; $('depthrange').value = Math.round(slid01(d)*1000); paintReset(); touch(); }
+$('depthrange').oninput = () => setDepth(slid01($('depthrange').value/1000));
 function setPlaneMode(on, round = false){             // round: a sphere around the picture instead of the cube
   if (on && sliceMode) setSliceMode(false);
   planeOn = on; ballOn = on && round; $('depth').hidden = !on; $('glassmode').disabled = ballOn;
@@ -1542,7 +1543,7 @@ canvas.addEventListener('pointerdown', e=>{
     if (h){ const r = root.worldToLocal(h.point.clone()), rel = r.clone().sub(h.object.position);
       rubDrag = {x:e.clientX, y:e.clientY, slot:h.object.userData.slot, r, k:[0,1,2].reduce((b,i) => Math.abs(rel.getComponent(i)) > Math.abs(rel.getComponent(b)) ? i : b, 0), t:null, angle:0}; }
   }
-  ballDrag = pointers.size === 1 && ballMove && (!!pickCube(e.clientX, e.clientY) || onBall(e.clientX, e.clientY));     // beside the cube one still turns
+  ballDrag = pointers.size === 1 && ballMove && onBall(e.clientX, e.clientY);     // only the ball itself moves it, beside it one turns
   if (pointers.size === 1 && !ballOn) startHold(e);                     // no layers are pulled out in sphere mode: a tap stays a tap
   if (pointers.size === 1) downInfo = {x:e.clientX, y:e.clientY, t:e.timeStamp, moved:false, stopOnly: Math.abs(vel.x)+Math.abs(vel.y) > 0.01};   // a tap on a spinning cube just stops it
   else if (pointers.size === 2){
@@ -1943,10 +1944,10 @@ function quality(now){                             // called for every picture w
   lastDrawT = now;
 }
 document.addEventListener('visibilitychange', touch); canvas.addEventListener('webglcontextrestored', touch); addEventListener('focus', touch);
-// While the ball is moved, what lies outside it shows faintly, so one sees where in the object the ball is: first the whole picture, uncut,
+// While the ball is moved, what lies outside it shows dimmed, so one sees where in the object the ball is: first the whole picture, uncut,
 // then a veil in the colour of the background over it, then the picture as usual on top.
 const veil = new THREE.Scene(), veilCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-veil.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({color:0x0b0f1a, transparent:true, opacity:0.73, depthTest:false, depthWrite:false})));
+veil.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({color:0x0b0f1a, transparent:true, opacity:0.4, depthTest:false, depthWrite:false})));
 function drawPicture(){
   if (!(ball.visible && ballMove)) return renderer.render(scene, camera);
   const r = cutBall.value.w, framed = shell.visible;
