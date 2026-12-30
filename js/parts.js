@@ -141,7 +141,7 @@ function withParts(mat){
       .replace('#include <common>', '#include <common>\nprecision highp sampler3D;\nuniform sampler3D lab;\nuniform int uSel;\nvarying vec3 vUVW;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         if (uSel > 0){
-          if (int(texture(lab, vUVW).r * 255.0 + 0.5) == uSel) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.82, 0.1), 0.85);
+          if (int(texture(lab, vUVW).r * 255.0 + 0.5) == uSel) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.85, 1.0), 0.85);
           else { if (mod(floor(gl_FragCoord.x) + 2.0*floor(gl_FragCoord.y), 4.0) > 0.5) discard; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.68, 0.8), 0.6); }
         }`);
   };
@@ -188,6 +188,16 @@ export function partBehind(ray, hits, shift, homeOf, seen){
 }
 // the number of the part under the finger (0: none). hits: what the ray meets among the cubes' contents; shift: how far a scan is slid
 export const partGrid = () => grid;                             // for the tests
+// the middle of part k in the finished picture, each coordinate from -.5 to .5
+export function partCentre(k){
+  if (!grid || !k) return null;
+  if (!grid.centres){
+    const n = grid.n, sum = [];
+    for (let i=0, z=0; z<n; z++) for (let y=0; y<n; y++) for (let x=0; x<n; x++, i++){ const p = grid.data[i]; if (!p) continue; const s = sum[p] ||= [0,0,0,0]; s[0] += x; s[1] += y; s[2] += z; s[3]++; }
+    grid.centres = sum.map(s => s && [0,1,2].map(j => (s[j]/s[3] + .5)/n - .5));
+  }
+  return grid.centres[k] || null;
+}
 export function partAt(ray, hits, shift, seen){
   if (!grid) return 0; const w = GRID*SIZE, v = new THREE.Vector3(), d = new THREE.Vector3();
   for (const h of hits){

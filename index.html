@@ -224,7 +224,7 @@ import { initTour } from './js/tour.js';
 import { initAlbum } from './js/albumui.js';
 import { initPwa, pageUrl, saveData } from './js/pwa.js';
 import { initBaukasten, embedded } from './js/baukasten.js';
-import { PARTS, partsMat, useGrid, uSel, addPlaces, unpackGrid, partAt, partBehind, partGrid} from './js/parts.js';
+import { PARTS, partsMat, useGrid, uSel, partCentre, addPlaces, unpackGrid, partAt, partBehind, partGrid} from './js/parts.js';
 import { makeVolume } from './js/volume.js';
 import { SP, SIZE, CR, GRID, setGrid } from './js/consts.js';
 import { brainMat, makePattern, basePattern, unpackCells } from './js/motifs.js';
@@ -667,7 +667,7 @@ async function newLevel(restore, keepPieces){
     cubes.forEach((c, i) => { const q = restore.rots && restore.rots[i]; if (q){ c.userData.rot.fromArray(q); c.userData.rotVis.fromArray(q); } });
     try { if (restore.history) history = thaw(restore.history); if (restore.soff) thaw(restore.soff).forEach((o, k) => SOFF[k].copy(o)); } catch { history = []; }
   }
-  if (viewing){ root.visible = true; V.intro = null; rememberView(); if (!keepPieces) dist = lookFrom(); if (shownMotif === 'photo') root.quaternion.setFromEuler(new THREE.Euler(0.12, -0.2, 0)); }
+  if (viewing){ root.visible = true; V.intro = null; setLook(lookDir().toArray()); rememberView(); if (!keepPieces) dist = lookFrom(); if (shownMotif === 'photo') root.quaternion.setFromEuler(new THREE.Euler(0.12, -0.2, 0)); }
   else if (before) startMix(before); else { if (shownMotif === 'photo') root.quaternion.setFromEuler(new THREE.Euler(0.12, -0.2, 0)); startIntro(); }
   place(); refresh();
   return true;
@@ -1227,7 +1227,7 @@ const paintReset = () => { $('slicereset').hidden = !(slid() || planeOn && depth
 function setBallMove(on){ if (on) turnDist = distTo ?? dist; distTo = on ? clampDist(Math.max(turnDist, camera.userMin*1.12)) : turnDist; ballMove = on; ballDrag = false; V.packing = true; vel.x = vel.y = 0; learnBall(); paintReset(); toast(t(on ? 'Move: drag the sphere. Tap it: turn again' : 'Turn: drag to turn the sphere')); touch(); }
 const onBall = (x, y) => { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2(((x-r.left)/r.width)*2-1, -((y-r.top)/r.height)*2+1), camera); const c = ballWorld(), thumb = 22*2*(dist - c.z)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/r.height; return ray.ray.intersectsSphere(new THREE.Sphere(c, Math.max(ballAt(), thumb))); };     // a tiny ball still has room for a thumb
 // where the middle of the cube belongs: while turning, the ball is in the middle of the screen, otherwise the cube
-const homePos = () => ballOn && !ballMove ? ballPos.clone().applyQuaternion(root.quaternion).negate() : new THREE.Vector3();
+const homePos = () => (ballOn ? ballMove ? new THREE.Vector3() : ballPos.clone() : mid.clone()).applyQuaternion(root.quaternion).negate();
 // the ball turns about its own middle, not about that of the cube: what a turn of the cube would move it is taken back
 const lastQ = new THREE.Quaternion();
 function holdBall(){
@@ -1347,6 +1347,7 @@ function pickPart(k, told){ wakeTop();                        // k: place in the
   const list = partsHere(); if (!list) return; uSel.value = k; touch(); full.pr = full.max;
   markTold = !!(k && told);
   readAt = k && !told ? bk.picked(list[k-1].bk) : null; paintParts();
+  if (k && !told){ midAt = performance.now() + 420; ownTurn = true; lookSaid = ''; } else midAt = 0;
 }
 function setParts(on){ partsOn = on; if (!on) uSel.value = 0; touch(); paintParts(); }
 $('partsbtn').onclick = () => { setParts(!partsOn); if (partsOn && !solved) toast(t('Tap a name or a part – while the names are shown, a tap does not swap')); };
@@ -1399,6 +1400,41 @@ function showGesture(mode, x, y){
   el.textContent = t(GEST_LABEL[mode]); el.style.left = Math.min(innerWidth-70, Math.max(70, x))+'px'; el.style.top = Math.max(40, y-70)+'px'; el.style.opacity = 1;
 }
 const ray = new THREE.Raycaster();
+
+/* ---------- turning ---------- */
+const TURN_X = new THREE.Vector3(1,0,0), TURN_Y = new THREE.Vector3(0,1,0), turnQ = new THREE.Quaternion();
+// by angles to the right and downwards. Looking only: the thing stays upright, as in HumanMed (round its own axis, and tipped up to straight above or below).
+// Playing: free in every direction.
+function turnView(ax, ay){
+  if (!viewing){ root.quaternion.premultiply(turnQ.setFromAxisAngle(TURN_Y, ax)).premultiply(turnQ.setFromAxisAngle(TURN_X, ay)); return; }
+  root.quaternion.multiply(turnQ.setFromAxisAngle(TURN_Y, ax));
+  const up = TURN_Y.clone().applyQuaternion(root.quaternion), tip = Math.atan2(up.z, up.y), h = Math.PI/2;
+  root.quaternion.premultiply(turnQ.setFromAxisAngle(TURN_X, Math.max(Math.min(tip, -h), Math.min(Math.max(tip, h), tip + ay)) - tip));
+}
+// the direction from the thing to the eye, in the coordinates of the thing
+const lookDir = () => new THREE.Vector3(0,0,1).applyQuaternion(root.quaternion.clone().invert());
+function setLook([x, y, z]){
+  const v = new THREE.Vector3(x, y, z).normalize(), now = lookDir(), flat = Math.hypot(v.x, v.z), yaw = flat > .02 ? Math.atan2(v.x, v.z) : Math.atan2(now.x, now.z);
+  root.quaternion.setFromAxisAngle(TURN_X, Math.asin(Math.max(-1, Math.min(1, v.y)))).multiply(turnQ.setFromAxisAngle(TURN_Y, -yaw));
+}
+// Turned by hand: the Baukasten hears of it, and the other apps follow. lookSaid: what was said or taken last
+let ownTurn = false, lookSaid = '';
+function followLook(b){ if (!viewing) return; ownTurn = false; faceFront = false; spin = 0; vel.x = vel.y = 0; setLook(b); lookSaid = lookDir().toArray().map(v => v.toFixed(3)).join(); }
+function sayTurn(){
+  if (!embedded || !ownTurn || !viewing) return;
+  const b = lookDir().toArray(), key = b.map(v => v.toFixed(3)).join();
+  if (key !== lookSaid){ lookSaid = key; bk.turned(b.map(v => +v.toFixed(4))); }
+}
+// A marked part moves to the middle, and everything turns about it. midAt: not before this time (a second tap on the same spot takes the mark away)
+const mid = new THREE.Vector3(), midWas = new THREE.Vector3(), midQ = new THREE.Quaternion(); let midAt = 0;
+function holdMiddle(fk){
+  const c = viewing && !planeOn && naming() && uSel.value ? partCentre(uSel.value) : null, goal = new THREE.Vector3();
+  if (c) goal.fromArray(c).multiplyScalar(GRID*SP);
+  if (performance.now() >= midAt && pointers.size === 0) mid.lerp(goal, 1 - Math.pow(.85, fk));
+  if (mid.distanceToSquared(goal) < 1e-6) mid.copy(goal);
+  if (!mid.equals(midWas) || !midQ.equals(root.quaternion)) root.position.add(midWas.clone().applyQuaternion(midQ)).sub(mid.clone().applyQuaternion(root.quaternion));
+  midWas.copy(mid); midQ.copy(root.quaternion);
+}
 
 /* ---------- mouse and keyboard ---------- */
 const held = new Set();                                             // keys that are down
@@ -1513,14 +1549,15 @@ addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCas
 addEventListener('blur', () => held.clear());
 function keyStep(fk){                                               // called for every frame: keys that are held down
   if (!held.size || pending) return; const on = k => held.has(k) ? 1 : 0, r = .03*fk, turn = (x, y, z, a) => { if (a) root.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x,y,z), a)); };
-  turn(0,1,0, (on('ArrowRight')-on('ArrowLeft'))*r); turn(1,0,0, (on('ArrowDown')-on('ArrowUp'))*r); turn(0,0,1, (on('q')-on('e'))*r);
+  const ax = (on('ArrowRight')-on('ArrowLeft'))*r, ay = (on('ArrowDown')-on('ArrowUp'))*r; if (ax || ay){ ownTurn = true; turnView(ax, ay); } if (!viewing) turn(0,0,1, (on('q')-on('e'))*r);
   const z = on('-') - Math.max(on('+'), on('=')); if (z){ distTo = null; dist = clampDist(dist*(1 + z*.018*fk)); }
 }
 
 canvas.addEventListener('pointerdown', e=>{
-  faceFront = false;
+  faceFront = false; ownTurn = true; midAt = 0;
   if (pending) return;
-  if (startPull(e)){ canvas.setPointerCapture(e.pointerId); return; }
+  const onlyTurn = e.pointerType === 'mouse' && e.button === 0 && (e.ctrlKey || e.metaKey);      // Ctrl + drag, as in Google Maps: only turns, whatever else a drag would do here
+  if (!onlyTurn && startPull(e)){ canvas.setPointerCapture(e.pointerId); return; }
   if (pull && pull.hold && (!pull.g || performance.now() - pull.g.t < 1000)) dropHold();
   if (pull) return;
   if (pointers.size >= 2) return;                                   // a third finger does nothing
@@ -1528,7 +1565,7 @@ canvas.addEventListener('pointerdown', e=>{
   pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
   cancelHold(); if (V.intro) V.intro.fast = true;                     // impatient: the rest comes quickly
   rotDrag = null;
-  if (pointers.size === 1 && superMode && selected !== null && !busy && !planeOn){
+  if (pointers.size === 1 && !onlyTurn && superMode && selected !== null && !busy && !planeOn){
     const h = pickHit(e.clientX, e.clientY);                   // remember WHICH face of the cube the thumb touches
     if (h && h.object.userData.slot === selected){
       const rel = root.worldToLocal(h.point.clone()).sub(h.object.position);
@@ -1536,16 +1573,16 @@ canvas.addEventListener('pointerdown', e=>{
       rotDrag = {ci:state[selected], x:e.clientX, y:e.clientY, axis:null, angle:0, base:h.object.userData.rot.clone(), rel, k:[0,1,2].reduce((b,j) => Math.abs(rel.getComponent(j)) > Math.abs(rel.getComponent(b)) ? j : b, 0)};
     }
   }
-  sliceDrag = pointers.size === 1 && sliceMode && !busy ? startSliceDrag(e) : null;
+  sliceDrag = pointers.size === 1 && !onlyTurn && sliceMode && !busy ? startSliceDrag(e) : null;
   rubDrag = null;
-  if (pointers.size === 1 && rubikMode && !busy && !layerTurn && !planeOn){        // Rubik's Cube: a drag that starts on a cube turns a layer
+  if (pointers.size === 1 && !onlyTurn && rubikMode && !busy && !layerTurn && !planeOn){        // Rubik's Cube: a drag that starts on a cube turns a layer
     const h = pickHit(e.clientX, e.clientY);
     if (h){ const r = root.worldToLocal(h.point.clone()), rel = r.clone().sub(h.object.position);
       rubDrag = {x:e.clientX, y:e.clientY, slot:h.object.userData.slot, r, k:[0,1,2].reduce((b,i) => Math.abs(rel.getComponent(i)) > Math.abs(rel.getComponent(b)) ? i : b, 0), t:null, angle:0}; }
   }
-  ballDrag = pointers.size === 1 && ballMove && onBall(e.clientX, e.clientY);     // only the ball itself moves it, beside it one turns
-  if (pointers.size === 1 && !ballOn) startHold(e);                     // no layers are pulled out in sphere mode: a tap stays a tap
-  if (pointers.size === 1) downInfo = {x:e.clientX, y:e.clientY, t:e.timeStamp, moved:false, stopOnly: Math.abs(vel.x)+Math.abs(vel.y) > 0.01};   // a tap on a spinning cube just stops it
+  ballDrag = pointers.size === 1 && !onlyTurn && ballMove && onBall(e.clientX, e.clientY);     // only the ball itself moves it, beside it one turns
+  if (pointers.size === 1 && !onlyTurn && !ballOn) startHold(e);                     // no layers are pulled out in sphere mode: a tap stays a tap
+  if (pointers.size === 1) downInfo = {x:e.clientX, y:e.clientY, t:e.timeStamp, moved:false, stopOnly: onlyTurn || Math.abs(vel.x)+Math.abs(vel.y) > 0.01};   // a tap on a spinning cube just stops it
   else if (pointers.size === 2){
     sliceDrag = null; ballDrag = false;
     if (rotDrag){ const u = cubes[rotDrag.ci].userData; u.rot.copy(rotDrag.base); rotDrag = null; }     // a second finger cancels the turn
@@ -1575,11 +1612,8 @@ canvas.addEventListener('pointermove', e=>{
   if (rotDrag && pointers.size === 1){ if (downInfo && downInfo.moved) updateRotDrag(e.clientX, e.clientY); return; }
   if (rubDrag && pointers.size === 1){ if (downInfo && downInfo.moved) updateRubDrag(e.clientX, e.clientY); return; }
   if (downInfo && downInfo.moved){
-    // trackball-style rotation around screen axes
-    const k = 0.006;
-    const qy = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), dx*k);
-    const qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), dy*k);
-    root.quaternion.premultiply(qy).premultiply(qx);
+    const k = 0.006;                                                // HumanMed turns by the same angle for each pixel
+    turnView(dx*k, dy*k);
     vel.x = dx*k; vel.y = dy*k; lastMoveT = performance.now();
     tourEv('rotate', Math.hypot(dx, dy));
   }
@@ -1724,7 +1758,7 @@ function viewStep(curD, mx, my, ang, wrap){
   const v = view2, unit = worldPerPixel;                                                                                   // world units per pixel
   const at = (x, y, u) => new THREE.Vector3((x - innerWidth/2)*u, -(y - innerHeight/2 + viewUp + tourLift)*u, 0);                      // the place under a point of the screen
   const rel = root.position.clone().sub(at(v.mx, v.my, unit())), d = wrap(ang - v.ang);
-  if (v.roll){ const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), -d); root.quaternion.premultiply(q); if (!ballOn) rel.applyQuaternion(q); v.ang = ang; }
+  if (v.roll && !viewing){ const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), -d); root.quaternion.premultiply(q); if (!ballOn) rel.applyQuaternion(q); v.ang = ang; }
   else if (Math.abs(d) > .14 && Math.abs(d)*curD/2 > 10){ v.roll = true; v.ang = ang; }
   if (v.zoom) dist = clampDist(pinchStart * pinchDist0 / Math.max(10, curD));
   else if (Math.abs(curD - pinchDist0) > Math.max(14, pinchDist0*.1)){ v.zoom = true; pinchStart = dist; pinchDist0 = curD; }
@@ -1967,13 +2001,12 @@ function frame(){
     if (faceFront){ vel.x = vel.y = 0; const ahead = new THREE.Quaternion(); root.quaternion.slerp(ahead, 1 - Math.pow(.93, fk)); if (root.quaternion.angleTo(ahead) < .004){ root.quaternion.identity(); faceFront = false; } }
     else if (spin){ root.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), spin*fk)); if (nowT - spinT0 > 60000 && (spin *= Math.pow(.98, fk)) < 1e-4) spin = 0; }     // the finished picture turns for a minute, then rests
     else if (Math.abs(vel.x)+Math.abs(vel.y) > 1e-4){      // inertia after a flick
-      root.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), vel.x*fk))
-                     .premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), vel.y*fk));
+      turnView(vel.x*fk, vel.y*fk);
       const decay = Math.pow(0.94, fk); vel.x *= decay; vel.y *= decay;
     }
   }
   root.quaternion.normalize();
-  holdBall();
+  holdBall(); holdMiddle(fk); sayTurn();
   const nearWanted = Math.max(0.3, dist*0.25);                    // a close near plane wastes depth precision (flickering faces on phones)
   if (Math.abs(camera.near - nearWanted) > 0.02){ camera.near = nearWanted; camera.far = dist + 40; camera.updateProjectionMatrix(); }
   camera.position.set(0,0,dist);
@@ -2041,7 +2074,7 @@ if (linked && (!inSave || confirm(t('Open the shared puzzle? The one you were pl
 } else newLevel(savedGame && savedGame.state ? savedGame : null).then(ok => { if (ok && savedGame && savedGame.state && moves > 0 && isSolved()) checkWin(savedGame.solved); });
 frame();
 let tourSeen = false; try { tourSeen = !!localStorage.getItem('cubeswap-tour'); } catch {}
-bk.start({part:key => { const list = partsHere(), k = list ? list.findIndex(p => p.key === key) + 1 : 0; if (k){ partsOn = true; listOpen = false; pickPart(k, true); } }, motif:() => shownMotif, inProgress:() => shownMotif ? gameInProgress() : inSave && !viewing,
+bk.start({look:followLook, part:key => { const list = partsHere(), k = list ? list.findIndex(p => p.key === key) + 1 : 0; if (k){ partsOn = true; listOpen = false; pickPart(k, true); } }, motif:() => shownMotif, inProgress:() => shownMotif ? gameInProgress() : inSave && !viewing,
   lang, t, name:m => MOTIF_NAME[m], motifs:ALL_MOTIFS.map(m => ({motif:m, names:[MOTIF_NAME[m], MOTIF_EN[m]]})),
   pick:(m, ask) => { if (!ask || !gameInProgress() || confirm(t('Start a new puzzle?'))) pickMotif(m); },
   tile:m => { const b = document.createElement('button'); b.innerHTML = '<i></i><span></span>'; b.firstChild.style.backgroundPosition = spriteAt(m); b.lastChild.textContent = MOTIF_NAME[m]; return b; }});

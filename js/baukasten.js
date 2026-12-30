@@ -71,9 +71,17 @@ export async function initBaukasten(){
     }}));
   };
   window.hbSuche.alles = true;
+  // Turning together (VERTRAG.md, „Gemeinsam drehen“): „blick“ is the direction from the thing to the eye, in the coordinates of the body
+  let linked = null;
+  addEventListener('message', ev => {
+    if (!embedded || ev.source !== window.parent || ev.data?.method !== 'drehe') return;
+    const b = ev.data.params?.blick; linked = Array.isArray(b) && b.length === 3 && b.every(Number.isFinite) ? b : null;
+    if (linked && g) g.look(linked);
+  });
   return {
+    turned:blick => { linked = blick; say('gedreht', {blick}); },
     wanted:() => thing && motifOf(map[thing][0]),
-    start(game){ g = game; say('bereit'); mark(); paint(); },
+    start(game){ g = game; say('bereit', {dreht:true}); if (linked) g.look(linked); mark(); paint(); },
     // another picture is on screen: the 🧱 button takes it along
     moved(){ if (embedded && !declined && !big && window.innerHeight < 480) size(true); },
     shown(motif){

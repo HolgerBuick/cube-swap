@@ -38,12 +38,12 @@ export function makeVolume(buf, {win, seeMode, stepsU, slots}){
          vec3 L = normalize(vL) * 0.016; vec3 acc = vec3(0.0); float A = 0.0;
         if (face){   // on the cut the scan shows its true section, the air around the body stays clear
           vec3 c = samp(vUVW + ud * (tIn + 1e-4)); float lum = dot(c, vec3(0.3, 0.55, 0.15)); A = uMode == 3 ? smoothstep(uLook.x - 0.06, uLook.x + 0.06, lum) * min(1.0, uLook.y * 2.0) : smoothstep(0.04, 0.16, lum);
-          bool marked = uSel > 0 && partAt(vUVW + ud * (tIn + 1e-4)) == uSel; acc = A * (marked ? mix(vec3(lum), vec3(1.0, 0.82, 0.1), 0.8) : tint(c));
+          bool marked = uSel > 0 && partAt(vUVW + ud * (tIn + 1e-4)) == uSel; acc = A * (marked ? mix(vec3(lum), vec3(0.1, 0.85, 1.0), 0.8) : tint(c));
         }
         for (int s = 0; s < uSteps && A < 0.98; s++){
           float t = tIn + (float(s) + j) * dt; vec3 c = samp(vUVW + d * t * uUVWScale); float lum = dot(c, vec3(0.3, 0.55, 0.15));
           float o = uMode == 3 ? smoothstep(uLook.x - 0.06, uLook.x + 0.2, lum) * pow(144.0, uLook.y - 0.5) : uMode == 1 ? smoothstep(uWin.x, uWin.y, lum) : 1.0 - smoothstep(0.25, 0.9, lum);
-          bool marked = false; if (uSel > 0){ marked = partAt(vUVW + d * t * uUVWScale) == uSel; o = marked ? 0.9 : o * 0.22; if (marked) c = mix(vec3(lum), vec3(1.0, 0.82, 0.1), 0.8); }
+          bool marked = false; if (uSel > 0){ marked = partAt(vUVW + d * t * uUVWScale) == uSel; o = marked ? 0.9 : o * 0.22; if (marked) c = mix(vec3(lum), vec3(0.1, 0.85, 1.0), 0.8); }
           if (o < 0.01) continue;
           float slope = (lum - dot(samp(vUVW + d * t * uUVWScale + L), vec3(0.3, 0.55, 0.15))) * (uMode == 2 ? -1.0 : 1.0);     // tissue that thins out towards the light is lit, the other side lies in shadow
           float a = 1.0 - exp(-o * dt * uDense); acc += (1.0 - A) * a * (marked ? c * 1.15 : tint(c)) * clamp(0.92 + slope * 3.2, 0.3, 1.5); A += (1.0 - A) * a;

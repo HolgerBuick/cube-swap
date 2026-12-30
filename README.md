@@ -75,6 +75,8 @@ The names in the scans (`models/*.lab`) were found automatically, not checked by
 
 ## Mouse and keyboard
 
+Ctrl (⌘) + drag only turns, whatever else a drag would do (as in HumanMed and Google Maps). Looking only, a thing stays upright while it turns, a marked part moves to the middle and everything turns about it; in the Baukasten the other apps turn along (`drehe`, `gedreht`, js/baukasten.js).
+
 Right-drag (or Shift + drag) on a cube pulls the layer of that side out; holding 2 or 1 takes only the row or the cube, a right-click puts the part back. Shift + arrow keys move the layer of the selected cube. Arrow keys turn, Q/E roll, +/- zoom, space packs, Z undoes, ? shows the whole list.
 
 The pictures in the motif list are one file, `icons/motifs.webp`, in the order of `MOTIFS`. After adding a motif: serve the folder on port 8123, run `node tools/thumbs.js 0 1 newmotif` and `python3 tools/sprite.py` from the same folder; motifs without a new picture keep theirs. New motifs go to the end of `MOTIFS`, before `photo`.
