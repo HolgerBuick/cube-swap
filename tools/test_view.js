@@ -78,6 +78,13 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     await drehe([1,0,0]); await page.waitForTimeout(600); const a = await dir(); check('it takes the view of another app', a[0] > .999, a.join()); check('and does not say it back', !(await turns()).length);
     await page.mouse.move(400, 300); await page.mouse.down(); await page.mouse.move(470, 340, {steps:6}); await page.mouse.up(); await page.waitForTimeout(1500);
     check('turned by hand: stays upright', await upright()); const b = await dir(), said_ = await turns(); check('and tells its view', said_.length > 0 && said_.at(-1).every((v, i) => Math.abs(v - b[i]) < .02), b.join());
+    // two fingers lean it over, and turning with one keeps that lean
+    const lean = () => f.evaluate(() => { const u = new __game.ball.position.constructor(0,1,0).applyQuaternion(__game.root.quaternion); return Math.atan2(-u.x, u.y); });
+    const cdp = await ctx.newCDPSession(page), at = w => [-1, 1].map(s => ({x:400 + s*90*Math.cos(w), y:300 + s*90*Math.sin(w), id:s + 2}));
+    await cdp.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:at(0)}); for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:at(i*.1)}); await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]}); await page.waitForTimeout(1000);
+    const l = await lean(); check('two fingers turn it round the line of sight', Math.abs(l) > .4, String(l));
+    await page.mouse.move(400, 300); await page.mouse.down(); await page.mouse.move(440, 320, {steps:6}); await page.mouse.up(); await page.waitForTimeout(1500);
+    check('and turning keeps that lean', Math.abs(await lean() - l) < .02, String(await lean()));
     await f.evaluate(() => { __game.root.position.set(0,0,0); }); await f.click('#slicebtn'); await page.keyboard.down('Control'); await page.mouse.move(400, 300); await page.mouse.down(); await page.mouse.move(330, 300, {steps:6}); await page.mouse.up(); await page.keyboard.up('Control'); await page.waitForTimeout(1500);
     const c = await dir(); check('Ctrl + drag turns even in slice mode', Math.hypot(c[0]-b[0], c[2]-b[2]) > .1 && !await f.isVisible('#slicereset'), c.join()); await f.click('#slicebtn');
     await f.click('#partsname'); await f.click('#partslist [data-key=right_middle_lobe]'); await page.waitForTimeout(2500); check('the marked part moves to the middle', await f.evaluate(() => __game.root.position.length() > .1)); await shot(page, 'marked');
