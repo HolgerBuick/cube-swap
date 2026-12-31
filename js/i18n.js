@@ -36,8 +36,8 @@ const DE = {
   'Laryngopharynx':'Kehlrachen', 'Soft palate':'Weicher Gaumen', 'Parotid gland':'Ohrspeicheldrüse', 'Submandibular gland':'Unterkieferspeicheldrüse', 'Ear canal':'Gehörgang', 'Internal carotid artery':'Innere Halsschlagader', 'Internal jugular vein':'Innere Drosselvene', 'Cell membrane':'Zellmembran',
   'Nucleus':'Zellkern', 'Endoplasmic reticulum':'Endoplasmatisches Retikulum', 'Nucleolus':'Kernkörperchen', 'DNA':'DNA', 'Mitochondrion':'Mitochondrium', 'Golgi apparatus':'Golgi-Apparat', 'Vesicles':'Bläschen (Vesikel)', 'Ribosomes':'Ribosomen',
   'Cytoskeleton':'Zellskelett', 'Membrane proteins':'Membranproteine', 'Red blood cell':'Rotes Blutkörperchen', 'Bacterium':'Bakterium',
-  // Baukasten and colours
-  'Open in the Baukasten':'Im Baukasten öffnen', 'Colours':'Farben', 'Dark':'Dunkel', 'Light':'Hell', 'Like the phone':'Wie Handy', 'Read about it ›':'Dazu lesen ›', 'Show the text':'Text zeigen',
+  // Konsole and colours
+  'Open in the Konsole':'In der Konsole öffnen', 'Colours':'Farben', 'Dark':'Dunkel', 'Light':'Hell', 'Like the phone':'Wie Handy', 'Read about it ›':'Dazu lesen ›', 'Show the text':'Text zeigen',
   // menu and buttons
   'Level':'Level', 'Easier':'Leichter', 'Harder':'Schwerer', 'New puzzle':'Neues Rätsel', 'Puzzle of the day':'Rätsel des Tages', 'Share':'Teilen',
   'Super Heavy: off':'Super Heavy: aus', 'Super Heavy: on':'Super Heavy: an', "Rubik's Cube: off":'Zauberwürfel: aus', "Rubik's Cube: on":'Zauberwürfel: an', 'Small cube 2×2×2: off':'Kleiner Würfel 2×2×2: aus', 'Small cube 2×2×2: on':'Kleiner Würfel 2×2×2: an',

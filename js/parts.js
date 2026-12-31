@@ -1,5 +1,5 @@
 // Named parts inside a picture (body models, the cell, CT and MRI scans): what they are called, where they lie, which text of the
-// Baukasten is about them. A grid of numbers over the finished cube says which part is where (0 = none, 1.. = place in the list).
+// Konsole is about them. A grid of numbers over the finished cube says which part is where (0 = none, 1.. = place in the list).
 // This is the one list of all parts: tools/from_humanmed.py, tools/label_ct.py and tools/links.js read it. After a change: node tools/links.js
 // The cubes carry their home place with them (attribute aUVW), so a part stays marked wherever its pieces are.
 import * as THREE from '../vendor/three.module.min.js';

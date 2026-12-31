@@ -1,5 +1,5 @@
-// Cube Swap as a part of the Baukasten, in a real browser: node tools/test_bricks.js   (needs Playwright; serves the folder itself, two pages at a time)
-//   every part of js/parts.js is really in its picture · a tap names it and tells the Baukasten, in slice mode too · a thing with several pictures offers them all
+// Cube Swap as a part of the Konsole, in a real browser: node tools/test_bricks.js   (needs Playwright; serves the folder itself, two pages at a time)
+//   every part of js/parts.js is really in its picture · a tap names it and tells the Konsole, in slice mode too · a thing with several pictures offers them all
 const {chromium} = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), SHOTS = process.env.SHOTS;      // SHOTS=folder: pictures to look at
@@ -43,7 +43,7 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
       if (scan){ if (await f.isVisible('#partsbtn') && await f.isVisible('#parts')) await f.click('#partsbtn'); await f.click('#slicebtn'); }       // without the names: the slice mode alone is enough
       else { await f.evaluate(() => __game.solveNow()); if (await f.isVisible('#partsbtn') && !await f.isVisible('#parts')) await f.click('#partsbtn'); } await page.waitForTimeout(300);
       const id = await touchPart(page, f);
-      check(m + ': a tap ' + (scan ? 'in slice mode ' : '') + 'tells the Baukasten', PARTS[m].some(p => p.bk === id), String(id));
+      check(m + ': a tap ' + (scan ? 'in slice mode ' : '') + 'tells the Konsole', PARTS[m].some(p => p.bk === id), String(id));
       if (scan){ check(m + ': and swaps nothing', before === await f.evaluate(() => __game.state.join())); await f.click('#slicebtn'); }
       if (!scan){                                           // a surface slides through the cube too: what is seen there is what gets named
         await f.click('#slicebtn'); await f.evaluate(() => { __game.uSel.value = 0; __game.slice[0] = .17; __game.slice[1] = .11; __game.applySlice(); }); await f.waitForFunction(() => __game.sliceReady, null, {timeout:60000}); await page.waitForTimeout(300);      // the pieces are joined in the background
@@ -58,7 +58,7 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
     const missing = await f.evaluate(() => [...__game.missing]); check('all names in German', !missing.length, missing.join()); await ctx.close();
   };
   const choice = async () => {
-    // in the Baukasten the real scans come first, those where the part can be tapped before whole pictures
+    // in the Konsole the real scans come first, those where the part can be tapped before whole pictures
     const scans = new Set([...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/^ {2}(\w+): \{file:[^\n]*vol:true/gm)].map(x => x[1])), rank = e => scans.has(e.split(':')[0]) ? (e.includes(':') ? 2 : 1) : 0;
     const many = Object.keys(map).filter(id => map[id].length > 2 && map[id][0].includes(':')).slice(0, 2);
     for (const id of many){

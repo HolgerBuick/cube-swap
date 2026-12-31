@@ -20,14 +20,14 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
   const GAME = ['#undo', '#hint', '#solvebtn', '#pvbox', '#partsbtn'];
   const inside = async () => {
     const {ctx, page, f} = await open('frame#nervous-system/brain');
-    check('asked for by the Baukasten: a real scan that has it comes first', await f.evaluate(() => __game.puzzle.m === 'cthead' && __game.uSel.value > 0), await f.evaluate(() => __game.puzzle.m));
+    check('asked for by the Konsole: a real scan that has it comes first', await f.evaluate(() => __game.puzzle.m === 'cthead' && __game.uSel.value > 0), await f.evaluate(() => __game.puzzle.m));
     await f.selectOption('#motif', 'brainparts'); await f.waitForFunction(() => __game.puzzle.m === 'brainparts' && !__game.pending, null, {timeout:60000});
-    check('in the Baukasten: nothing mixed, nothing flies in', await sorted(f) && await f.evaluate(() => __game.viewing));
+    check('in the Konsole: nothing mixed, nothing flies in', await sorted(f) && await f.evaluate(() => __game.viewing));
     for (const b of GAME) check('no ' + b, !await f.isVisible(b));
     check('the names wait in one button', await f.isVisible('#partsname') && !await f.isVisible('#partslist')); await page.waitForTimeout(400); await shot(page, 'start');
     await f.click('#partsname'); const box = await f.locator('#partslist').boundingBox(); check('the list stays on the screen', box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 700, JSON.stringify(box)); await shot(page, 'list');
     await f.click('#partslist [data-key=cerebellum]'); check('a name marks its part and folds the list', await sel(f) > 0 && !await f.isVisible('#partslist'));
-    await page.waitForTimeout(400); await shot(page, 'picked'); check('the Baukasten is told', await page.evaluate(() => said.some(d => d.method === 'gewaehlt' && d.params.id === 'nervous-system/cerebellum')));
+    await page.waitForTimeout(400); await shot(page, 'picked'); check('the Konsole is told', await page.evaluate(() => said.some(d => d.method === 'gewaehlt' && d.params.id === 'nervous-system/cerebellum')));
     await f.click('.allback'); check('"Unselect" ends it', await sel(f) === 0);
     await f.click('#partsrow button'); await f.click('#partslist button:nth-child(4)'); const k = await sel(f); await f.click('#partsrow .step:last-of-type, #partsrow .step >> nth=1'); check('the arrow goes to the next part', await sel(f) === k + 1);
     await page.touchscreen.tap(12, 600); await page.waitForTimeout(200); check('a tap beside the picture: the mark stays, it counts for all apps', await sel(f) > 0);

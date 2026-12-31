@@ -6,7 +6,7 @@ Usage: pip install numpy trimesh scipy networkx shapely fast_simplification
        python3 tools/from_humanmed.py path/to/humanmed/modelle [motif ...]        (without names: all of MOTIFS)
 
 The parts and their order come from js/parts.js. HumanMed says in modelle/verweise.json which pieces belong to an id of the
-Baukasten ("skeletal-system/femur"), so a part is found by its id; PIECES names other ids where one is not enough or too much.
+Konsole ("skeletal-system/femur"), so a part is found by its id; PIECES names other ids where one is not enough or too much.
 Writes models/<motif>.bin: like tools/reduce_model.py, followed by one byte per point, the number of the part (1.. ).
 The models of tools/bodies.txt (source hm) are written as models/<motif>.body (tools/meshfile.py), which is much smaller.
 """

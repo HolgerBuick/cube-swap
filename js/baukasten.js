@@ -1,8 +1,8 @@
-// Cube Swap as a part of the Baukasten (github.com/HolgerBuick/baukasten, VERTRAG.md, „Fremde Seiten“).
+// Cube Swap as a part of the Konsole (github.com/HolgerBuick/baukasten, VERTRAG.md, „Fremde Seiten“).
 // baukasten.json (made by tools/links.js) says which structure has which pictures, the best first: {"paket/kennung": ["motif" or "motif:part", ...]}.
-// The Baukasten keeps a copy of its keys (inhalte/cubeswap.json), its test tests/bezuege.py compares the two.
+// The Konsole keeps a copy of its keys (inhalte/cubeswap.json), its test tests/bezuege.py compares the two.
 //   #paket/kennung in the address  → puzzle its best picture; a strip offers all of them (a game in progress is not thrown away)
-//   a part tapped, puzzle solved   → tell the Baukasten, it shows the text; on its own the game links to the text
+//   a part tapped, puzzle solved   → tell the Konsole, it shows the text; on its own the game links to the text
 const BAUKASTEN = 'https://holgerbuick.github.io/baukasten/';
 export const embedded = window.parent !== window;
 
@@ -12,10 +12,10 @@ export async function initBaukasten(isScan){
   let g = null;                                                   // what it needs from the game, given by start()
   const motifOf = e => e.split(':')[0], partOf = e => e.split(':')[1];
   const pictures = id => Object.hasOwn(map, id) ? map[id] : [], entryOf = (id, motif) => pictures(id).find(e => motifOf(e) === motif);
-  // In the Baukasten the real scans come first (a thing inside a body is seen better there); on its own the order of the file, models first
+  // In the Konsole the real scans come first (a thing inside a body is seen better there); on its own the order of the file, models first
   const best = id => embedded ? [...pictures(id)].sort((a, b) => isScan(motifOf(b)) - isScan(motifOf(a)) || !!partOf(b) * isScan(motifOf(b)) - !!partOf(a) * isScan(motifOf(a))) : pictures(id);
   const inAddress = () => { try { const id = decodeURIComponent(location.hash.slice(1)); return pictures(id).length ? id : null; } catch { return null; } };
-  let thing = inAddress();                                        // what it is about: asked for by the Baukasten or tapped here
+  let thing = inAddress();                                        // what it is about: asked for by the Konsole or tapped here
   const idOf = motif => thing && entryOf(thing, motif) ? thing : Object.keys(map).find(id => map[id].includes(motif)) || null;
   const say = (method, params) => { if (embedded) window.parent.postMessage({jsonrpc:'2.0', method, params}, '*'); };      // only public ids of pictures
   const strip = document.getElementById('bkpics'), knopf = document.querySelector('.bk-knopf');
@@ -50,7 +50,7 @@ export async function initBaukasten(isScan){
   const rest = () => { declined = false; size(false); };
   addEventListener('hashchange', () => {
     const id = inAddress();
-    if (!id || !g || id === told) return;                       // the Baukasten only repeats what was tapped here (the eye of a head scan stays in the head)
+    if (!id || !g || id === told) return;                       // the Konsole only repeats what was tapped here (the eye of a head scan stays in the head)
     told = null; show(id, g.inProgress());
   });
   function show(id, busy){
@@ -60,7 +60,7 @@ export async function initBaukasten(isScan){
     else if (!busy) return g.pick(motifOf(list[0]), g.inProgress());
     paint();
   }
-  // The search (magnifier at the top: menue.js, in the Baukasten its own search field asks the same): every structure of the books that has a picture, then the other pictures
+  // The search (magnifier at the top: menue.js, in the Konsole its own search field asks the same): every structure of the books that has a picture, then the other pictures
   let names = null; const loading = fetch('names.json').then(r => r.json()).catch(() => ({})).then(n => { names = n; });
   const things = game => { const seen = new Set(), known = Object.entries(names).filter(([id]) => pictures(id).length).map(([id, [de, en, ...other]]) => { const own = game.lang === 'de' ? [de, en] : [en, de]; seen.add(own[0].toLowerCase()); return {id, motif:motifOf(best(id)[0]), names:[...own, ...other]}; });
     return [...known, ...game.motifs.filter(m => !seen.has(m.names[0].toLowerCase()))]; };
@@ -84,13 +84,13 @@ export async function initBaukasten(isScan){
     turned:blick => { linked = blick; say('gedreht', {blick}); },
     wanted:() => thing && motifOf(best(thing)[0]),
     start(game){ g = game; say('bereit', {dreht:true}); if (linked) g.look(linked); mark(); paint(); },
-    // another picture is on screen: the Baukasten button takes it along
+    // another picture is on screen: the Konsole button takes it along
     moved(){ if (embedded && !declined && !big && window.innerHeight < 480) size(true); },
     shown(motif){
-      rest(); if (!embedded && !first && thing && !entryOf(thing, motif)) thing = null; first = false;      // chosen in the menu: something else (in the Baukasten the choice stays, it is shared)
+      rest(); if (!embedded && !first && thing && !entryOf(thing, motif)) thing = null; first = false;      // chosen in the menu: something else (in the Konsole the choice stays, it is shared)
       const id = idOf(motif); knopf.href = BAUKASTEN + '?apps=cubeswap' + (id ? '#' + id : ''); mark(); paint();
     },
-    // a part was tapped: the Baukasten shows its text; on its own the game gets the link to it
+    // a part was tapped: the Konsole shows its text; on its own the game gets the link to it
     picked(id){
       if (!pictures(id).length) return null;
       thing = id; paint();

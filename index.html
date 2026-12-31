@@ -188,7 +188,7 @@
 <span class="hb-name">Cube Swap</span>
 <div id="top">
   <hb-suche></hb-suche>
-  <a class="bk-knopf" href="https://holgerbuick.github.io/baukasten/?apps=cubeswap" target="_blank" rel="noopener" aria-label="Open in the Baukasten" title="Open in the Baukasten"><svg viewBox="0 0 512 512" aria-hidden="true" style="width:28px;height:28px;flex:none;stroke:none"><rect width="512" height="512" rx="112" fill="#1f5fbf"/><path fill="#ffc93c" d="M142 116h78v38h72v-38h78v38h36v116H106V154h36z"/><path fill="#fff" d="M106 270h150v116H106z"/><path fill="#c8302b" d="M256 270h150v116H256z"/></svg></a>
+  <a class="bk-knopf" href="https://holgerbuick.github.io/baukasten/?apps=cubeswap" target="_blank" rel="noopener" aria-label="Open in the Konsole" title="Open in the Konsole"><svg viewBox="0 0 512 512" aria-hidden="true" style="width:28px;height:28px;flex:none;stroke:none"><rect width="512" height="512" rx="112" fill="#1f5fbf"/><rect x="80" y="100" width="164" height="224" rx="30" fill="#fff"/><rect x="268" y="100" width="164" height="224" rx="30" fill="#ffc93c"/><rect x="80" y="356" width="236" height="60" rx="30" fill="#fff"/><circle cx="390" cy="386" r="42" fill="#c8302b"/></svg></a>
   <button id="menubtn" class="ibtn hb-rund hb-mehr" aria-label="Menu" title="Menu">⋯</button>
 </div>
 <div id="bkpics" role="group" aria-label="Pictures of this" hidden></div>
@@ -600,7 +600,7 @@ function rubikScramble(n){
 let scored = false, ownSettings = null;                                 // already counted · level and mode to go back to after a link or daily puzzle
 /* ---------- only looking, or playing ----------
    Without the game the picture is whole from the start: nothing is mixed, flies in, is counted or solved. Turning, pulling out layers, slicing and
-   the names of the parts work in both. In the Baukasten looking is the normal case, on its own playing; each remembers its own choice. */
+   the names of the parts work in both. In the Konsole looking is the normal case, on its own playing; each remembers its own choice. */
 const GAME_KEY = embedded ? 'cubeswap-game-baukasten' : 'cubeswap-game', VIEW_KEY = 'cubeswap-view';
 let viewing = embedded, gameKeep = null; try { const v = localStorage.getItem(GAME_KEY); if (v) viewing = v === '0'; } catch {}
 const rememberView = () => { try { localStorage.setItem(VIEW_KEY, shownMotif); } catch {} };
@@ -612,7 +612,7 @@ function lookFrom(){
   const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   return Math.min(far, Math.max(camera.userMin*.4, w + 1.05*w/(tan*Math.min(1, camera.aspect)), .4*w + 1.4*h/tan));
 }
-// in the Baukasten the puzzle button stays while playing, lit up: it is also the way back to looking
+// in the Konsole the puzzle button stays while playing, lit up: it is also the way back to looking
 function showPlayButton(){ const b = $('playbtn'); b.hidden = !viewing && !embedded; b.classList.toggle('on', !viewing); b.setAttribute('aria-pressed', !viewing); }
 function setViewing(on, quiet){
   if (!quiet && (pending || on && gameInProgress() && !confirm(t('Stop this puzzle?')))) return;
@@ -1342,7 +1342,7 @@ function paintParts(){
   all.scrollTop = top; const cur = all.querySelector('.on'); if (cur && k) cur.scrollIntoView({block:'nearest'});
 }
 addEventListener('pointerdown', e => { if (listOpen && !$('parts').contains(e.target)){ listOpen = false; paintParts(); } });
-function pickPart(k, told){ wakeTop();                        // k: place in the list, 0 = none (all in colour); told: the Baukasten asked for it, it need not be told back
+function pickPart(k, told){ wakeTop();                        // k: place in the list, 0 = none (all in colour); told: the Konsole asked for it, it need not be told back
   const list = partsHere(); if (!list) return; uSel.value = k; touch(); full.pr = full.max;
   markTold = !!(k && told);
   readAt = k && !told ? bk.picked(list[k-1].bk) : null; paintParts();
@@ -1423,7 +1423,7 @@ function setLook([x, y, z], r = 0){
   root.quaternion.setFromAxisAngle(TURN_X, Math.asin(Math.max(-1, Math.min(1, v.y)))).multiply(turnQ.setFromAxisAngle(TURN_Y, -yaw));
   tilt(r); lean = r;
 }
-// Turned by hand: the Baukasten hears of it, and the other apps follow. lookSaid: what was said or taken last
+// Turned by hand: the Konsole hears of it, and the other apps follow. lookSaid: what was said or taken last
 let ownTurn = false, lookSaid = '';
 function followLook(b){ if (!viewing) return; ownTurn = false; faceFront = false; spin = 0; vel.x = vel.y = 0; setLook(b, leanNow()); lookSaid = lookDir().toArray().map(v => v.toFixed(3)).join(); }
 function sayTurn(){
@@ -1804,7 +1804,7 @@ function pickCube(x, y){
 }
 function tap(x, y, now = performance.now()){                      // now: when the finger touched, not when a busy phone got round to it
   if (V.intro) return;
-  // a tap on nothing takes the mark away again, but not a mark asked for from elsewhere; in the Baukasten the mark is shared by all apps and
+  // a tap on nothing takes the mark away again, but not a mark asked for from elsewhere; in the Konsole the mark is shared by all apps and
   // only goes with "Unselect" or a tap on the marked part itself
   const keepMark = markTold || embedded;
   const r = canvas.getBoundingClientRect();
@@ -1841,7 +1841,7 @@ const pwa = initPwa({toast, SCANS, save:() => saveGame(), inProgress:() => gameI
 const {offlineLabel, checkForUpdate} = pwa;
 const gameInProgress = () => moves > 0 && !solved;
 /* ---------- keep the game when the phone discards the page in the background ---------- */
-// The game also travels to the player's other devices (stand.js in the Baukasten). Written only when something happened here:
+// The game also travels to the player's other devices (stand.js in the Konsole). Written only when something happened here:
 // an idle cube must not put its older game over the newer one from another device. The clock alone is not "something happened".
 let savedSig = null;                                                  // what this page last wrote or took over
 const sigOf = text => { try { const {elapsed, ...rest} = JSON.parse(text); return JSON.stringify(rest); } catch { return null; } };

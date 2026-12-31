@@ -1,4 +1,4 @@
-// Makes baukasten.json: which structure of the Baukasten has which pictures here, the best one first.
+// Makes baukasten.json: which structure of the Konsole has which pictures here, the best one first.
 //   node tools/links.js          writes the file        node tools/links.js --check   only says whether it is up to date
 // {"paket/kennung": ["motif" or "motif:part", ...]}. Everything named in js/parts.js is linked by itself; WHOLE adds what a picture shows as a whole.
 // Also names.json: {"paket/kennung": [German name, English name, the other names of the books]}, for the search. Both files come from here, nothing is entered by hand.

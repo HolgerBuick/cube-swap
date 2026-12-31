@@ -1,14 +1,14 @@
 # The one list of the models that tools/bodies.py knows. From it come js/bodies.js (names, colours, links, facts) and models/<name>.bin.
 #   name | icon | English | German | group
 #   source  hm (HumanMed; when missing) · hra <files> (HuBMAP Human Reference Atlas) · pdb <entry> (RCSB Protein Data Bank)
-#   whole   ids of the Baukasten the whole picture is about
+#   whole   ids of the Konsole the whole picture is about
 #   fact    English | German
 #   parts   P: = the following ids belong to reproductive-system/ and so on (letters in tools/bodies.py)
-#           id                              a part with its own id; its names come from the Baukasten texts
+#           id                              a part with its own id; its names come from the Konsole texts
 #           id=pieces                       the same, with the pieces of the file it consists of
 #           key:English:German[:id]=pieces  a part with names of its own (_ is a space); without an id it belongs to the first id of "whole"
 #           pieces in pdb files: #3 entity, #1-44, #1:20-90 with residues, A chain, A:20-90, A/HEM a molecule in a chain
-# After a change: python3 tools/bodies.py <datasets of the Baukasten texts>, then the model tool named under "source", then node tools/links.js
+# After a change: python3 tools/bodies.py <datasets of the Konsole texts>, then the model tool named under "source", then node tools/links.js
 
 arteries | 🩸 | Arteries of the body | Arterien des Körpers | vessels
   whole C:arterial_tree C:vascular_tree C:cardiovascular_system

@@ -1,5 +1,5 @@
 // Written by tools/bodies.py from tools/bodies.txt: do not change by hand.
-// Each part: key, English name, German name, id in the Baukasten, colour.
+// Each part: key, English name, German name, id in the Konsole, colour.
 export const BODIES = {
   arteries:{en:"Arteries of the body", de:"Arterien des Körpers", group:'vessels', source:'hm',
     fact:["The aorta is the widest artery: about as thick as a garden hose. From it blood reaches every part of the body.", "Die Aorta ist die dickste Schlagader: etwa so weit wie ein Gartenschlauch. Von ihr aus erreicht das Blut jeden Teil des Körpers."],
