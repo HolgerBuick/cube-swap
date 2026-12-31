@@ -7,6 +7,7 @@ export function initSticks(box, values, changed){
   const first = {...values};
   const read = key => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
   const paints = [], saved = read(KEY);                       // (also kept here, should the browser store nothing)
+  addEventListener('hb-stand', e => { if (e.detail.keys.includes(KEY)) Object.assign(saved, read(KEY)); });   // from another device (stand.js)
   for (const stick of box.querySelectorAll('.stick')){
     const pad = stick.querySelector('.pad'), knob = pad.firstElementChild, {x:kx, y:ky} = stick.dataset, REACH = 33;      // REACH: percent of the pad from its middle
     const paint = () => { const x = values[kx]*2 - 1, y = values[ky]*2 - 1, f = Math.max(Math.abs(x), Math.abs(y))/(Math.hypot(x, y) || 1);

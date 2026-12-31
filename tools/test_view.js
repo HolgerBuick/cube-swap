@@ -3,8 +3,11 @@ const {chromium} = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), SHOTS = process.env.SHOTS, TYPES = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.webp':'image/webp'};
 const FRAME = '<!doctype html><meta name="viewport" content="width=device-width"><style>body{margin:0}iframe{border:0;width:100%;height:100vh}</style><iframe></iframe><script>said=[];onmessage=e=>said.push(e.data);frames_=document.querySelector("iframe");frames_.src="/"+location.hash</script>';
+// as on GitHub Pages: /baukasten/ is the neighbouring project (what all apps share)
+const from = u => u.startsWith('/baukasten/') ? [path.join(ROOT, '../baukasten'), u.slice(10)] : [ROOT, u];
 const server = http.createServer((q, a) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/frame'){ a.writeHead(200, {'content-type':'text/html'}); return a.end(FRAME); }
-  const f = path.join(ROOT, u.replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { if (e || !f.startsWith(ROOT + path.sep)){ a.writeHead(404); return a.end(); } a.writeHead(200, {'content-type':TYPES[path.extname(f)] || 'application/octet-stream'}); a.end(d); }); });
+  const [root, rest] = from(u);
+  const f = path.join(root, rest.replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { if (e || !f.startsWith(root + path.sep)){ a.writeHead(404); return a.end(); } a.writeHead(200, {'content-type':TYPES[path.extname(f)] || 'application/octet-stream'}); a.end(d); }); });
 let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : 'FAIL ') + n + (ok ? '' : '  ' + x)); if (!ok) failed++; };
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${server.address().port}/`;

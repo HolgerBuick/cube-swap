@@ -13,8 +13,9 @@
 <meta name="apple-mobile-web-app-title" content="Cube Swap">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
-<script src="aussehen.js"></script>
-<script src="menue.js"></script>
+<script src="/baukasten/aussehen.js"></script>
+<script src="/baukasten/stand.js" data-app="cubeswap"></script>
+<script src="/baukasten/menue.js"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -1840,12 +1841,21 @@ const pwa = initPwa({toast, SCANS, save:() => saveGame(), inProgress:() => gameI
 const {offlineLabel, checkForUpdate} = pwa;
 const gameInProgress = () => moves > 0 && !solved;
 /* ---------- keep the game when the phone discards the page in the background ---------- */
+// The game also travels to the player's other devices (stand.js in the Baukasten). Written only when something happened here:
+// an idle cube must not put its older game over the newer one from another device. The clock alone is not "something happened".
+let savedSig = null;                                                  // what this page last wrote or took over
+const sigOf = text => { try { const {elapsed, ...rest} = JSON.parse(text); return JSON.stringify(rest); } catch { return null; } };
+function gameText(){
+  const base = {mode: curMode(), motif: motifPref, glass: glassMode, preview: previewOn};
+  return JSON.stringify(
+    {...base, glass: solved && preGlass ? preGlass : glassMode, level, size: GRID, shown: shownMotif, seed: genSeed, mix: puzzle && puzzle.mix, daily: puzzle && puzzle.daily, par, elapsed: Math.round(elapsed), scored, partial: puzzle && puzzle.partial, ownSettings, state, moves, solved, history: freeze(history.slice(-40)), soff: freeze(SOFF), rots: cubes.map(c => c.userData.rot.toArray())});
+}
 function saveGame(){
   if (!shownMotif || pending || viewing) return;                               // while a new puzzle is prepared the last saved one stays valid
   try {
-    const base = {mode: curMode(), motif: motifPref, glass: glassMode, preview: previewOn};
-    localStorage.setItem('cubeswap-save', JSON.stringify(
-      {...base, glass: solved && preGlass ? preGlass : glassMode, level, size: GRID, shown: shownMotif, seed: genSeed, mix: puzzle && puzzle.mix, daily: puzzle && puzzle.daily, par, elapsed: Math.round(elapsed), scored, partial: puzzle && puzzle.partial, ownSettings, state, moves, solved, history: freeze(history.slice(-40)), soff: freeze(SOFF), rots: cubes.map(c => c.userData.rot.toArray())}));
+    const text = gameText(), sig = sigOf(text), stored = localStorage.getItem('cubeswap-save'), first = savedSig === null;
+    if (stored && sigOf(stored) !== sig && (first || sig === savedSig)){ savedSig = sig; return; }
+    savedSig = sig; localStorage.setItem('cubeswap-save', text);
   } catch {}
 }
 setInterval(saveGame, 2000);
@@ -2059,19 +2069,31 @@ try {                                                     // coming back from an
 } catch {}
 try { if (localStorage.getItem('cubeswap-size') === '2') sizePref = 2; } catch {}
 let savedGame = null;
-try { savedGame = JSON.parse(localStorage.getItem('cubeswap-save') || 'null'); } catch {}
-if (savedGame && !(Array.isArray(savedGame.state) && savedGame.state.length === (savedGame.size || 3)**3 && new Set(savedGame.state).size === savedGame.state.length)) savedGame = savedGame && {...savedGame, state: null};
-if (savedGame){
+function readSaved(){
+  try { savedGame = JSON.parse(localStorage.getItem('cubeswap-save') || 'null'); } catch {}
+  if (savedGame && !(Array.isArray(savedGame.state) && savedGame.state.length === (savedGame.size || 3)**3 && new Set(savedGame.state).size === savedGame.state.length)) savedGame = savedGame && {...savedGame, state: null};
+  if (!savedGame) return;
   if (savedGame.mode) setMode(savedGame.mode, true);
   level = savedGame.level || level; motifPref = savedGame.motif || motifPref;
   if (savedGame.glass) setGlassMode(savedGame.glass);
   previewOn = savedGame.preview !== false; $('pvbox').classList.toggle('off', !previewOn);
+  if (savedGame.ownSettings) ownSettings = savedGame.ownSettings;
 }
+readSaved();
+const resume = g => newLevel(g && g.state ? g : null).then(ok => { if (ok && g && g.state && moves > 0 && isSolved()) checkWin(g.solved); });
+// Something came from another device: take it over. A game on this screen is replaced only if nothing was moved since it was last saved.
+addEventListener('hb-stand', e => {
+  if (e.detail.keys.includes('cubeswap-done')){ try { for (const m of JSON.parse(localStorage.getItem('cubeswap-done') || '[]')) doneMotifs.add(m); } catch {} }
+  if (!e.detail.keys.includes('cubeswap-save') || viewing || embedded || pending || duel || tour.on || !shownMotif) return;
+  const stored = sigOf(localStorage.getItem('cubeswap-save'));
+  if (!stored || stored === savedSig || sigOf(gameText()) !== savedSig) return;   // nothing new, or a move made here that is not saved yet
+  savedSig = null;
+  readSaved(); resume(savedGame);
+});
 root.visible = false; place(); refresh();                          // nothing to see until the first picture is ready
 const query = new URLSearchParams(location.search), linked = P.readCode(query.get('p'), ALL_MOTIFS), beat = parseInt(query.get('beat'), 10);
 if (query.has('p')) history_.replaceState(null, '', pageUrl);        // a reload goes on with the saved game
 const inSave = savedGame && savedGame.state && savedGame.moves > 0 && !savedGame.solved;
-if (savedGame && savedGame.ownSettings) ownSettings = savedGame.ownSettings;
 if (linked && (!inSave || confirm(t('Open the shared puzzle? The one you were playing is replaced.')))){
   playPuzzle(linked).then(ok => { if (ok && beat > 0) toast(t(beat === 1 ? 'To beat: 1 move' : 'To beat: {n} moves', {n:beat})); });
 } else if (viewing){
@@ -2079,7 +2101,7 @@ if (linked && (!inSave || confirm(t('Open the shared puzzle? The one you were pl
   motifPref = bk.wanted() || (ALL_MOTIFS.includes(last) ? last : savedGame && ALL_MOTIFS.includes(savedGame.shown) ? savedGame.shown : 'heartparts'); newLevel();
 } else if (bk.wanted() && !inSave && !(savedGame && savedGame.shown === bk.wanted())){
   motifPref = bk.wanted(); newLevel();
-} else newLevel(savedGame && savedGame.state ? savedGame : null).then(ok => { if (ok && savedGame && savedGame.state && moves > 0 && isSolved()) checkWin(savedGame.solved); });
+} else resume(savedGame);
 frame();
 let tourSeen = false; try { tourSeen = !!localStorage.getItem('cubeswap-tour'); } catch {}
 bk.start({look:followLook, part:key => { const list = partsHere(), k = list ? list.findIndex(p => p.key === key) + 1 : 0; if (k){ partsOn = true; listOpen = false; pickPart(k, true); } }, motif:() => shownMotif, inProgress:() => shownMotif ? gameInProgress() : inSave && !viewing,

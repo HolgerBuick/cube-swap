@@ -3,9 +3,12 @@ const {chromium} = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const TYPES = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.webp':'image/webp', '.png':'image/png', '.webmanifest':'application/manifest+json'};
+// as on GitHub Pages: /baukasten/ is the neighbouring project (what all apps share)
+const from = u => u.startsWith('/baukasten/') ? [path.join(ROOT, '../baukasten'), u.slice(10)] : [ROOT, u];
 const server = http.createServer((req, res) => {
-  const f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
-  fs.readFile(f, (err, data) => { if (err || !f.startsWith(ROOT + path.sep)){ res.writeHead(404); return res.end(); } res.writeHead(200, {'content-type':TYPES[path.extname(f)] || 'application/octet-stream'}); res.end(data); });
+  const [root, rest] = from(decodeURIComponent(req.url.split('?')[0]));
+  const f = path.join(root, rest.replace(/\/$/, '/index.html'));
+  fs.readFile(f, (err, data) => { if (err || !f.startsWith(root + path.sep)){ res.writeHead(404); return res.end(); } res.writeHead(200, {'content-type':TYPES[path.extname(f)] || 'application/octet-stream'}); res.end(data); });
 });
 let failed = 0;
 const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (extra ? '  ' + extra : '')); if (!ok) failed++; };
