@@ -8,6 +8,7 @@
 
 ## Gehört zur Konsole
 **Vertrag** (Konsole, `VERTRAG.md`, „Die Konsole und ihre Apps“): Diese App läuft auch allein, wird aber zuerst für die Konsole entworfen und geprüft. Fertig ist sie erst, wenn sie dort läuft.
+**Daten ergänzen** (Texte, Bilder, Videos, Ton, Modelle, Aufnahmen): erst `DATEN.md` in der Konsole (`HolgerBuick/baukasten`) lesen. Dort stehen die Schritte, was in den anderen Apps nachzuziehen ist, und was noch fehlt.
 
 Cube Swap ist auch eine App in der Konsole (Repo `holgerbuick/baukasten`, Vertrag dort in `VERTRAG.md`, „Fremde Seiten“ und „Gemeinsame Bedienung“). Das benutzt die Konsole; wer es ändert, prüft dort mit `python3 tests/bezuege.py`:
 
