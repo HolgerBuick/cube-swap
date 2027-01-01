@@ -4,7 +4,8 @@ import re,os,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import bodies
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
-s=open(ROOT+'/index.html').read(); L=[m for m in re.findall(r"'([a-z0-9]+)'",re.search(r"const MOTIFS = \[(.*?)\]",s).group(1)) if m not in ('mix','photo')]+list(bodies.read())      # as in index.html
+s=open(ROOT+'/index.html').read(); M=re.search(r"const MOTIFS = \[(.*?)\]",s).group(1)
+L=[x for m,spread in re.findall(r"'([a-z0-9]+)'|(\.\.\.Object\.keys\(BODIES\))",M) for x in (list(bodies.read()) if spread else [m]) if x not in ('mix','photo')]      # the order of index.html
 S=150;N=8;R=-(-len(L)//N);W=Image.new('RGB',(S*N,S*R),(0x16,0x1d,0x33))
 old=Image.open(ROOT+'/icons/motifs.webp').convert('RGB')
 for i,m in enumerate(L):
