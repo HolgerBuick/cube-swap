@@ -52,7 +52,8 @@ export async function initBaukasten(isScan){
   const size = on => { if (big === on) return; big = on; text.hidden = !on; say('platz', {ganz:on}); };
   text.onclick = () => { declined = true; size(false); };
   const rest = () => { declined = false; size(false); };
-  addEventListener('hashchange', () => {
+  addEventListener('hashchange', e => {
+    if (e.oldURL.endsWith('#')) told = null;                     // chosen once more in the Konsole: show it again, it may have been unmarked here
     const id = inAddress();
     if (!id || !g || id === told) return;                       // the Konsole only repeats what was tapped here (the eye of a head scan stays in the head)
     told = null; show(id, g.inProgress());
