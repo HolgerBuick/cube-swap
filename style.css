@@ -271,7 +271,7 @@ body:has(#organ:not([hidden])) #sticks{z-index:60;bottom:calc(env(safe-area-inse
 #oline{width:min(340px,80vw);height:8px;border-radius:4px;background:#ffffff24;overflow:hidden} #oline i{display:block;height:100%;width:0;background:#7fb2ff;transition:width .2s}
 #owhat{min-height:1.3em;opacity:.8}
 /* which puzzle: the cube, or the real parts */
-#pick{box-sizing:border-box;width:min(380px,92vw);padding:12px 14px 14px;border:1px solid #ffffff30;border-radius:16px;background:#10172bfa;color:#dfe8f2}
+#pick{box-sizing:border-box;width:min(380px,92vw);padding:12px 14px 14px;border:1px solid #ffffff30;border-radius:12px;background:#10172bfa;color:#dfe8f2}
 #pick::backdrop{background:#0a0e1a9c}
 #pick .hb-kopf{display:flex;align-items:center;justify-content:space-between;gap:10px} #pick h3{margin:0;font-size:18px} #pick p{margin:2px 0 10px;font-size:13px;opacity:.7}
 #pick > button{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;margin-top:8px;padding:12px 14px;text-align:left;font:inherit;color:inherit;background:#0d1420;border:1px solid #ffffff2b;border-radius:12px;cursor:pointer}
