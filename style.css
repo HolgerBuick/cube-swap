@@ -240,3 +240,17 @@ body.choice #parts{top:calc(env(safe-area-inset-top) + 120px)}
 /* die Bühne bleibt dunkel, also auch die Leiste darauf */
 html[data-theme=light] #tools{background:#161d2fe6;border-color:#ffffff1c}
 #tools > div.ibtn{border-color:transparent;background:transparent}#tools > div.ibtn:hover{background:#ffffff14}
+
+/* puzzle from the real parts (js/organ.js): a screen of its own over everything, the stage stays dark */
+#organ{position:fixed;inset:0;z-index:50;background:#0b0f1a;color:#dfe8f2;-webkit-user-select:none;user-select:none}
+#organ[hidden]{display:none}
+#organ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#ohead{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;pointer-events:none}
+#ohead select,#ohead button,#obar button{pointer-events:auto;box-sizing:border-box;min-height:44px;font:inherit;font-size:14px;color:#dfe8f2;background:#0d1420f0;border:1px solid #ffffff2b;border-radius:12px;padding:7px 13px}
+#ohead select{min-width:0;flex:1 1 0;max-width:320px} #ohead #oclose{flex:none;width:44px;padding:0;border-radius:50%}
+#oinfo{width:100%;text-align:center;font-size:18px} #oname{display:block} #ocount{font-size:13px;opacity:.65}
+#ofoot{position:absolute;left:0;right:0;bottom:0;padding:0 8px calc(env(safe-area-inset-bottom) + 8px);pointer-events:none}
+#obar{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#obar button[hidden]{display:none} #obar button:disabled{opacity:.4} #obar button[aria-pressed=true]{color:#ffb866;border-color:#ffb866}
+#ocredit{margin-top:6px;font-size:10px;line-height:1.3;text-align:center;opacity:.45} #ocredit a{pointer-events:auto;color:inherit}
+#parts .apart{color:#ffb866;border-color:#ffb86688}

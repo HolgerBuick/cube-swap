@@ -6,6 +6,9 @@ export function setLang(l){ try { localStorage.setItem('cubeswap-lang', l); } ca
 export const missing = new Set();                       // texts that were asked for but have no translation (for the test)
 
 const DE = {
+  'Puzzle from the real parts':'Puzzle aus den echten Teilen', 'Take apart':'Zerlegen', 'Model':'Modell', 'Hint':'Tipp', 'Later':'Später', 'Put in':'Einsetzen', 'Turn':'Drehen', 'Tip over':'Kippen',
+  'Turned pieces':'Auch verdreht', 'Start over':'Von vorn', 'Done! Every part is in its place.':'Geschafft! Alle Teile sind an ihrem Platz.', 'Loading …':'Lädt …', 'Could not load. Is there a connection?':'Konnte nicht laden. Besteht eine Verbindung?',
+  'Drag the part to its place.':'Zieh das Teil an seinen Platz.', 'Right place, but still turned.':'Richtiger Ort, aber noch verdreht.',
   'Lungs':'Lunge', 'Kidneys':'Nieren', 'Eye':'Auge', 'Names of the parts':'Namen der Teile', 'Tap a name or a part – while the names are shown, a tap does not swap':'Name oder Teil antippen – solange die Namen an sind, tauscht Tippen nicht',
   'Cerebrum':'Großhirn', 'Cerebellum':'Kleinhirn', 'Brainstem':'Hirnstamm', 'Corpus callosum':'Balken (Corpus callosum)', 'Thalamus':'Thalamus', 'Basal ganglia':'Basalganglien', 'Hippocampus':'Hippocampus',
   'Lateral ventricles':'Seitenventrikel', 'Third ventricle':'Dritter Ventrikel', 'Fourth ventricle':'Vierter Ventrikel',

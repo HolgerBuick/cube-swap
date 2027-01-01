@@ -24,6 +24,7 @@
   <div class="hb-kopf"><b class="hb-titel">Cube Swap</b><button type="button" class="hb-zu" aria-label="Close">✕</button></div>
   <button id="gamebtn"><svg viewBox="0 0 24 24"><path d="M9 4.5h2.2a1.8 1.8 0 1 1 3.6 0H19v5.2a1.8 1.8 0 1 0 0 3.6V19H5v-4.2a1.8 1.8 0 1 1 0-3.6V4.5z"/></svg><span id="gametxt">Puzzle game: on</span></button>
   <div id="lvlrow"><svg viewBox="0 0 24 24"><path d="M4 20V14M10 20V9M16 20V5M22 20H2"/></svg><span>Level</span><button id="lvdn" aria-label="Easier">−</button><b id="lvtxt">1</b><button id="lvup" aria-label="Harder">+</button></div>
+  <button id="organbtn"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 6l6 2-2 6-6-2zM6 14l5 2-2 5-5-2zM15 17h5v4h-5z"/></svg>Puzzle from the real parts</button>
   <button id="newpuz"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3.5V8h-4.5"/></svg>New puzzle</button>
   <button id="daily"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg><span id="dailytxt">Puzzle of the day</span></button>
   <button id="albumbtn"><svg viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6"/></svg>Album</button>
@@ -231,6 +232,7 @@ import { initPwa, pageUrl, saveData } from './js/pwa.js';
 import { initBaukasten, embedded } from './js/baukasten.js';
 import { PARTS, partsMat, useGrid, uSel, partCentre, addPlaces, unpackGrid, partAt, partBehind, partGrid} from './js/parts.js';
 import { makeVolume } from './js/volume.js';
+import { initOrgan } from './js/organ.js';
 import { SP, SIZE, CR, GRID, setGrid } from './js/consts.js';
 import { brainMat, makePattern, basePattern, unpackCells } from './js/motifs.js';
 import { MATERIALS, generate } from './js/generate.js';
@@ -1347,6 +1349,7 @@ function paintParts(){
   const name = paint(mk('name' + (k ? ' on' : ''), '', () => { listOpen = !listOpen; paintParts(); }), k ? list[k-1] : null);
   name.id = 'partsname'; name.append(Object.assign(document.createElement('span'), {textContent:k ? t(list[k-1].name) : t('{n} parts', {n:list.length})}), Object.assign(document.createElement('i'), {textContent:listOpen ? '▴' : '▾'})); name.setAttribute('aria-expanded', listOpen);
   row.replaceChildren(...k ? [mk('step', '‹', step(-1), 'Previous part'), name, mk('step', '›', step(1), 'Next part'), mk('allback', '✕ ' + t('Unselect'), () => { listOpen = false; pickPart(0); })] : [name]);
+  if (!k && apartable(shownMotif)) row.append(mk('apart', t('Take apart'), () => openOrgan(), 'Puzzle from the real parts'));
   if (k && readAt){ const a = document.createElement('a'); a.href = readAt; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t('Read about it ›'); row.append(a); }
   all.hidden = !listOpen; if (!listOpen) return;
   const top = all.scrollTop;
@@ -1361,6 +1364,15 @@ function pickPart(k, told){ wakeTop();                        // k: place in the
   if (k && !told){ midAt = performance.now() + 420; ownTurn = true; lookSaid = ''; } else midAt = 0;
 }
 function setParts(on){ partsOn = on; if (!on) uSel.value = 0; touch(); paintParts(); }
+/* ---------- puzzle from the real parts (js/organ.js): every scanned surface whose parts have names ---------- */
+const apartable = m => !!SCANS[m] && !SCANS[m].vol && !SCANS[m].relief && !!PARTS[m];
+let organ = null;
+function openOrgan(){
+  organ ||= initOrgan({models:ALL_MOTIFS.filter(apartable).map(id => ({id, name:MOTIF_NAME[id]})).sort((a, b) => a.name.localeCompare(b.name, lang)),
+    load:async id => { const S = SCANS[id], file = await download(S.file, () => {}); return {buf:S.packed ? await unpackBody(file) : file, rot:S.rot, parts:PARTS[id], credit:S.credit}; }});
+  listOpen = false; paintParts(); endTour(); organ.open(shownMotif);
+}
+$('organbtn').onclick = openOrgan;
 $('partsbtn').onclick = () => { setParts(!partsOn); if (partsOn && !solved) toast(t('Tap a name or a part – while the names are shown, a tap does not swap')); };
 function showCredit(m){ updateScanUI(m); const s = SCANS[m]; if (s && scanGeoms[m]){ $('credit').innerHTML = s.credit; $('credit').style.opacity = .45; } else $('credit').innerHTML = ''; }
 // a long credit needs several lines on a narrow screen: then the buttons (and what stands above them) move up
@@ -2122,7 +2134,7 @@ bk.start({look:followLook, part:key => { const list = partsHere(), k = list ? li
   tile:m => { const b = document.createElement('button'); b.innerHTML = '<i></i><span></span>'; b.firstChild.style.backgroundPosition = spriteAt(m); b.lastChild.textContent = MOTIF_NAME[m]; return b; }});
 if (!tourSeen && !embedded && !viewing) setTimeout(function go(){ let closed = false; try { closed = !!localStorage.getItem('cubeswap-tour'); } catch {} if (!closed && !tour.on) pending ? setTimeout(go, 300) : startTour(); }, 1200);
 // debug / test hook
-window.__game = {setPlaneMode, setDepth, shell, ball, globe, ballPos, look, cutBall, cutZ, inCut, get ballOn(){return ballOn}, get ballR(){return ballR}, get ballMove(){return ballMove}, get planeOn(){return planeOn}, get sliceReady(){return !!(pictured && pictured.data)}, partGrid, uSel, get viewing(){return viewing}, setViewing, get living(){return living}, get pull(){return pull}, layerOf, layersAt, pickHit, screenAxis, get dist(){return dist}, get grabSet(){return grabSet}, mark, SOFF, V, root, get pending(){return pending}, get nextUp(){return nextUp}, get workerOK(){return workerOK}, full, get slowMs(){return slowMs}, renderer, touch, get rotDrag(){return rotDrag}, setSuper, setMode, get superMode(){return superMode}, get rubikMode(){return rubikMode}, get layerTurn(){return layerTurn}, startTurn, commitTurn, rubikScramble, ROT24, isId, wrongRot, updateRotDrag, finishRotDrag, tour, startTour, endTour, checkForUpdate, get updateReady(){return pwa.updateReady}, makePattern, basePattern, get previewOn(){return previewOn}, pRoot, tryMerge, pickCube, slotDisp, get history(){return history}, get twoMode(){return twoMode}, missing, get puzzle(){return puzzle}, playPuzzle, get moves(){return moves}, get solved(){return solved}, get state(){return state;}, get grid(){return GRID}, slots, layerKind, wholeTurn, settleWholeTurn, scanGeoms, solveNow(){state=ALL();place();refresh();}, swapSlots, slice, applySlice, select, isSolved, cubes, camera, root};
+window.__game = {openOrgan, get organ(){ return organ; }, setPlaneMode, setDepth, shell, ball, globe, ballPos, look, cutBall, cutZ, inCut, get ballOn(){return ballOn}, get ballR(){return ballR}, get ballMove(){return ballMove}, get planeOn(){return planeOn}, get sliceReady(){return !!(pictured && pictured.data)}, partGrid, uSel, get viewing(){return viewing}, setViewing, get living(){return living}, get pull(){return pull}, layerOf, layersAt, pickHit, screenAxis, get dist(){return dist}, get grabSet(){return grabSet}, mark, SOFF, V, root, get pending(){return pending}, get nextUp(){return nextUp}, get workerOK(){return workerOK}, full, get slowMs(){return slowMs}, renderer, touch, get rotDrag(){return rotDrag}, setSuper, setMode, get superMode(){return superMode}, get rubikMode(){return rubikMode}, get layerTurn(){return layerTurn}, startTurn, commitTurn, rubikScramble, ROT24, isId, wrongRot, updateRotDrag, finishRotDrag, tour, startTour, endTour, checkForUpdate, get updateReady(){return pwa.updateReady}, makePattern, basePattern, get previewOn(){return previewOn}, pRoot, tryMerge, pickCube, slotDisp, get history(){return history}, get twoMode(){return twoMode}, missing, get puzzle(){return puzzle}, playPuzzle, get moves(){return moves}, get solved(){return solved}, get state(){return state;}, get grid(){return GRID}, slots, layerKind, wholeTurn, settleWholeTurn, scanGeoms, solveNow(){state=ALL();place();refresh();}, swapSlots, slice, applySlice, select, isSolved, cubes, camera, root};
 </script>
 </body>
 </html>

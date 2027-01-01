@@ -40,6 +40,10 @@ A transparent 3×3×3 cube puzzle in HTML + JavaScript (Three.js, bundled in `ve
 
 Run locally: `python3 -m http.server` and open http://localhost:8000 · Test: `node tools/test.js` (needs Playwright)
 
+## Puzzle from the real parts
+
+A body model can also be taken apart into the parts it knows and put together again, one part at a time, as in HumanMed (menu ⋯, or "Take apart" beside the list of the parts; `js/organ.js`, a screen of its own). Every scanned surface with named parts is offered; the CT and MRI scans are not (their parts are voxels, not surfaces). Nothing of it is saved yet.
+
 ## Names of the parts
 
 The game can be switched off (⋯ menu, or 🧩 below the picture): then a picture is whole from the start, nothing is mixed, flies in or is counted; `setViewing` in `index.html`. Inside the Konsole that is the default, on its own the game is. Each remembers its own choice.
