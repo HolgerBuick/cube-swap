@@ -82,12 +82,14 @@ export function initOrgan({models, load}){
   addEventListener('resize', resize);
 
   /* ---------- the loose part ---------- */
-  // It hangs close before the camera (never hidden inside the body), made smaller so that it looks as large as it is; tiny ones larger.
+  // It hangs close before the camera (never hidden inside the body) and has a zoom of its own: zooming the body leaves it as it is. It looks
+  // as large as it would in the whole view (tiny ones larger); only while it is moved, as large as its place in the body, to fit it in.
   function hold(){
     const p = sel; if (!p?.loose) return;
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2)), d = view.dist, near = .4, H = canvas.clientHeight || 1;
-    const px = Math.max(1, p.mass*H/(2*d*tan)), f = drag?.moved || two?.moved ? 1 : Math.min(Math.max(1, 90/px), H*.24/px);
-    hand.position.set(p.at.x*near*tan*camera.aspect, p.at.y*near*tan, -near); hand.scale.setScalar(f*near/d); hand.updateMatrixWorld(true);
+    const px = Math.max(1, p.mass*H/(2*view.fit*tan)), rest = Math.min(Math.max(1, 90/px), H*.24/px)*p.zoom/view.fit;
+    const moving = drag?.moved && !turning || two?.carried;
+    hand.position.set(p.at.x*near*tan*camera.aspect, p.at.y*near*tan, -near); hand.scale.setScalar((moving ? 1/d : rest)*near); hand.updateMatrixWorld(true);
   }
   // a part turned like its place in the body: it hangs on the camera, so that is the view turned back
   const straight = () => camera.quaternion.clone().invert();
@@ -100,7 +102,7 @@ export function initOrgan({models, load}){
   function take(p){
     drop(hand); showShadow(null); if (sel) sel.loose = null; sel = p; turning = false;
     if (p){
-      p.loose = solid(p); p.at = new THREE.Vector2(0, -.47); hand.add(p.loose);
+      p.loose = solid(p); p.at = new THREE.Vector2(0, -.47); p.zoom = 1; hand.add(p.loose);
       // without the turned pieces it is held as seen from the front
       if (hard) p.loose.quaternion.setFromAxisAngle(new THREE.Vector3().setComponent(rand(3), 1), (1 + rand(3))*Math.PI/2); else p.loose.quaternion.copy(straight());
       hold();
@@ -245,7 +247,7 @@ export function initOrgan({models, load}){
     if (drag){ drag = null; showShadow(null); hold(); }
     const m = between(), part = [m, m.a, m.b].some(p => onLoose(p.x, p.y));
     for (const f of [m.a, m.b]){ f.x0 = f.x; f.y0 = f.y; }
-    two = {part, d:m.d, ang:m.ang, x:m.x, y:m.y, going:false, zoom:false, roll:false, moved:false, turned:false, queued:false};
+    two = {part, d:m.d, ang:m.ang, x:m.x, y:m.y, going:false, zoom:false, roll:false, moved:false, turned:false, carried:false, queued:false};
   }
   // once per frame: the browser reports the two fingers one after the other
   function twoStep(){
@@ -261,11 +263,14 @@ export function initOrgan({models, load}){
     if (!two.zoom && Math.abs(m.d - two.d) > Math.max(14, two.d*.1)){ two.zoom = true; two.d = m.d; }
     if (!two.roll && Math.abs(wrap(m.ang - two.ang)) > .14 && Math.abs(wrap(m.ang - two.ang))*m.d/2 > 10){ two.roll = true; two.ang = m.ang; }
     const turn = two.roll ? wrap(m.ang - two.ang) : 0, was = view.dist;
-    if (two.zoom) view.dist = clampDist(view.dist*two.d/m.d);
+    if (two.zoom && !two.part) view.dist = clampDist(view.dist*two.d/m.d);
     if (two.part && sel?.loose){
+      if (two.zoom) grow(m.d/two.d);
       if (turn && hard){ sel.loose.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -turn)); two.turned = true; }
       const r = canvas.getBoundingClientRect(), dx = m.x - two.x, dy = m.y - two.y;
       if (!two.moved && Math.hypot(dx, dy) > 8) two.moved = true;
+      two.far = (two.far || 0) + (two.moved ? Math.hypot(dx, dy) : 0);
+      two.carried = !two.zoom && (two.carried || two.far > 24);      // slid, not pinched: shown as large as its place
       if (two.moved){ sel.at.x += dx/r.width*2; sel.at.y -= dy/r.height*2; }
     }
     if (two.part){ if (two.moved){ two.x = m.x; two.y = m.y; } }
@@ -294,8 +299,9 @@ export function initOrgan({models, load}){
     draw();
   }
   const clampDist = d => Math.max(view.fit*.35, Math.min(view.fit*1.6, d));
+  const grow = f => { sel.zoom = Math.max(.4, Math.min(4, sel.zoom*f)); };
   const zoom = f => { view.dist = clampDist(view.dist*f); look(); };
-  canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY*.0012)); }, {passive:false});
+  canvas.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(e.deltaY*.0012); if (onLoose(e.clientX, e.clientY)){ grow(1/f); hold(); draw(); } else zoom(f); }, {passive:false});
 
   q('omodel').onchange = e => choose(e.target.value);
   q('ohint').onclick = () => { const p = sel; if (!p) return; showShadow(p); setTimeout(() => { if (!drag && sel === p) showShadow(null); }, 1800); };
