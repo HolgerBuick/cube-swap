@@ -36,6 +36,7 @@ export const FACTS = {
   face:["The muscles of the face are attached to the skin: that is why it shows what you feel.", "Die Gesichtsmuskeln setzen an der Haut an: Darum sieht man dir an, was du fühlst."],
   ctchest:["In this window the lungs look almost black: they are full of air.", "In dieser Einstellung sehen die Lungen fast schwarz aus: Sie sind voller Luft."],
   ctpelvis:["The dark oval above the pubic bone is the bladder, filled with urine.", "Das dunkle Oval über dem Schambein ist die Harnblase, gefüllt mit Urin."],
+  ctknee:["The kneecap sits inside the tendon of the big thigh muscle and glides in a groove of the thigh bone.", "Die Kniescheibe liegt in der Sehne des großen Oberschenkelmuskels und gleitet in einer Rinne des Oberschenkelknochens."],
   ctspine:["Between two vertebrae lies an intervertebral disc: on CT it looks darker than bone.", "Zwischen zwei Wirbeln liegt eine Bandscheibe: Im CT ist sie dunkler als Knochen."],
   ctbelly:["For a CT of the belly a contrast agent is often given: then vessels and organs shine more brightly.", "Für ein CT vom Bauch gibt man oft ein Kontrastmittel: Dann leuchten Adern und Organe heller."],
   octopus:["An octopus has three hearts and blue blood.", "Ein Krake hat drei Herzen und blaues Blut."],

@@ -128,6 +128,7 @@ export const PARTS = {
     part('iliac_artery', 'Iliac artery', C+'common_iliac_artery', [.98,.45,.3]), part('iliac_vein', 'Iliac vein', C+'common_iliac_vein', [.35,.6,.95]),
     part('iliopsoas', 'Hip flexor (iliopsoas)', M+'iliopsoas', [.85,.5,.45]), part('gluteus_maximus', 'Gluteus maximus', M+'gluteus_maximus', [.8,.3,.4]), part('gluteus_medius', 'Gluteus medius', M+'gluteus_medius', [.65,.3,.5]), part('gluteus_minimus', 'Gluteus minimus', M+'gluteus_minimus', [.95,.6,.7]),
     part('erector_spinae', 'Back muscles', M+'erector_spinae', [.7,.35,.35])],
+  ctknee:[part('femur', 'Thigh bone', K+'femur', BONE), part('tibia', 'Shin bone', K+'tibia', [.88,.8,.66]), part('fibula', 'Fibula', K+'fibula', [.75,.8,.62]), part('patella', 'Kneecap', K+'patella', [.95,.72,.45])],
   ctspine:[part('thoracic_vertebrae', 'Thoracic vertebrae', K+'thoracic_vertebrae', [.75,.82,.6]), part('lumbar_vertebrae', 'Lumbar vertebrae', K+'lumbar_vertebrae', [.6,.75,.85]), part('sacrum', 'Sacrum', K+'sacrum', [.95,.72,.5]),
     part('spinal_cord', 'Spinal cord', N+'spinal_cord', [.98,.85,.35]), part('ribs', 'Ribs', K+'ribs', BONE), part('erector_spinae', 'Back muscles', M+'erector_spinae', [.7,.35,.35]), part('iliopsoas', 'Hip flexor (iliopsoas)', M+'iliopsoas', [.85,.5,.45]),
     part('kidney', 'Kidney', U+'kidney', [.72,.32,.4]), part('aorta', 'Aorta', C+'aorta', [.95,.2,.15]), part('inferior_vena_cava', 'Inferior vena cava', C+'inferior_vena_cava', [.2,.4,.75]), part('liver', 'Liver', D+'liver', [.62,.24,.2]), part('spleen', 'Spleen', I+'spleen', [.55,.3,.55])],

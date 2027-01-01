@@ -10,14 +10,14 @@ export function initPwa(g){
 const {toast, SCANS} = g;
 let swReg = null;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(r => swReg = r).catch(() => {});
-// The scans are big (about 89 MB): an installed app fetches them for offline use by itself, in the browser only on request.
+// The scans are big (about 93 MB): an installed app fetches them for offline use by itself, in the browser only on request.
 let offlineBusy = false;
 async function offlineState(){                      // are all scans on the device?
   if (!('caches' in window)) return false;
   for (const k in SCANS) if (!(await caches.match(SCANS[k].file, {ignoreSearch:true}))) return false;
   return true;
 }
-async function offlineLabel(){ if (!offlineBusy) $('offlinetxt').textContent = t(await offlineState() ? 'All pictures work offline ✓' : 'Save all pictures for offline (89 MB)'); }
+async function offlineLabel(){ if (!offlineBusy) $('offlinetxt').textContent = t(await offlineState() ? 'All pictures work offline ✓' : 'Save all pictures for offline (93 MB)'); }
 async function saveOffline(quiet){
   if (offlineBusy) return;
   const reg = await navigator.serviceWorker.ready; if (!reg.active) return;
