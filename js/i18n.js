@@ -122,7 +122,7 @@ for (const b of Object.values(BODIES)) for (const [en, de] of [[b.en, b.de], ...
 Object.assign(DE, {'Organs':'Organe', 'Bones & joints':'Knochen & Gelenke', 'Muscles':'Muskeln', 'Vessels & nerves':'Gefäße & Nerven', 'Molecules of life':'Moleküle des Lebens'});
 DE.Close = 'Schließen';
 Object.assign(DE, {'Puzzle game: on':'Puzzeln: an', 'Puzzle game: off':'Puzzeln: aus (nur ansehen)', 'Play as a puzzle':'Als Puzzle spielen', 'Put together again':'Wieder zusammensetzen', 'Stop this puzzle?':'Dieses Rätsel beenden?',
-  '{n} parts':'{n} Teile', 'Unselect':'Abwählen', 'Scan view':'Scan-Ansicht', '{n} pictures':'{n} Bilder', 'Previous picture':'Voriges Bild', 'Next picture':'Nächstes Bild', 'Previous part':'Voriges Teil', 'Next part':'Nächstes Teil'});
+  '{n} parts':'{n} Teile', 'Unselect':'Abwählen', 'Part colours':'Teilfarben', 'Scan view':'Scan-Ansicht', '{n} pictures':'{n} Bilder', 'Previous picture':'Voriges Bild', 'Next picture':'Nächstes Bild', 'Previous part':'Voriges Teil', 'Next part':'Nächstes Teil'});
 
 export function t(text, vars){
   let out = text;

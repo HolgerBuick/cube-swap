@@ -236,7 +236,7 @@ import { initAlbum } from './js/albumui.js';
 import { initPwa, pageUrl, saveData } from './js/pwa.js';
 import { initBaukasten, embedded } from './js/baukasten.js';
 import { PARTS, partsMat, useGrid, uSel, partCentre, addPlaces, unpackGrid, partAt, partBehind, partGrid} from './js/parts.js';
-import { makeVolume } from './js/volume.js';
+import { makeVolume, scanTexture } from './js/volume.js';
 import { initOrgan } from './js/organ.js';
 import { setMark, tinted } from './js/markcolour.js';
 import { gridMesh } from './js/gridmesh.js';
@@ -1299,10 +1299,11 @@ function recentre(){
   const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov/2)) * Math.min(1, camera.aspect*(innerWidth - 40)/innerWidth));
   distTo = null; dist = ballOn ? ballR/Math.sin(half) : camera.userMin; V.packing = true; vel.x = vel.y = 0; touch(); }
 const SEE_TXT = ['solid slices', 'see-through (dark clear)', 'see-through (bright clear)', 'solid, rainbow colours', 'see-through, rainbow (dark clear)', 'see-through, rainbow (bright clear)', 'your own settings'];
-function applySee(){ touch(); full.pr = full.max; $('seethru').title = t('Scan view: {v}', {v:t(SEE_TXT[seeMode])}); for (const k in volMats){ volMats[k].uniforms.uMode.value = seeMode === OWN ? 3 : seeMode % 3; volMats[k].uniforms.uRainbow.value = seeMode >= 3 && seeMode < OWN ? 1 : 0; } try { localStorage.setItem('cubeswap-see', seeMode); } catch(e){} paintSticks(); paintMark(); }
+function applySee(){ touch(); full.pr = full.max; $('seethru').title = t('Scan view: {v}', {v:t(SEE_TXT[seeMode])}); for (const k in volMats){ volMats[k].uniforms.uMode.value = seeMode === OWN ? 3 : seeMode % 3; volMats[k].uniforms.uRainbow.value = seeMode >= 3 && seeMode < OWN ? 1 : 0; } try { localStorage.setItem('cubeswap-see', seeMode); } catch(e){} paintSticks(); paintMark(); organ?.redraw(); }
 // The thumb circles are there only while the own look is being changed: they are too easy to touch by chance.
 let steering = false;
-const paintSticks = () => { const on = !$('seethru').hidden && steering, fresh = on && $('sticks').hidden; $('sticks').hidden = !on; if (fresh) wakeSticks(); document.body.classList.toggle('steering', on); };
+const lookName = () => organ?.isOpen ? organ.model : shownMotif;          // whose own look the thumb circles change: also in the parts puzzle
+const paintSticks = () => { const on = steering && (organ?.isOpen ? organ.scanShown : !$('seethru').hidden), fresh = on && $('sticks').hidden; $('sticks').hidden = !on; if (fresh) wakeSticks(); document.body.classList.toggle('steering', on); };
 // the views of a scan: a list above its button in the bar
 function paintSeeList(open = !$('seelist').hidden){
   open = open && !$('seethru').hidden; $('seelist').hidden = !open; $('seethru').classList.toggle('on', open); $('seethru').setAttribute('aria-expanded', open); if (!open) return;
@@ -1312,7 +1313,7 @@ function paintSeeList(open = !$('seelist').hidden){
     const row = document.createElement('div'), edit = mk('', () => chooseSee(k, true)); hbZeige(edit, 'stift', t('Change')); edit.id = 'seeedit'; row.append(b, edit); return row; }));
 }
 function chooseSee(k, change = false){
-  if (steering && !(change && k === OWN)) sticks.load(shownMotif);      // left without "Done": as it was before
+  if (steering && !(change && k === OWN)) sticks.load(lookName());      // left without "Done": as it was before
   steering = change; seeMode = k; applySee();
 }
 $('seethru').onclick = () => paintSeeList($('seelist').hidden);
@@ -1388,7 +1389,13 @@ function setParts(on){ partsOn = on; if (!on) uSel.value = 0; touch(); paintPart
 const apartable = m => !!SCANS[m] && (!SCANS[m].vol || !!SCANS[m].lab) && !SCANS[m].relief && !!PARTS[m];
 let organ = null;
 function openOrgan(){
-  organ ||= initOrgan({models:ALL_MOTIFS.filter(apartable).map(id => ({id, name:MOTIF_NAME[id]})).sort((a, b) => a.name.localeCompare(b.name, lang)),
+  organ ||= initOrgan({
+    // the scan views of outside, for the parts of a CT or MRI scan
+    views:{names:SEE_TXT, own:OWN, get mode(){ return seeMode; },
+      choose:(k, change) => { if (k === null){ if (steering) sticks.load(lookName()); steering = false; paintSticks(); } else chooseSee(k, change); },
+      enter:id => { steering = false; sticks.load(id); paintSticks(); },
+      leave:() => { steering = false; sticks.load(shownMotif); $('sticks').hidden = true; document.body.classList.remove('steering'); }},
+    models:ALL_MOTIFS.filter(apartable).map(id => ({id, name:MOTIF_NAME[id]})).sort((a, b) => a.name.localeCompare(b.name, lang)),
     load:async (id, report) => { const S = SCANS[id], list = PARTS[id], got = buf => ({buf, rot:S.rot || [0,0,0], parts:list, credit:S.credit});
       const fetched = share => (f, mb) => report(f === null ? null : f*share, f === null ? t('Loading scan – {mb} MB', {mb:mb.toFixed(1)}) : t('Loading scan'));
       // a CT or MRI scan has no surfaces: they are made from the grid of its names (js/gridmesh.js), one part after the other
@@ -1396,7 +1403,9 @@ function openOrgan(){
         const grid = await unpackGrid(await download(S.lab, fetched(.15))), count = list.length, rot = S.rot || [0,0,0];
         const part = ({k, P, F}) => report(.15 + .8*k/count, t('Working out: {name}', {name:t(list[k-1].name)}), {P, F, rot, color:list[k-1].color});
         report(.15, t('Working out the surfaces'));
-        return got(await inBackground({parts:{grid, count}}, part, () => gridMesh(grid, count, (k, P, F) => part({k, P, F}))));
+        const buf = await inBackground({parts:{grid, count}}, part, () => gridMesh(grid, count, (k, P, F) => part({k, P, F})));
+        const volume = async () => volMats[id]?.uniforms.vol.value || scanTexture(await download(S.file, () => {}));
+        return {...got(buf), win:S.win, grid, volume};
       }
       const file = await download(S.file, fetched(.7)); return got(S.packed ? await unpackBody(file) : file); }});
   listOpen = false; paintParts(); endTour(); organ.open(shownMotif);
@@ -1408,8 +1417,8 @@ function showCredit(m){ updateScanUI(m); const s = SCANS[m]; if (s && scanGeoms[
 if (window.ResizeObserver) new ResizeObserver(() => { const h = $('credit').offsetHeight; document.body.style.setProperty('--lift', Math.max(0, h + 9 - 22) + 'px'); }).observe($('credit'));
 const volMats = {}, stepsU = {value:14};            // samples per little cube: few while something moves, many for the still picture
 const OWN = 6;
-const sticks = initSticks(document.getElementById('sticks'), look.value, () => { touch(); full.pr = full.max; paintMark(); });
-$('sticksok').onclick = () => { sticks.save(shownMotif); steering = false; paintSticks(); toast(t('Saved for this scan')); };
+const sticks = initSticks(document.getElementById('sticks'), look.value, () => { touch(); full.pr = full.max; paintMark(); organ?.redraw(); });
+$('sticksok').onclick = () => { sticks.save(lookName()); steering = false; paintSticks(); toast(t('Saved for this scan')); };
 let seeMode = 1; try { seeMode = +(localStorage.getItem('cubeswap-see') ?? 1); } catch {}   // 0 solid slices, 1 dark is clear, 2 bright is clear
 function volumePieces(key, buf){
   const {material, geoms} = makeVolume(buf, {win:SCANS[key].win, seeMode, stepsU, slots});

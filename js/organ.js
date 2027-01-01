@@ -2,9 +2,11 @@
 // dragged to its place, as in HumanMed (src/puzzle.js there). A screen of its own with its own picture, the cube stays as it is.
 // The loose part hangs on the camera: it does not turn when the body is turned. The places not yet filled show as a faint shape.
 // With turned pieces a short tap on the loose part changes what the thumb does with it: move it, or turn it in all directions.
+// A CT or MRI scan can show the scan itself in its parts, in the views of outside (button "Scan view", js/partscan.js).
 // Two fingers stick to what they lie on, as with the cube (pinch, twist, slide): on the loose part they turn and drag it, elsewhere the body.
 import * as THREE from '../vendor/three.module.min.js';
 import { t } from './i18n.js';
+import { partScan, showAs, labTexture } from './partscan.js';
 
 const START = [.35, .18];          // first look: a little from the side and from above (angle round, angle up)
 const rand = n => Math.random()*n | 0;
@@ -16,8 +18,11 @@ const shuffle = l => { for (let i=l.length-1;i>0;i--){ const j = rand(i+1); [l[i
 export function* takeApart(buf, rot, parts){
   const [nv, nf] = new Uint32Array(buf, 0, 2), P = new Float32Array(buf.slice(8, 8 + nv*12)), F = new Uint32Array(buf, 8 + nv*12, nf*3), ids = new Uint8Array(buf, 8 + nv*12 + nf*12, nv);
   const all = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(P, 3));
-  all.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rot))); all.computeBoundingBox();
-  const size = all.boundingBox.getSize(new THREE.Vector3()), k = 1/Math.max(size.x, size.y, size.z); all.center(); all.scale(k, k, k);
+  const turn = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rot));
+  all.applyMatrix4(turn); all.computeBoundingBox();
+  const size = all.boundingBox.getSize(new THREE.Vector3()), mid = all.boundingBox.getCenter(new THREE.Vector3()), k = 1/Math.max(size.x, size.y, size.z); all.center(); all.scale(k, k, k);
+  // back from a point of a part to the scan it was made from (the middle of the scan is 0, its width 1)
+  const back = turn.clone().invert().multiply(new THREE.Matrix4().makeTranslation(mid.x, mid.y, mid.z)).multiply(new THREE.Matrix4().makeScale(1/k, 1/k, 1/k));
   const tris = parts.map(() => []);
   for (let i=0;i<nf*3;i+=3){ const l = tris[ids[F[i]] - 1]; if (l) l.push(F[i], F[i+1], F[i+2]); }
   const total = tris.filter(l => l.length).length;
@@ -26,13 +31,16 @@ export function* takeApart(buf, rot, parts){
     const now = new Map(), pos = [], index = tris[n].map(v => { let m = now.get(v); if (m === undefined){ now.set(v, m = now.size); pos.push(P[v*3], P[v*3+1], P[v*3+2]); } return m; });
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(index); g.computeVertexNormals(); g.computeBoundingBox();
     const home = g.boundingBox.getCenter(new THREE.Vector3()), ext = g.boundingBox.getSize(new THREE.Vector3()); g.translate(-home.x, -home.y, -home.z);
-    yield {key:p.key, name:p.name, color:new THREE.Color().setRGB(...p.color, THREE.SRGBColorSpace), geo:g, home, mass:Math.max(ext.x, ext.y, ext.z*.6, .02), total};
+    const toUVW = new THREE.Matrix4().makeTranslation(.5, .5, .5).multiply(back).multiply(new THREE.Matrix4().makeTranslation(home.x, home.y, home.z));
+    yield {key:p.key, name:p.name, number:n + 1, toUVW, color:new THREE.Color().setRGB(...p.color, THREE.SRGBColorSpace), geo:g, home, mass:Math.max(ext.x, ext.y, ext.z*.6, .02), total};
   }
 }
 
 // models: [{id, name}] · load(id, report): {buf, rot, parts, credit} · first: the model to start with
 // report(how far 0..1, what is being done, piece): piece = {P, F, rot, color} of a part that has just been worked out
-export function initOrgan({models, load}){
+// A CT or MRI scan also gives {win, grid:{n, data}, volume: () => promise of the scan as a texture}
+// views: the scan views of outside, {names, own, mode, choose(k, change), enter(id), leave()}
+export function initOrgan({models, load, views}){
   const el = document.createElement('div'); el.id = 'organ'; el.hidden = true; el.dataset.hbZurueck = '#oclose';
   el.innerHTML = `<canvas></canvas>
     <div id="ohead"><select id="omodel" aria-label="${t('Model')}"></select><button type="button" id="oclose" class="hb-zu" aria-label="${t('Close')}">✕</button>
@@ -40,7 +48,9 @@ export function initOrgan({models, load}){
       <div id="oload" role="status" hidden><div id="oline" role="progressbar" aria-label="${t('Loading …')}" aria-valuemin="0" aria-valuemax="100"><i></i></div><span id="owhat"></span></div></div>
     <div id="ospin" hidden><svg viewBox="-50 -50 100 100"><circle r="40"/><path d="M-6-46L4-40-6-34M6 46L-4 40 6 34M-46 6L-40-4-34 6M46-6L40 4 34-6"/></svg></div>
     <div id="oteach" role="status" hidden><p>${t('Tap the part briefly: then your thumb turns it in all directions. Tap it again to move it.')}</p><button type="button" id="oteachok">${t('Got it')}</button></div>
+    <div id="osee" role="group" aria-label="${t('Scan view')}" hidden></div>
     <div id="ofoot"><div id="obar">
+      <button type="button" id="oview" aria-expanded="false" hidden>${t('Scan view')}</button>
       <button type="button" id="ohint">${t('Hint')}</button><button type="button" id="olater">${t('Later')}</button><button type="button" id="oput">${t('Put in')}</button>
       <button type="button" id="ohard" aria-pressed="false">${t('Turned pieces')}</button><button type="button" id="onew">${t('Start over')}</button>
     </div><div id="ocredit"></div></div>`;
@@ -53,6 +63,8 @@ export function initOrgan({models, load}){
   try { taught = !!localStorage.getItem('cubeswap-parts-turnhint'); } catch {}
   const view = {yaw:START[0], pitch:START[1], dist:3, fit:3, roll:0, x:0, y:0};     // roll: leant over with two fingers; x, y: slid aside (to the right, down)
   try { hard = localStorage.getItem('cubeswap-parts-hard') === '1'; } catch {}
+  // scan: what this model has of its scan; shown: the scan is shown instead of the colours of the parts; tex: the two textures
+  let scan = null, shown = false, tex = null, fetching = false;
 
   function setup(){
     if (renderer) return;
@@ -93,9 +105,41 @@ export function initOrgan({models, load}){
   // a part turned like its place in the body: it hangs on the camera, so that is the view turned back
   const straight = () => camera.quaternion.clone().invert();
   const isStraight = p => camera.quaternion.clone().multiply(p.loose.quaternion).angleTo(new THREE.Quaternion()) < .9;          // about 50 degrees: by hand nobody hits it closer
-  const solid = p => new THREE.Mesh(p.geo, new THREE.MeshStandardMaterial({color:p.color, roughness:.6, side:THREE.DoubleSide}));
+  const solid = p => { const m = new THREE.Mesh(p.geo, new THREE.MeshStandardMaterial({color:p.color, roughness:.6, side:THREE.DoubleSide})); m.userData.of = p; dress(m); return m; };
+  // with the scan the coloured skin is not drawn (it is still what a finger hits), the scan hangs in it
+  function dress(mesh){
+    const p = mesh.userData.of, on = shown && !!tex;
+    mesh.material.visible = !on;
+    if (on && !p.vox) p.vox = partScan({geo:p.geo, toUVW:p.toUVW, part:p.number, vol:tex.vol, lab:tex.lab, win:scan.win});
+    if (!on){ mesh.clear(); return; }
+    if (!mesh.children.length) mesh.add(new THREE.Mesh());
+    showAs(mesh.children[0], p.vox, views.mode, views.own);
+  }
+  const redraw = () => { for (const group of [body, hand]) for (const m of group?.children || []) dress(m); draw(); };
+  async function see(k, change){
+    q('osee').hidden = true; q('oview').setAttribute('aria-expanded', false);
+    if (k < 0){ shown = false; views.choose(null); redraw(); return; }
+    shown = true; views.choose(k, change);
+    if (!tex && !fetching){
+      const mine = wanted; fetching = true; say(t('Loading scan'));
+      try { const vol = await scan.volume(); if (mine === wanted && !el.hidden) tex = {vol, lab:labTexture(scan.grid)}; }
+      catch (err){ console.warn('Parts puzzle', err); if (mine === wanted){ shown = false; say(t('Could not load. Is there a connection?')); } }
+      fetching = false;
+    }
+    redraw();
+  }
+  function paintViews(open){
+    q('osee').hidden = !open; q('oview').setAttribute('aria-expanded', open); if (!open) return;
+    const mk = (text, k, change) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = () => see(k, change); return b; };
+    const on = (b, yes) => { b.classList.toggle('on', yes); b.setAttribute('aria-pressed', yes); return b; };
+    q('osee').replaceChildren(on(mk(t('Part colours'), -1), !shown), ...views.names.map((v, k) => {
+      const b = on(mk(t(v), k), shown && k === views.mode); if (k !== views.own) return b;
+      const row = document.createElement('div'); row.append(b, mk(t('Change'), k, true)); return row;
+    }));
+  }
+
   const veil = (p, color, opacity, front) => { const m = new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial({color, transparent:true, opacity, depthWrite:false, depthTest:!front, side:THREE.FrontSide})); m.position.copy(p.home); if (front) m.renderOrder = 5; return m; };
-  const drop = group => { for (const m of [...group.children]){ m.material.dispose(); group.remove(m); } };
+  const drop = group => { for (const m of [...group.children]){ m.clear(); m.material.dispose(); group.remove(m); } };
   function showShadow(p){ drop(shadow); if (p) shadow.add(veil(p, 0x4fd1c5, .35, true)); draw(); }
   // while the part is being turned, its place shows how it has to lie: shaded, so that the shape can be told apart, and before everything
   function guide(){
@@ -139,7 +183,10 @@ export function initOrgan({models, load}){
     if (parts.length) next(); else paint();
   }
   const unbuild = () => { if (build) for (const m of [...build.children]){ m.geometry.dispose(); m.material.dispose(); build.remove(m); } };
-  const clear = () => { unbuild(); drop(body || {children:[]}); if (renderer){ drop(ghost); drop(hand); drop(shadow); } for (const p of parts) p.geo.dispose(); parts = []; sel = drag = null; };
+  const clear = () => {
+    unbuild(); drop(body || {children:[]}); if (renderer){ drop(ghost); drop(hand); drop(shadow); }
+    for (const p of parts){ p.geo.dispose(); p.vox?.dispose(); }
+    tex?.lab.dispose(); tex = scan = null; fetching = false; q('oview').hidden = true; q('osee').hidden = true; parts = []; sel = drag = null; };
   /* ---------- loading: a bar, under it the name of the part being worked out, and the parts appear one by one ---------- */
   let far = 0;
   function progress(f, what){
@@ -157,6 +204,7 @@ export function initOrgan({models, load}){
   async function choose(id){
     const mine = ++wanted; model = id; q('omodel').value = id; clear(); q('ocredit').innerHTML = ''; paint(' ');
     view.yaw = START[0]; view.pitch = START[1]; view.dist = view.fit; view.roll = view.x = view.y = 0; look();
+    views.enter(id);
     far = 0; q('owhat').textContent = ''; progress(0, t('Loading scan'));
     const stale = () => mine !== wanted || el.hidden;
     let got;
@@ -170,7 +218,9 @@ export function initOrgan({models, load}){
       if (!shown){ const m = solid(p); m.geometry = p.geo.clone(); m.position.copy(p.home); build.add(m); draw(); await painted(); if (stale()){ for (const o of made) o.geo.dispose(); return; } }
     }
     parts = made; unbuild(); q('oload').hidden = true; q('ocredit').innerHTML = got.credit;
+    scan = got.volume ? got : null; q('oview').hidden = !scan;
     restart(); say(t('Drag the part to its place.'));
+    if (scan && shown) see(views.mode);
   }
 
   /* ---------- turning the loose part: it rolls under the thumb, like a ball ---------- */
@@ -307,6 +357,8 @@ export function initOrgan({models, load}){
   const zoom = f => { view.dist = clampDist(view.dist*f); look(); };
   canvas.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(e.deltaY*.0012); if (onLoose(e.clientX, e.clientY)){ grow(1/f); hold(); draw(); } else zoom(f); }, {passive:false});
 
+  q('oview').onclick = () => paintViews(q('osee').hidden);
+  el.addEventListener('pointerdown', e => { if (!q('osee').hidden && !q('osee').contains(e.target) && !q('oview').contains(e.target)) paintViews(false); });
   q('omodel').onchange = e => choose(e.target.value);
   q('ohint').onclick = () => { const p = sel; if (!p) return; showShadow(p); setTimeout(() => { if (!drag && sel === p) guide(); }, 1800); };
   q('olater').onclick = () => { if (!sel) return; parts.push(...parts.splice(parts.indexOf(sel), 1)); next(); };
@@ -314,12 +366,13 @@ export function initOrgan({models, load}){
   q('ohard').onclick = () => { hard = !hard; try { localStorage.setItem('cubeswap-parts-hard', hard ? '1' : '0'); } catch {} if (sel) take(sel); else paint(); };
   q('onew').onclick = restart;
   q('oteachok').onclick = () => { q('oteach').hidden = true; };
-  const close = () => { wanted++; el.hidden = true; clear(); q('oload').hidden = true; model = null; fingers.clear(); two = null; spent = false; };
+  const close = () => { wanted++; el.hidden = true; views.leave(); clear(); q('oload').hidden = true; model = null; fingers.clear(); two = null; spent = false; };
   q('oclose').onclick = close;
   // the keys of the cube are not meant for this screen
   addEventListener('keydown', e => { if (el.hidden) return; e.stopImmediatePropagation(); if (e.key === 'Escape') close(); }, true);
 
   return {
+    redraw, get scanShown(){ return shown && !!scan; },
     open(id){ el.hidden = false; setup(); resize(); choose(models.some(m => m.id === id) ? id : models.some(m => m.id === 'brainparts') ? 'brainparts' : models[0].id); },
     close, get isOpen(){ return !el.hidden; }, get turning(){ return turning; }, get parts(){ return parts; }, get sel(){ return sel; }, get model(){ return model; }, view, looseAt, onScreen,
     turnStraight(){ sel?.loose.quaternion.copy(straight()); draw(); },          // for the tests

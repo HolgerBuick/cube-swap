@@ -3,11 +3,15 @@ import { SP, SIZE, GRID, cutZ, cutBall, look } from './consts.js';
 import { uLab, uSel } from './parts.js';
 import { uMark, uMute } from './markcolour.js';
 
+export function scanTexture(buf){
+  const N = new Uint32Array(buf, 0, 1)[0], col = buf.byteLength >= 4 + N*N*N*4, tex = new THREE.Data3DTexture(new Uint8Array(buf, 4, N*N*N*(col ? 4 : 1)).slice(), N, N, N);
+  tex.format = col ? THREE.RGBAFormat : THREE.RedFormat; tex.type = THREE.UnsignedByteType; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping; tex.needsUpdate = true;
+  return tex;
+}
 // Real scan slices: every cell is a box whose faces show the scan itself (3D texture), so cut faces are genuine CT / MRI slices
 export function makeVolume(buf, {win, seeMode, stepsU, slots}){
   const N = new Uint32Array(buf, 0, 1)[0], col = buf.byteLength >= 4 + N*N*N*4, data = new Uint8Array(buf, 4, N*N*N*(col ? 4 : 1)).slice();   // colour volumes (RGBA) or grey (1 byte)
-  const tex = new THREE.Data3DTexture(data, N, N, N);
-  tex.format = col ? THREE.RGBAFormat : THREE.RedFormat; tex.type = THREE.UnsignedByteType; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping; tex.needsUpdate = true;
+  const tex = scanTexture(buf);
   const samples = [];                             // some colours of what there is to see, for the colour of a marked part (js/markcolour.js)
   for (let o = 0, ch = col ? 4 : 1; o < data.length; o += ch*97) if (Math.max(data[o], col ? data[o+1] : 0, col ? data[o+2] : 0) > 40) samples.push([data[o]/255, data[col ? o+1 : o]/255, data[col ? o+2 : o]/255]);
   let far = 0;                                    // how far from the middle there is something to see (for the ball of sphere mode), in units of the cube
