@@ -2,6 +2,7 @@
 // dragged to its place, as in HumanMed (src/puzzle.js there). A screen of its own with its own picture, the cube stays as it is.
 // The loose part hangs on the camera: it does not turn when the body is turned. The places not yet filled show as a faint shape.
 // With turned pieces a short tap on the loose part changes what the thumb does with it: move it, or turn it in all directions.
+// Two fingers stick to what they lie on, as with the cube (pinch, twist, slide): on the loose part they turn and drag it, elsewhere the body.
 import * as THREE from '../vendor/three.module.min.js';
 import { t } from './i18n.js';
 
@@ -50,7 +51,7 @@ export function initOrgan({models, load}){
   let renderer = null, camera, scene, body, ghost, shadow, hand, build, parts = [], sel = null, drag = null, model = null, wanted = 0, hard = false;
   let turning = false, taught = false;          // turning: the thumb turns the loose part instead of moving it
   try { taught = !!localStorage.getItem('cubeswap-parts-turnhint'); } catch {}
-  const view = {yaw:START[0], pitch:START[1], dist:3, fit:3};
+  const view = {yaw:START[0], pitch:START[1], dist:3, fit:3, roll:0, x:0, y:0};     // roll: leant over with two fingers; x, y: slid aside (to the right, down)
   try { hard = localStorage.getItem('cubeswap-parts-hard') === '1'; } catch {}
 
   function setup(){
@@ -67,7 +68,9 @@ export function initOrgan({models, load}){
   function ring(){ const r = q('ospin'); r.hidden = !turning || !sel?.loose; if (r.hidden) return; const s = looseAt(), o = el.getBoundingClientRect(); r.style.left = s.x - o.left + 'px'; r.style.top = s.y - o.top + 'px'; }
   function look(){
     const {yaw, pitch, dist} = view;
-    camera.position.set(Math.sin(yaw)*Math.cos(pitch), Math.sin(pitch), Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(dist); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); hold(); draw();
+    camera.position.set(Math.sin(yaw)*Math.cos(pitch), Math.sin(pitch), Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(dist); camera.lookAt(0, 0, 0); camera.rotateZ(view.roll); camera.translateX(-view.x); camera.translateY(view.y); camera.updateMatrixWorld();
+    if (sel?.loose && !hard) sel.loose.quaternion.copy(straight());                 // without the turned pieces it is always held like its place
+    hold(); draw();
   }
   function resize(){
     if (el.hidden || !renderer) return;
@@ -83,7 +86,7 @@ export function initOrgan({models, load}){
   function hold(){
     const p = sel; if (!p?.loose) return;
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2)), d = view.dist, near = .4, H = canvas.clientHeight || 1;
-    const px = Math.max(1, p.mass*H/(2*d*tan)), f = drag?.moved ? 1 : Math.min(Math.max(1, 90/px), H*.24/px);
+    const px = Math.max(1, p.mass*H/(2*d*tan)), f = drag?.moved || two?.moved ? 1 : Math.min(Math.max(1, 90/px), H*.24/px);
     hand.position.set(p.at.x*near*tan*camera.aspect, p.at.y*near*tan, -near); hand.scale.setScalar(f*near/d); hand.updateMatrixWorld(true);
   }
   // a part turned like its place in the body: it hangs on the camera, so that is the view turned back
@@ -145,7 +148,7 @@ export function initOrgan({models, load}){
   const painted = () => new Promise(r => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 120); });     // (a hidden page paints nothing)
   async function choose(id){
     const mine = ++wanted; model = id; q('omodel').value = id; clear(); q('ocredit').innerHTML = ''; paint(' ');
-    view.yaw = START[0]; view.pitch = START[1]; view.dist = view.fit; look();
+    view.yaw = START[0]; view.pitch = START[1]; view.dist = view.fit; view.roll = view.x = view.y = 0; look();
     far = 0; q('owhat').textContent = ''; progress(0, t('Loading scan'));
     const stale = () => mine !== wanted || el.hidden;
     let got;
@@ -176,20 +179,21 @@ export function initOrgan({models, load}){
   // said once, when the part is touched for the first time
   function teach(){ taught = true; q('oteach').hidden = false; try { localStorage.setItem('cubeswap-parts-turnhint', '1'); } catch {} }
 
-  /* ---------- fingers and mouse: drag or turn the loose part, turn the body, pinch to zoom ---------- */
+  /* ---------- fingers and mouse: drag or turn the loose part, turn the body; two: pinch, twist, slide ---------- */
   const ray = new THREE.Raycaster(), fingers = new Map();
-  let pinch = 0, tap = null;
+  let two = null, spent = false, tap = null;      // two: what two fingers are doing; spent: a finger left over from the loose part does nothing more
   const ndc = (x, y) => { const r = canvas.getBoundingClientRect(); return new THREE.Vector2((x - r.left)/r.width*2 - 1, 1 - (y - r.top)/r.height*2); };
   const onScreen = v => { const r = canvas.getBoundingClientRect(), s = v.clone().project(camera); return {x:r.left + (s.x+1)/2*r.width, y:r.top + (1-s.y)/2*r.height}; };
   const looseAt = () => { hold(); return onScreen(hand.getWorldPosition(new THREE.Vector3())); };
   canvas.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
     canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, {x:e.clientX, y:e.clientY});
-    if (fingers.size === 2){ const [a, b] = [...fingers.values()]; pinch = Math.hypot(a.x-b.x, a.y-b.y); tap = null; if (drag){ drag = null; showShadow(null); hold(); } return; }
+    if (fingers.size === 2){ tap = null; startTwo(); return; }
+    if (fingers.size > 2) return;
     tap = {x:e.clientX, y:e.clientY};
     if (!sel) return;
-    const s = looseAt(); ray.setFromCamera(ndc(e.clientX, e.clientY), camera);
-    if (!ray.intersectObject(sel.loose).length && Math.hypot(s.x - e.clientX, s.y - e.clientY) > (turning ? 70 : 44)) return;        // (turning: anywhere in the ring)
+    if (!onLoose(e.clientX, e.clientY)) return;
+    const s = looseAt();
     drag = {id:e.pointerId, dx:s.x - e.clientX, dy:s.y - e.clientY, reach:e.pointerType === 'mouse' ? 28 : 40, x:e.clientX, y:e.clientY, moved:false, fresh:hard && !taught};
     if (!hard) showShadow(sel); else if (!taught) teach();
   });
@@ -197,19 +201,22 @@ export function initOrgan({models, load}){
     const f = fingers.get(e.pointerId); if (!f) return;
     const dx = e.clientX - f.x, dy = e.clientY - f.y; f.x = e.clientX; f.y = e.clientY;
     if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6) tap = null;
-    if (fingers.size === 2){ const [a, b] = [...fingers.values()], d = Math.hypot(a.x-b.x, a.y-b.y); if (d > 0 && pinch > 0) zoom(pinch/d); pinch = d; return; }
+    if (fingers.size > 1){ if (two && !two.queued){ two.queued = true; requestAnimationFrame(twoStep); } return; }
+    if (spent) return;
     if (drag && e.pointerId === drag.id){
       // a thumb rolls a little while tapping: with turned pieces that is still a tap
       if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > (hard ? 8 : 4)){ drag.moved = true; if (turning) return; }
       if (drag.moved){ if (turning) roll(dx, dy); else { sel.at = ndc(e.clientX + drag.dx, e.clientY + drag.dy); hold(); } draw(); }
       return;
     }
-    view.yaw -= dx*.008; view.pitch = Math.max(-1.45, Math.min(1.45, view.pitch + dy*.008));
-    if (sel && !hard) sel.loose.quaternion.copy(new THREE.Quaternion().setFromEuler(new THREE.Euler(view.pitch, -view.yaw, 0, 'XYZ')));
+    const c = Math.cos(view.roll), n = Math.sin(view.roll);                         // leant over: still the way the finger goes
+    view.yaw -= (dx*c + dy*n)*.008; view.pitch = Math.max(-1.45, Math.min(1.45, view.pitch + (dy*c - dx*n)*.008));
     look();
   });
   const release = e => {
+    if (two && fingers.size === 2 && fingers.has(e.pointerId)) endTwo(e.type === 'pointerup');
     if (!fingers.delete(e.pointerId)) return;
+    if (!fingers.size) spent = false;
     if (drag && e.pointerId === drag.id){
       const {moved, reach, fresh} = drag; drag = null; showShadow(null); hold();
       if (!moved && hard && e.type === 'pointerup'){ turning = !turning; if (!fresh) q('oteach').hidden = true; say(t(turning ? 'Turn it with your thumb' : 'Drag the part to its place.')); }
@@ -226,7 +233,68 @@ export function initOrgan({models, load}){
     tap = null;
   };
   canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
-  const zoom = f => { view.dist = Math.max(view.fit*.35, Math.min(view.fit*1.6, view.dist*f)); look(); };
+  // the loose part under this point? (turning: anywhere in the ring)
+  function onLoose(x, y){
+    if (!sel?.loose) return false;
+    const s = looseAt(); ray.setFromCamera(ndc(x, y), camera);
+    return ray.intersectObject(sel.loose).length > 0 || Math.hypot(s.x - x, s.y - y) <= (turning ? 70 : 44);
+  }
+  /* ---------- two fingers: pinch = zoom, twist = roll, slide = move, all at the same time, like looking at the cube ---------- */
+  const between = () => { const [a, b] = [...fingers.values()]; return {a, b, d:Math.max(10, Math.hypot(a.x-b.x, a.y-b.y)), ang:Math.atan2(b.y-a.y, b.x-a.x), x:(a.x+b.x)/2, y:(a.y+b.y)/2}; };
+  function startTwo(){
+    if (drag){ drag = null; showShadow(null); hold(); }
+    const m = between(), part = [m, m.a, m.b].some(p => onLoose(p.x, p.y));
+    for (const f of [m.a, m.b]){ f.x0 = f.x; f.y0 = f.y; }
+    two = {part, d:m.d, ang:m.ang, x:m.x, y:m.y, going:false, zoom:false, roll:false, moved:false, turned:false, queued:false};
+  }
+  // once per frame: the browser reports the two fingers one after the other
+  function twoStep(){
+    if (!two || fingers.size !== 2) return;
+    two.queued = false;
+    const m = between(), wrap = d => d - Math.round(d/(2*Math.PI))*2*Math.PI;
+    if (!two.going){                                      // wait until both have moved, or one clearly: nothing happens by resting two fingers
+      const wa = Math.hypot(m.a.x-m.a.x0, m.a.y-m.a.y0), wb = Math.hypot(m.b.x-m.b.x0, m.b.y-m.b.y0);
+      if (Math.min(wa, wb) < 3 && Math.max(wa, wb) < 28) return;
+      two.going = true;
+    }
+    // zoom and roll join in as soon as they are clearly meant (so a plain slide does not wobble)
+    if (!two.zoom && Math.abs(m.d - two.d) > Math.max(14, two.d*.1)){ two.zoom = true; two.d = m.d; }
+    if (!two.roll && Math.abs(wrap(m.ang - two.ang)) > .14 && Math.abs(wrap(m.ang - two.ang))*m.d/2 > 10){ two.roll = true; two.ang = m.ang; }
+    const turn = two.roll ? wrap(m.ang - two.ang) : 0, was = view.dist;
+    if (two.zoom) view.dist = clampDist(view.dist*two.d/m.d);
+    if (two.part && sel?.loose){
+      if (turn && hard){ sel.loose.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -turn)); two.turned = true; }
+      const r = canvas.getBoundingClientRect(), dx = m.x - two.x, dy = m.y - two.y;
+      if (!two.moved && Math.hypot(dx, dy) > 8) two.moved = true;
+      if (two.moved){ sel.at.x += dx/r.width*2; sel.at.y -= dy/r.height*2; }
+    }
+    if (two.part){ if (two.moved){ two.x = m.x; two.y = m.y; } }
+    else {                                                 // the body sticks to the fingers like a map
+      const r = canvas.getBoundingClientRect(), unit = d => 2*d*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/r.height;
+      const ox = r.left + r.width/2, oy = r.top + r.height/2, k = was/view.dist, c = Math.cos(turn), n = Math.sin(turn);
+      const px = view.x/unit(was) - (two.x - ox), py = view.y/unit(was) - (two.y - oy), keep = v => Math.max(-1.2, Math.min(1.2, v));
+      view.x = keep((m.x - ox + (px*c - py*n)*k)*unit(view.dist)); view.y = keep((m.y - oy + (px*n + py*c)*k)*unit(view.dist));
+      view.roll = wrap(view.roll + turn); two.x = m.x; two.y = m.y;
+    }
+    if (two.zoom) two.d = m.d;
+    if (two.roll) two.ang = m.ang;
+    look();
+  }
+  function endTwo(up){
+    const {part, moved, turned} = two; two = null;
+    if (!part) return;
+    spent = true; hold();
+    if (sel?.loose && (moved || turned)){
+      if (turning) settle(40);
+      else if (up){
+        const a = looseAt(), b = onScreen(sel.home.clone());
+        if (Math.hypot(a.x - b.x, a.y - b.y) < 40){ if (!hard || isStraight(sel)) putIn(); else say(t('Right place, but still turned.')); }
+      }
+    }
+    draw();
+  }
+  const clampDist = d => Math.max(view.fit*.35, Math.min(view.fit*1.6, d));
+  const zoom = f => { view.dist = clampDist(view.dist*f); look(); };
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY*.0012)); }, {passive:false});
 
   q('omodel').onchange = e => choose(e.target.value);
@@ -236,14 +304,14 @@ export function initOrgan({models, load}){
   q('ohard').onclick = () => { hard = !hard; try { localStorage.setItem('cubeswap-parts-hard', hard ? '1' : '0'); } catch {} if (sel) take(sel); else paint(); };
   q('onew').onclick = restart;
   q('oteachok').onclick = () => { q('oteach').hidden = true; };
-  const close = () => { wanted++; el.hidden = true; clear(); q('oload').hidden = true; model = null; fingers.clear(); };
+  const close = () => { wanted++; el.hidden = true; clear(); q('oload').hidden = true; model = null; fingers.clear(); two = null; spent = false; };
   q('oclose').onclick = close;
   // the keys of the cube are not meant for this screen
   addEventListener('keydown', e => { if (el.hidden) return; e.stopImmediatePropagation(); if (e.key === 'Escape') close(); }, true);
 
   return {
     open(id){ el.hidden = false; setup(); resize(); choose(models.some(m => m.id === id) ? id : models.some(m => m.id === 'brainparts') ? 'brainparts' : models[0].id); },
-    close, get isOpen(){ return !el.hidden; }, get turning(){ return turning; }, get parts(){ return parts; }, get sel(){ return sel; }, get model(){ return model; }, looseAt, onScreen,
+    close, get isOpen(){ return !el.hidden; }, get turning(){ return turning; }, get parts(){ return parts; }, get sel(){ return sel; }, get model(){ return model; }, view, looseAt, onScreen,
     turnStraight(){ sel?.loose.quaternion.copy(straight()); draw(); },          // for the tests
   };
 }
