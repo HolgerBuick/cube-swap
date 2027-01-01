@@ -1487,7 +1487,9 @@ function setLook([x, y, z], r = 0){
 }
 // Turned by hand: the Konsole hears of it, and the other apps follow. lookSaid: what was said or taken last
 let ownTurn = false, lookSaid = '';
-function followLook(b){ if (!viewing) return; ownTurn = false; faceFront = false; spin = 0; vel.x = vel.y = 0; setLook(b, leanNow()); lookSaid = lookDir().toArray().map(v => v.toFixed(3)).join(); }
+// Not while it is being turned here: the other app may still be coasting, and would hold the cube fast. The hand wins.
+const turning = () => pointers.size > 0 || !!pull || ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].some(k => held.has(k));
+function followLook(b){ if (!viewing || turning()) return; ownTurn = false; faceFront = false; spin = 0; vel.x = vel.y = 0; setLook(b, leanNow()); lookSaid = lookDir().toArray().map(v => v.toFixed(3)).join(); }
 function sayTurn(){
   if (!embedded || !ownTurn || !viewing) return;
   const b = lookDir().toArray(), key = b.map(v => v.toFixed(3)).join();

@@ -85,6 +85,9 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     await drehe([1,0,0]); await page.waitForTimeout(600); const a = await dir(); check('it takes the view of another app', a[0] > .999, a.join()); check('and does not say it back', !(await turns()).length);
     await page.mouse.move(400, 300); await page.mouse.down(); await page.mouse.move(470, 340, {steps:6}); await page.mouse.up(); await page.waitForTimeout(1500);
     check('turned by hand: stays upright', await upright()); const b = await dir(), said_ = await turns(); check('and tells its view', said_.length > 0 && said_.at(-1).every((v, i) => Math.abs(v - b[i]) < .02), b.join());
+    // the other app may still be coasting while one turns here: the hand wins, and is told
+    const told = (await turns()).length; await page.mouse.move(400, 300); await page.mouse.down(); await page.mouse.move(430, 300, {steps:3}); await drehe([0,0,1]); await page.waitForTimeout(300); const held_ = await dir();
+    check('held by hand: the view of another app waits', held_[2] < .999, held_.join()); await page.mouse.move(470, 300, {steps:3}); await page.mouse.up(); await page.waitForTimeout(1500); check('and the hand is still heard', (await turns()).length > told);
     // two fingers lean it over, and turning with one keeps that lean
     const lean = () => f.evaluate(() => { const u = new __game.ball.position.constructor(0,1,0).applyQuaternion(__game.root.quaternion); return Math.atan2(-u.x, u.y); });
     const cdp = await ctx.newCDPSession(page), at = w => [-1, 1].map(s => ({x:400 + s*90*Math.cos(w), y:300 + s*90*Math.sin(w), id:s + 2}));
