@@ -82,14 +82,13 @@ export function initOrgan({models, load}){
   addEventListener('resize', resize);
 
   /* ---------- the loose part ---------- */
-  // It hangs close before the camera (never hidden inside the body) and has a zoom of its own: zooming the body leaves it as it is. It looks
-  // as large as it would in the whole view (tiny ones larger); only while it is moved, as large as its place in the body, to fit it in.
+  // It hangs close before the camera (never hidden inside the body) and has a zoom of its own: zooming the body leaves it as it is. At first
+  // it looks as large as in the whole view (tiny ones larger); after that only the player changes its size, never moving or turning it.
   function hold(){
     const p = sel; if (!p?.loose) return;
-    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2)), d = view.dist, near = .4, H = canvas.clientHeight || 1;
+    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2)), near = .4, H = canvas.clientHeight || 1;
     const px = Math.max(1, p.mass*H/(2*view.fit*tan)), rest = Math.min(Math.max(1, 90/px), H*.24/px)*p.zoom/view.fit;
-    const moving = drag?.moved && !turning || two?.carried;
-    hand.position.set(p.at.x*near*tan*camera.aspect, p.at.y*near*tan, -near); hand.scale.setScalar((moving ? 1/d : rest)*near); hand.updateMatrixWorld(true);
+    hand.position.set(p.at.x*near*tan*camera.aspect, p.at.y*near*tan, -near); hand.scale.setScalar(rest*near); hand.updateMatrixWorld(true);
   }
   // a part turned like its place in the body: it hangs on the camera, so that is the view turned back
   const straight = () => camera.quaternion.clone().invert();
@@ -247,7 +246,7 @@ export function initOrgan({models, load}){
     if (drag){ drag = null; showShadow(null); hold(); }
     const m = between(), part = [m, m.a, m.b].some(p => onLoose(p.x, p.y));
     for (const f of [m.a, m.b]){ f.x0 = f.x; f.y0 = f.y; }
-    two = {part, d:m.d, ang:m.ang, x:m.x, y:m.y, going:false, zoom:false, roll:false, moved:false, turned:false, carried:false, queued:false};
+    two = {part, d:m.d, ang:m.ang, x:m.x, y:m.y, going:false, zoom:false, roll:false, moved:false, turned:false, queued:false};
   }
   // once per frame: the browser reports the two fingers one after the other
   function twoStep(){
@@ -269,8 +268,6 @@ export function initOrgan({models, load}){
       if (turn && hard){ sel.loose.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -turn)); two.turned = true; }
       const r = canvas.getBoundingClientRect(), dx = m.x - two.x, dy = m.y - two.y;
       if (!two.moved && Math.hypot(dx, dy) > 8) two.moved = true;
-      two.far = (two.far || 0) + (two.moved ? Math.hypot(dx, dy) : 0);
-      two.carried = !two.zoom && (two.carried || two.far > 24);      // slid, not pinched: shown as large as its place
       if (two.moved){ sel.at.x += dx/r.width*2; sel.at.y -= dy/r.height*2; }
     }
     if (two.part){ if (two.moved){ two.x = m.x; two.y = m.y; } }
