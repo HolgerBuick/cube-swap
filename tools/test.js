@@ -82,8 +82,8 @@ const check = (name, ok, extra = '') => { console.log((ok ? 'ok   ' : 'FAIL ') +
   }
   // every motif has its sentence
   if (mine('facts')){
-  const p = await open('?p=town.1.0.5.9'), facts = await p.evaluate(async () => { const {FACTS} = await import('./js/facts.js'); return [...document.querySelectorAll('#motif option')].map(o => o.value).filter(m => m !== 'mix' && m !== 'photo' && !(FACTS[m] && FACTS[m].length === 2)); });
-  check('a text for every motif', !facts.length, facts.join());
+  const p = await open('?p=town.1.0.5.9'), facts = await p.evaluate(async () => { const {FACTS} = await import('./js/facts.js'), map = await (await fetch('baukasten.json')).json(), read = new Set(Object.values(map).flat()); return [...document.querySelectorAll('#motif option')].map(o => o.value).filter(m => m !== 'mix' && m !== 'photo' && !(FACTS[m] && FACTS[m].length === 2) && !read.has(m)); });
+  check('every motif has a caption or a text in the Library', !facts.length, facts.join());
   }
   // a puzzle from an own photo: 27 different pieces, stays after a reload
   if (mine('photo')){

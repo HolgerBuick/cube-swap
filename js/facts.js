@@ -1,7 +1,6 @@
-import { BODIES } from './bodies.js';
-// A sentence or two about what each picture shows: [English, German]. Shown when it is solved and in the album.
+// Captions only: what a picture shows (a scan, a certain molecule) and the pictures that have no entry in the books. What there is to
+// tell about a thing stands in the Library, under the same id (VERTRAG.md of the Konsole, „Informationen stehen in der Library“). [English, German]
 export const FACTS = {
-  brain:["A human brain weighs about 1.4 kg. Its folds make room for far more surface than a smooth ball would have.", "Ein menschliches Gehirn wiegt etwa 1,4 kg. Durch die Falten passt viel mehr Oberfläche hinein als in eine glatte Kugel."],
   pebbles:["River pebbles get round because they knock and grind against each other on their long way downstream.", "Flusskiesel werden rund, weil sie auf ihrem langen Weg flussabwärts aneinanderstoßen und sich abschleifen."],
   beads:["People have threaded beads for tens of thousands of years: they are among the oldest jewellery known.", "Menschen fädeln seit Zehntausenden von Jahren Perlen auf: Sie gehören zum ältesten bekannten Schmuck."],
   crystals:["In a crystal the atoms sit in a pattern that repeats again and again. That is why its faces meet at fixed angles.", "In einem Kristall sitzen die Atome in einem Muster, das sich immer wiederholt. Darum treffen sich seine Flächen in festen Winkeln."],
@@ -19,21 +18,6 @@ export const FACTS = {
   castle:["In many old castles the spiral stairs are narrow and steep: easier to defend than a wide staircase.", "In vielen alten Burgen sind die Wendeltreppen eng und steil: leichter zu verteidigen als eine breite Treppe."],
   voxel:["A voxel is the three-dimensional sister of the pixel: a small cube of space.", "Ein Voxel ist die dreidimensionale Schwester des Pixels: ein kleiner Würfel im Raum."],
   space:["Light from the Sun needs a good eight minutes to reach the Earth.", "Das Licht der Sonne braucht gut acht Minuten bis zur Erde."],
-  lungs:["The right lung has three lobes, the left only two – it leaves room for the heart.", "Die rechte Lunge hat drei Lappen, die linke nur zwei – sie lässt dem Herzen Platz."],
-  kidneys:["Your kidneys filter about 180 litres a day and give back all but one and a half.", "Die Nieren filtern am Tag etwa 180 Liter und holen davon alles bis auf anderthalb zurück."],
-  eye:["The picture on the retina is upside down – the brain turns it round.", "Das Bild auf der Netzhaut steht auf dem Kopf – das Gehirn dreht es um."],
-  heartparts:["The left ventricle has the thickest wall: it pumps the blood through the whole body, the right one only to the lungs.", "Die linke Kammer hat die dickste Wand: Sie pumpt das Blut durch den ganzen Körper, die rechte nur zur Lunge."],
-  brainparts:["What you see is worked out at the very back of the head, in the occipital lobe.", "Was du siehst, wird ganz hinten im Kopf verarbeitet, im Hinterhauptlappen."],
-  skullparts:["In a baby the bones of the skull are not yet joined, so the head can grow.", "Bei einem Baby sind die Schädelknochen noch nicht verwachsen, damit der Kopf wachsen kann."],
-  digestion:["The small intestine is several metres long and lies folded in the belly.", "Der Dünndarm ist mehrere Meter lang und liegt in Schlingen im Bauch."],
-  ribcage:["Most people have twelve pairs of ribs. The lowest two pairs end freely in the muscles.", "Die meisten Menschen haben zwölf Rippenpaare. Die untersten zwei Paare enden frei in den Muskeln."],
-  shoulder:["The shoulder is the most mobile joint of the body: muscles hold it more than bones do.", "Die Schulter ist das beweglichste Gelenk des Körpers: Muskeln halten sie mehr als Knochen."],
-  hands:["One hand has 27 bones, eight of them in the wrist alone.", "Eine Hand hat 27 Knochen, acht davon allein in der Handwurzel."],
-  knee:["The two menisci are discs of cartilage that spread the load in the knee.", "Die beiden Menisken sind Scheiben aus Knorpel, die im Knie die Last verteilen."],
-  feet:["One foot has 26 bones. Together both feet hold about a quarter of all your bones.", "Ein Fuß hat 26 Knochen. In beiden Füßen zusammen steckt etwa ein Viertel aller deiner Knochen."],
-  pelvis:["The pelvis is a ring of bones that carries the weight of the upper body to the legs.", "Das Becken ist ein Ring aus Knochen, der das Gewicht des Oberkörpers auf die Beine überträgt."],
-  neckspine:["Nearly all mammals have seven neck vertebrae, even the giraffe.", "Fast alle Säugetiere haben sieben Halswirbel, sogar die Giraffe."],
-  face:["The muscles of the face are attached to the skin: that is why it shows what you feel.", "Die Gesichtsmuskeln setzen an der Haut an: Darum sieht man dir an, was du fühlst."],
   ctchest:["In this window the lungs look almost black: they are full of air.", "In dieser Einstellung sehen die Lungen fast schwarz aus: Sie sind voller Luft."],
   ctpelvis:["The dark oval above the pubic bone is the bladder, filled with urine.", "Das dunkle Oval über dem Schambein ist die Harnblase, gefüllt mit Urin."],
   ctknee:["The kneecap sits inside the tendon of the big thigh muscle and glides in a groove of the thigh bone.", "Die Kniescheibe liegt in der Sehne des großen Oberschenkelmuskels und gleitet in einer Rinne des Oberschenkelknochens."],
@@ -53,7 +37,6 @@ export const FACTS = {
   marbles:["A rolling ball turns height into speed. Without friction it would climb up again just as high.", "Eine rollende Kugel macht aus Höhe Tempo. Ohne Reibung käme sie wieder genauso hoch."],
   ski:["Skis glide because friction warms the snow a little and leaves a very thin film of water.", "Ski gleiten, weil die Reibung den Schnee ein wenig erwärmt und ein hauchdünner Wasserfilm entsteht."],
   japan:["In Japan people celebrate the cherry blossom with picnics under the trees: hanami.", "In Japan feiert man die Kirschblüte mit Picknicks unter den Bäumen: Hanami."],
-  cell:["Your body is made of tens of trillions of cells, and nearly each one carries your whole genome.", "Dein Körper besteht aus Billionen von Zellen, und fast jede trägt dein ganzes Erbgut."],
   sea:["Most of the ocean floor has still not been mapped in detail.", "Der größte Teil des Meeresbodens ist noch nicht genau vermessen."],
   orrery:["The closer a planet is to the Sun, the faster it travels: Mercury needs 88 days for one round.", "Je näher ein Planet der Sonne ist, desto schneller läuft er: Merkur braucht 88 Tage für eine Runde."],
   gyroid:["A skin that pulls equally in all directions, like soap film. It parts space into two mazes that never meet.", "Eine Haut, die wie ein Seifenfilm nach allen Seiten gleich zieht. Sie teilt den Raum in zwei Labyrinthe, die sich nie treffen."],
@@ -68,10 +51,7 @@ export const FACTS = {
   orbitals:["Where electrons are likely to be in an atom. The two colours show the sign of the wave.", "Wo sich Elektronen im Atom wahrscheinlich aufhalten. Die zwei Farben zeigen das Vorzeichen der Welle."],
   lattice:["Diamond and pencil lead are both pure carbon. Only the way the atoms are joined is different.", "Diamant und Bleistiftmine sind beide reiner Kohlenstoff. Nur die Atome sind anders verbunden."],
   rubik:["Ernő Rubik invented the cube in 1974. It has about 43 quintillion positions.", "Ernő Rubik erfand den Würfel 1974. Er hat rund 43 Trillionen Stellungen."],
-  skull:["An adult skull is made of 22 bones; almost all are firmly joined, only the lower jaw moves freely.", "Der Schädel eines Erwachsenen besteht aus 22 Knochen; fast alle sind fest verbunden, frei beweglich ist nur der Unterkiefer."],
-  heart:["A resting heart beats about 100,000 times a day.", "Ein Herz schlägt in Ruhe etwa 100.000-mal am Tag."],
   abdomen:["A CT scanner takes X-ray pictures from all around and computes slices from them.", "Ein Computertomograf röntgt ringsherum und errechnet daraus Schnittbilder."],
-  torso:["The skin is the largest organ of the human body.", "Die Haut ist das größte Organ des Menschen."],
   headct:["Bone stops more X-rays than soft tissue, so it can be picked out of a CT scan by its value alone.", "Knochen hält mehr Röntgenstrahlen auf als Weichteile, darum lässt er sich allein am Messwert aus einem CT herauslösen."],
   ctabdomen:["In CT pictures air is black, bone is white and soft tissue lies in shades of grey between them.", "In CT-Bildern ist Luft schwarz, Knochen weiß, und Weichteile liegen grau dazwischen."],
   mrihead:["MRI uses no X-rays: a strong magnet and radio waves make the hydrogen in the body send signals.", "MRT braucht keine Röntgenstrahlen: Ein starker Magnet und Funkwellen bringen den Wasserstoff im Körper zum Senden."],
@@ -81,9 +61,17 @@ export const FACTS = {
   visiblehuman:["For the Visible Human Project a donated body was photographed in thin slices, one after the other.", "Für das Visible Human Project wurde ein gespendeter Körper Schicht für Schicht fotografiert."],
   iguana:["Micro-CT works like a hospital scanner, only much finer: tiny bones become visible.", "Ein Mikro-CT arbeitet wie ein Klinik-Scanner, nur viel feiner: Winzige Knochen werden sichtbar."],
   mrisurface:["From a stack of MRI slices a computer can rebuild the surface of a face.", "Aus einem Stapel von MRT-Schichten kann der Computer die Oberfläche eines Gesichts nachbauen."],
-  mnibrain:["The outer layer of the brain, the cortex, is only a few millimetres thick.", "Die Großhirnrinde, die äußere Schicht des Gehirns, ist nur wenige Millimeter dick."],
   mountains:["Three real mountains, measured by satellite. From top to bottom: the Matterhorn, Mount Everest and Mount Fuji.", "Drei echte Berge, vom Satelliten vermessen. Von oben nach unten: Matterhorn, Mount Everest und Fuji."],
   canyons:["Three real places, measured by satellite and laser. From top to bottom: Crater Lake, Meteor Crater and the Grand Canyon.", "Drei echte Orte, mit Satellit und Laser vermessen. Von oben nach unten: Crater Lake, Meteor Crater und Grand Canyon."],
-  dragon:["One of the most famous 3D scans: Stanford University measured this figure with a laser in 1996.", "Einer der berühmtesten 3D-Scans: Die Universität Stanford hat diese Figur 1996 mit einem Laser vermessen."]
+  dragon:["One of the most famous 3D scans: Stanford University measured this figure with a laser in 1996.", "Einer der berühmtesten 3D-Scans: Die Universität Stanford hat diese Figur 1996 mit einem Laser vermessen."],
+  // the pictures of molecules: only what is special about this one
+  respirasome:["Three machines of the respiratory chain stand together here.", "Hier stehen drei Maschinen der Atmungskette zusammen."],
+  flu:["This is the spike of the 1918 influenza virus.", "Das ist der Stachel des Grippevirus von 1918."],
+  gpcr:["Here the receptor is just waking up its G protein.", "Hier weckt der Rezeptor gerade sein G-Protein."],
+  chaperone:["This one comes from bacteria; our mitochondria have a similar one.", "Diese stammt aus Bakterien; unsere Mitochondrien haben eine ähnliche."],
+  achreceptor:["This receptor comes from the electric ray.", "Dieser Rezeptor stammt vom Zitterrochen."],
+  gabareceptor:["Here propofol sits in its place.", "Hier sitzt Propofol an seinem Platz."],
+  connexon:["The one shown here works in the inner ear.", "Dieser hier arbeitet im Innenohr."],
+  cox2:["Here rofecoxib sits in its place.", "Hier sitzt Rofecoxib an ihrer Stelle."],
+  tau:["Tau from the brain of a patient with Alzheimer’s disease.", "Tau aus dem Gehirn eines Menschen mit Alzheimer."],
 };
-for (const m in BODIES) FACTS[m] = BODIES[m].fact;

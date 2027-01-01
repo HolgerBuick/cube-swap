@@ -3,6 +3,8 @@
 // The Konsole keeps a copy of its keys (inhalte/cubeswap.json), its test tests/bezuege.py compares the two.
 //   #paket/kennung in the address  → puzzle its best picture; a strip offers all of them (a game in progress is not thrown away)
 //   a part tapped, puzzle solved   → tell the Konsole, it shows the text; on its own the game links to the text
+import { BODIES } from './bodies.js';
+
 const BAUKASTEN = 'https://holgerbuick.github.io/baukasten/';
 export const embedded = window.parent !== window;
 
@@ -16,7 +18,9 @@ export async function initBaukasten(isScan){
   const best = id => embedded ? [...pictures(id)].sort((a, b) => isScan(motifOf(b)) - isScan(motifOf(a)) || !!partOf(b) * isScan(motifOf(b)) - !!partOf(a) * isScan(motifOf(a))) : pictures(id);
   const inAddress = () => { try { const id = decodeURIComponent(location.hash.slice(1)); return pictures(id).length ? id : null; } catch { return null; } };
   let thing = inAddress();                                        // what it is about: asked for by the Konsole or tapped here
-  const idOf = motif => thing && entryOf(thing, motif) ? thing : Object.keys(map).find(id => map[id].includes(motif)) || null;
+  // (a model belongs first to the first thing of its „whole“: that is where its text stands in the Library)
+  const first_ = motif => [BODIES[motif]?.whole[0]].find(id => id && pictures(id).includes(motif)) || Object.keys(map).find(id => map[id].includes(motif)) || null;
+  const idOf = motif => thing && entryOf(thing, motif) ? thing : first_(motif);
   const say = (method, params) => { if (embedded) window.parent.postMessage({jsonrpc:'2.0', method, params}, '*'); };      // only public ids of pictures
   const strip = document.getElementById('bkpics'), knopf = document.querySelector('.bk-knopf');
   const elsewhere = () => !!(g && g.motif() && thing && !entryOf(thing, g.motif()));      // the reader has gone on to something this picture does not show

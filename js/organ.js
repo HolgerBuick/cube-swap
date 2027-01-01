@@ -33,7 +33,7 @@ export function* takeApart(buf, rot, parts){
 export function initOrgan({models, load}){
   const el = document.createElement('div'); el.id = 'organ'; el.hidden = true; el.dataset.hbZurueck = '#oclose';
   el.innerHTML = `<canvas></canvas>
-    <div id="ohead"><select id="omodel" aria-label="${t('Model')}"></select><button type="button" id="oclose" aria-label="${t('Close')}">✕</button>
+    <div id="ohead"><select id="omodel" aria-label="${t('Model')}"></select><button type="button" id="oclose" class="hb-zu" aria-label="${t('Close')}">✕</button>
       <div id="oinfo"><b id="oname" aria-live="polite"></b><span id="ocount"></span></div>
       <div id="oload" role="status" hidden><div id="oline" role="progressbar" aria-label="${t('Loading …')}" aria-valuemin="0" aria-valuemax="100"><i></i></div><span id="owhat"></span></div></div>
     <div id="ofoot"><div id="obar">

@@ -55,7 +55,7 @@ body.steering #depth{top:38%;height:min(36vh,300px)} body.steering #depth input{
 #album .card span{font-size:11.5px;padding:2px 4px;margin:auto 0} #album .card em{font-style:normal;font-size:11px;color:#ffd34d;min-height:14px} #album .card.open i{filter:grayscale(1) brightness(.35)} #album .card.open span{opacity:.5}
 #card{position:absolute;inset:0;background:#0b0f1ae8;display:flex;align-items:center;justify-content:center;padding:14px} #card[hidden],#album[hidden]{display:none}
 #cardbox{width:min(360px,100%);max-height:100%;overflow:auto;background:#10172b;border:1px solid #ffffff30;border-radius:12px;padding:14px;text-align:center}
-#cardbox i{width:min(220px,60vw,34vh);margin:0 auto;border-radius:12px} #cardbox h3{margin:10px 0 4px} #cardbox p{margin:0 0 8px;font-size:14px;line-height:1.45;color:#c3cde6} #cardbox small{display:block;opacity:.6;margin-bottom:8px} #cardbox button{margin:4px} #cardbox .go{background:#24345e;border-color:#9fb6ff88}
+#cardbox i{width:min(220px,60vw,34vh);margin:0 auto;border-radius:12px} #cardbox h3{margin:10px 0 4px} #cardbox p{margin:0 0 8px;font-size:14px;line-height:1.45;color:#c3cde6} #cardbox small{display:block;opacity:.6;margin-bottom:8px} #cardbox button{margin:4px} #cardbox .read{display:block;margin:0 0 10px;font-size:14px;font-weight:600;color:#a9c8ff} #cardbox .go{background:#24345e;border-color:#9fb6ff88}
 #motifpanel .head{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-radius:10px;min-height:44px;padding:8px 10px;font-size:15px;font-weight:600;text-align:left;color:#dbe6ff}
 #motifpanel .head:active,#motifpanel .item:active{background:#ffffff22}
 #motifpanel .chev{display:inline-block;width:14px;transition:transform .15s;color:#9fb6ff}
@@ -178,6 +178,7 @@ html[data-theme=light] :is(#motifpanel .tile,#album .card){background:#fff;color
 html[data-theme=light] #motifpanel .tile i,html[data-theme=light] :is(#album,#cardbox) i{background-color:#161d33}
 html[data-theme=light] #album h4,html[data-theme=light] #keys td+td{color:#2d4fb0}
 html[data-theme=light] :is(#cardbox p){color:#33405f}
+html[data-theme=light] #cardbox .read{color:#2748a8}
 html[data-theme=light] :is(#card){background:#eef1f8e8}
 html[data-theme=light] #looks button[aria-pressed=true]{color:#9a5200;border-color:#9a5200}
 html[data-theme=light] #tour button,html[data-theme=light] #cardbox .go{background:#dbe3f7;border-color:#14204030;color:#141b2e}
@@ -246,7 +247,7 @@ html[data-theme=light] #tools{background:#161d2fe6;border-color:#ffffff1c}
 #organ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #ohead{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;pointer-events:none}
 #ohead select,#ohead button,#obar button{pointer-events:auto;box-sizing:border-box;min-height:44px;font:inherit;font-size:14px;color:#dfe8f2;background:#0d1420f0;border:1px solid #ffffff2b;border-radius:12px;padding:7px 13px}
-#ohead select{min-width:0;flex:1 1 0;max-width:320px} #ohead #oclose{flex:none;width:44px;padding:0;border-radius:50%}
+#ohead select{min-width:0;flex:1 1 0;max-width:320px}
 #oinfo{width:100%;text-align:center;font-size:18px} #oname{display:block} #ocount{font-size:13px;opacity:.65}
 #ofoot{position:absolute;left:0;right:0;bottom:0;padding:0 8px calc(env(safe-area-inset-bottom) + 8px);pointer-events:none}
 #obar{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}

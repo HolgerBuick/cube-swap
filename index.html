@@ -1987,7 +1987,7 @@ $('photofile').onchange = async e => {
 };
 
 /* ---------- the album (js/albumui.js) ---------- */
-const {closeAlbum} = initAlbum({ALL_MOTIFS, MOTIF_NAME, spriteAt, fact, pickMotif, endTour:() => endTour(), inProgress:() => gameInProgress(), get doneMotifs(){ return doneMotifs; }});
+const {closeAlbum} = initAlbum({ALL_MOTIFS, MOTIF_NAME, spriteAt, fact, readUrl:m => bk.readUrl(m), pickMotif, endTour:() => endTour(), inProgress:() => gameInProgress(), get doneMotifs(){ return doneMotifs; }});
 
 /* ---------- interactive tour (js/tour.js) ---------- */
 const {tour, startTour, endTour, tourEv, tourFrame, layerKind} = initTour({camera, root, cubes, slots, V, SOFF, AXDIR, pointers, pickCube, slotCoord, slotDisp, packTogether, clampDist, curMode,
