@@ -233,6 +233,7 @@ import { initBaukasten, embedded } from './js/baukasten.js';
 import { PARTS, partsMat, useGrid, uSel, partCentre, addPlaces, unpackGrid, partAt, partBehind, partGrid} from './js/parts.js';
 import { makeVolume } from './js/volume.js';
 import { initOrgan } from './js/organ.js';
+import { gridMesh } from './js/gridmesh.js';
 import { SP, SIZE, CR, GRID, setGrid } from './js/consts.js';
 import { brainMat, makePattern, basePattern, unpackCells } from './js/motifs.js';
 import { MATERIALS, generate } from './js/generate.js';
@@ -1087,7 +1088,7 @@ function startWorker(){
   w.onerror = broken; setTimeout(() => { if (!alive) broken(); }, 10000);      // old browsers: the page works it out itself
   w.onmessage = e => { const d = e.data; alive = true; const j = jobs.get(d.id); if (!j) return;
     if (d.progress !== undefined) return j.report(d.progress);
-    jobs.delete(d.id); d.error ? j.fail(new Error(d.error)) : j.done({geoms:Object.assign(unpackCells(d.cells), {lab:d.lab}), mat:d.mat, live:d.live}); };
+    jobs.delete(d.id); d.error ? j.fail(new Error(d.error)) : j.done(d.buf ? d.buf : {geoms:Object.assign(unpackCells(d.cells), {lab:d.lab}), mat:d.mat, live:d.live}); };
 }
 function stopWorker(why){ if (worker) worker.terminate(); worker = null; const open = [...jobs.values()]; jobs.clear(); open.forEach(j => j.fail(new Error(why))); }
 // job for the thread; without one: `here` does it on the page, after the message had the chance to appear
@@ -1364,12 +1365,15 @@ function pickPart(k, told){ wakeTop();                        // k: place in the
   if (k && !told){ midAt = performance.now() + 420; ownTurn = true; lookSaid = ''; } else midAt = 0;
 }
 function setParts(on){ partsOn = on; if (!on) uSel.value = 0; touch(); paintParts(); }
-/* ---------- puzzle from the real parts (js/organ.js): every scanned surface whose parts have names ---------- */
-const apartable = m => !!SCANS[m] && !SCANS[m].vol && !SCANS[m].relief && !!PARTS[m];
+/* ---------- puzzle from the real parts (js/organ.js): every scanned surface and scan with named parts ---------- */
+const apartable = m => !!SCANS[m] && (!SCANS[m].vol || !!SCANS[m].lab) && !SCANS[m].relief && !!PARTS[m];
 let organ = null;
 function openOrgan(){
   organ ||= initOrgan({models:ALL_MOTIFS.filter(apartable).map(id => ({id, name:MOTIF_NAME[id]})).sort((a, b) => a.name.localeCompare(b.name, lang)),
-    load:async id => { const S = SCANS[id], file = await download(S.file, () => {}); return {buf:S.packed ? await unpackBody(file) : file, rot:S.rot, parts:PARTS[id], credit:S.credit}; }});
+    load:async id => { const S = SCANS[id], got = buf => ({buf, rot:S.rot || [0,0,0], parts:PARTS[id], credit:S.credit});
+      // a CT or MRI scan has no surfaces: they are made from the grid of its names (js/gridmesh.js)
+      if (S.vol){ const grid = await unpackGrid(await download(S.lab, () => {})), count = PARTS[id].length; return got(await inBackground({parts:{grid, count}}, () => {}, () => gridMesh(grid, count))); }
+      const file = await download(S.file, () => {}); return got(S.packed ? await unpackBody(file) : file); }});
   listOpen = false; paintParts(); endTour(); organ.open(shownMotif);
 }
 $('organbtn').onclick = openOrgan;

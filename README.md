@@ -42,7 +42,7 @@ Run locally: `python3 -m http.server` and open http://localhost:8000 · Test: `n
 
 ## Puzzle from the real parts
 
-A body model can also be taken apart into the parts it knows and put together again, one part at a time, as in HumanMed (menu ⋯, or "Take apart" beside the list of the parts; `js/organ.js`, a screen of its own). Every scanned surface with named parts is offered; the CT and MRI scans are not (their parts are voxels, not surfaces). Nothing of it is saved yet.
+A body model or a named CT / MRI scan can also be taken apart into the parts it knows and put together again, one part at a time, as in HumanMed (menu ⋯, or "Take apart" beside the list of the parts; `js/organ.js`, a screen of its own). Every scanned surface with named parts is offered, and every CT and MRI scan with names: its surfaces are made from the grid of the names when it is chosen (`js/gridmesh.js`). Nothing of it is saved yet.
 
 ## Names of the parts
 
