@@ -11,15 +11,15 @@ const K = 'skeletal-system/', N = 'nervous-system/', D = 'digestive-system/', M 
 // the pictures from good to plain: models with names, real slices with names, then those that name nothing
 const RANK = [...new Set(['heartparts','lungs','kidneys','eye','brainparts','pancreas','liver','digestion','skullparts','ribcage','neckspine','shoulder','hands','pelvis','knee','feet','face','cell',
   ...Object.keys(BODIES),
-  'mrihead','ctabdomen','ctbelly','cthead','mrit2','mni','heart','brain','skull','mnibrain','headct','abdomen','torso','mrisurface','visiblehuman'])];
+  'mrihead','ctabdomen','ctchest','ctbelly','ctpelvis','ctspine','cthead','mrit2','mni','heart','brain','skull','mnibrain','headct','abdomen','torso','mrisurface','visiblehuman'])];
 const MODELS = RANK.indexOf('mrihead');
 const WHOLE = {
   'cardiovascular-system/heart':['heartparts','heart'], [N+'brain']:['brainparts','mrihead','mrit2','mni','brain','mnibrain','visiblehuman'], [N+'cerebrum']:['brainparts','mnibrain','brain'], [N+'brainstem']:['brainparts'],
-  'respiratory-system/lungs_pleura':['lungs','ctabdomen'], 'urinary-system/kidney':['kidneys'], 'skin-and-senses/eye':['eye'], 'cell-biology/cell':['cell'],
+  'respiratory-system/lungs_pleura':['lungs','ctchest','ctabdomen'], 'urinary-system/kidney':['kidneys'], 'skin-and-senses/eye':['eye'], 'cell-biology/cell':['cell'],
   [D+'digestive_system']:['digestion','ctbelly','ctabdomen'], [D+'intestines']:['digestion','ctbelly'], [D+'liver_biliary']:['digestion','ctbelly','ctabdomen'], [D+'oesophagus_stomach']:['digestion'], [D+'large_intestine']:['digestion'],
   [K+'skull']:['skullparts','cthead','skull','headct'], [K+'cranium']:['skullparts','skull','headct'], [K+'facial_skeleton']:['skullparts','skull','headct'],
-  [K+'thoracic_cage']:['ribcage','ctabdomen'], [K+'vertebral_column']:['neckspine','ctbelly','ctabdomen','abdomen'], [K+'pectoral_girdle']:['shoulder'], [M+'shoulder_joint_muscles']:['shoulder'],
-  [K+'hand_skeleton']:['hands'], [K+'carpals']:['hands'], [K+'pelvic_girdle']:['pelvis','ctbelly','abdomen'], [K+'knee_joint']:['knee'], [K+'foot_skeleton']:['feet'], [K+'tarsals']:['feet'],
+  [K+'thoracic_cage']:['ribcage','ctchest','ctabdomen'], [K+'vertebral_column']:['neckspine','ctspine','ctbelly','ctabdomen','abdomen'], [K+'pectoral_girdle']:['shoulder'], [M+'shoulder_joint_muscles']:['shoulder'],
+  [K+'hand_skeleton']:['hands'], [K+'carpals']:['hands'], [K+'pelvic_girdle']:['pelvis','ctpelvis','ctbelly','abdomen'], [K+'knee_joint']:['knee'], [K+'foot_skeleton']:['feet'], [K+'tarsals']:['feet'],
   [M+'facial_expression_muscles']:['face'], [M+'head_neck_muscles']:['face'], 'skin-and-senses/skin':['torso','mrisurface','visiblehuman'],
 };
 for (const m in BODIES) for (const id of BODIES[m].whole) (WHOLE[id] ||= []).push(m);

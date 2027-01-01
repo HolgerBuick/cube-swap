@@ -4,19 +4,20 @@
 First let TotalSegmentator (github.com/wasserth/TotalSegmentator, Apache 2.0; use only its freely licensed tasks) name the scan:
   pip install TotalSegmentator
   TotalSegmentator -i scan.nii.gz -o total.nii.gz --ml --fast --device cpu           (--ta other_task for more names)
-Then: python3 tools/label_ct.py scan.nii.gz name LO HI total.nii.gz [task=other.nii.gz ...]
+Then: python3 tools/label_ct.py scan.nii.gz name LO HI total.nii.gz [task=other.nii.gz ...] [--inset=0.12]
+  Instead of total.nii.gz also a folder with one mask per class, CLASS.nii.gz (the TotalSegmentator dataset, tools/cut_totalseg.py).
   LO HI: the window models/name.vol was made with (ctabdomen -900 500, ctbelly -160 240, cthead -200 1150)
 The parts and their order come from js/parts.js, CLASSES says which classes belong to one; a later file wins over an earlier one.
 Output: gzip of uint32 N and N*N*N bytes, the number of the part (0 = none), like tools/make_labels.py.
 """
-import gzip, json, os, re, struct, subprocess, sys
+import glob, gzip, json, os, re, struct, subprocess, sys
 import numpy as np, nibabel as nib
 from scipy import ndimage
-from totalsegmentator.map_to_binary import class_map
 
-N, INSET = 128, 0.12
+N = 128
+INSET = float(next((a.split('=')[1] for a in sys.argv if a.startswith('--inset=')), 0.12))   # as given to volume_to_grid.py
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-src, name, lo, hi, *segs = sys.argv[1:]; lo, hi = float(lo), float(hi)
+src, name, lo, hi, *segs = [a for a in sys.argv[1:] if not a.startswith('--')]; lo, hi = float(lo), float(hi)
 PARTS = json.loads(subprocess.run(['node', '--input-type=module', '-e', f"import('{here}/js/parts.js').then(m => console.log(JSON.stringify(m.PARTS)))"], check=True, capture_output=True, text=True).stdout)[name]
 CLASSES = {                                   # key of a part: classes of TotalSegmentator (whole names); others are called like the part, with or without _left/_right
     'pulmonary_veins': 'pulmonary_vein', 'right_upper_lobe': 'lung_upper_lobe_right', 'right_middle_lobe': 'lung_middle_lobe_right', 'right_lower_lobe': 'lung_lower_lobe_right', 'left_upper_lobe': 'lung_upper_lobe_left', 'left_lower_lobe': 'lung_lower_lobe_left',
@@ -26,13 +27,19 @@ CLASSES = {                                   # key of a part: classes of TotalS
     'teeth': 'teeth_.*', 'lens': 'eye_lens_.*', 'eye': 'eye_(left|right)', 'laryngopharynx': 'hypopharynx', 'outer_ear': 'auditory_canal_.*', 'hyoid_bone': 'hyoid', 'internal_carotid': 'internal_carotid_artery_.*'}
 
 img = nib.as_closest_canonical(nib.load(src)); vol = np.asarray(img.dataobj).astype(np.float32); lab = np.zeros(vol.shape, np.uint8)
+def read(file): return np.asarray(nib.as_closest_canonical(nib.load(file)).dataobj).astype(int)
 for s in segs:
     task, file = s.split('=') if '=' in s else ('total', s)
-    seg = np.asarray(nib.as_closest_canonical(nib.load(file)).dataobj).astype(int)
+    if os.path.isdir(file):
+        classes = {os.path.basename(f)[:-7]: (f, 1) for f in sorted(glob.glob(f'{file}/*.nii.gz'))}
+    else:
+        from totalsegmentator.map_to_binary import class_map
+        classes = {c: (file, k) for k, c in class_map[task].items()}
+    seg = None if os.path.isdir(file) else read(file)
     for num, p in enumerate(PARTS, 1):
         rx = re.compile(CLASSES.get(p['key'], re.escape(p['key']) + '(_left|_right)?'))
-        ks = [k for k, c in class_map[task].items() if rx.fullmatch(c)]
-        if ks: lab[np.isin(seg, ks)] = num
+        for c, (f, k) in classes.items():
+            if rx.fullmatch(c): lab[(read(f) if seg is None else seg) == k] = num
 # the same crop, turn and placing as the scan itself (volume_to_grid.py)
 g = np.clip((vol - lo) / (hi - lo), 0, 1)
 mask = ndimage.binary_opening(g > 0.12, iterations=2); comp, n = ndimage.label(mask)
