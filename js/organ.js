@@ -65,7 +65,7 @@ export function initOrgan({models, load}){
   let queued = false;
   function draw(){ if (queued || el.hidden || !renderer) return; queued = true; requestAnimationFrame(() => { queued = false; if (!el.hidden){ renderer.render(scene, camera); ring(); } }); }
   // the ring round the loose part shows that it is being turned
-  function ring(){ const r = q('ospin'); r.hidden = !turning || !sel?.loose; if (r.hidden) return; const s = looseAt(), o = el.getBoundingClientRect(); r.style.left = s.x - o.left + 'px'; r.style.top = s.y - o.top + 'px'; }
+  function ring(){ const r = q('ospin'); r.hidden = !turning || !sel?.loose; if (r.hidden) return; r.classList.toggle('ok', isStraight(sel)); const s = looseAt(), o = el.getBoundingClientRect(); r.style.left = s.x - o.left + 'px'; r.style.top = s.y - o.top + 'px'; }
   function look(){
     const {yaw, pitch, dist} = view;
     camera.position.set(Math.sin(yaw)*Math.cos(pitch), Math.sin(pitch), Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(dist); camera.lookAt(0, 0, 0); camera.rotateZ(view.roll); camera.translateX(-view.x); camera.translateY(view.y); camera.updateMatrixWorld();
@@ -92,11 +92,18 @@ export function initOrgan({models, load}){
   }
   // a part turned like its place in the body: it hangs on the camera, so that is the view turned back
   const straight = () => camera.quaternion.clone().invert();
-  const isStraight = p => camera.quaternion.clone().multiply(p.loose.quaternion).angleTo(new THREE.Quaternion()) < .6;
+  const isStraight = p => camera.quaternion.clone().multiply(p.loose.quaternion).angleTo(new THREE.Quaternion()) < .9;          // about 50 degrees: by hand nobody hits it closer
   const solid = p => new THREE.Mesh(p.geo, new THREE.MeshStandardMaterial({color:p.color, roughness:.6, side:THREE.DoubleSide}));
   const veil = (p, color, opacity, front) => { const m = new THREE.Mesh(p.geo, new THREE.MeshBasicMaterial({color, transparent:true, opacity, depthWrite:false, depthTest:!front, side:THREE.FrontSide})); m.position.copy(p.home); if (front) m.renderOrder = 5; return m; };
   const drop = group => { for (const m of [...group.children]){ m.material.dispose(); group.remove(m); } };
   function showShadow(p){ drop(shadow); if (p) shadow.add(veil(p, 0x4fd1c5, .35, true)); draw(); }
+  // while the part is being turned, its place shows how it has to lie: shaded, so that the shape can be told apart, and before everything
+  function guide(){
+    if (!turning || !sel?.loose) return showShadow(null);
+    drop(shadow);
+    const m = new THREE.Mesh(sel.geo, new THREE.MeshStandardMaterial({color:sel.color, roughness:.6, transparent:true, opacity:.6}));
+    m.position.copy(sel.home); m.renderOrder = 5; m.onBeforeRender = r => r.clearDepth(); shadow.add(m); draw();
+  }
   function place(p){ p.done = true; p.mesh = solid(p); p.mesh.position.copy(p.home); p.mesh.userData.part = p; body.add(p.mesh); ghost.remove(p.ghost); }
   function take(p){
     drop(hand); showShadow(null); if (sel) sel.loose = null; sel = p; turning = false;
@@ -219,14 +226,14 @@ export function initOrgan({models, load}){
     if (!fingers.delete(e.pointerId)) return;
     if (!fingers.size) spent = false;
     if (drag && e.pointerId === drag.id){
-      const {moved, reach, fresh} = drag; drag = null; showShadow(null); hold();
+      const {moved, reach, fresh} = drag; drag = null; hold();
       if (!moved && hard && e.type === 'pointerup'){ turning = !turning; if (!fresh) q('oteach').hidden = true; say(t(turning ? 'Turn it with your thumb' : 'Drag the part to its place.')); }
       else if (moved && turning) settle(reach);
       else if (moved && e.type === 'pointerup'){
         const a = looseAt(), b = onScreen(sel.home.clone());
         if (Math.hypot(a.x - b.x, a.y - b.y) < reach){ if (!hard || isStraight(sel)) putIn(); else say(t('Right place, but still turned.')); }
       }
-      draw();
+      guide();
     } else if (tap && e.type === 'pointerup'){               // a tap on a part that is already in says its name
       ray.setFromCamera(ndc(e.clientX, e.clientY), camera); const hit = ray.intersectObjects(body.children)[0];
       if (hit) say(t(hit.object.userData.part.name));
@@ -243,7 +250,7 @@ export function initOrgan({models, load}){
   /* ---------- two fingers: pinch = zoom, twist = roll, slide = move, all at the same time, like looking at the cube ---------- */
   const between = () => { const [a, b] = [...fingers.values()]; return {a, b, d:Math.max(10, Math.hypot(a.x-b.x, a.y-b.y)), ang:Math.atan2(b.y-a.y, b.x-a.x), x:(a.x+b.x)/2, y:(a.y+b.y)/2}; };
   function startTwo(){
-    if (drag){ drag = null; showShadow(null); hold(); }
+    if (drag){ drag = null; guide(); hold(); }
     const m = between(), part = [m, m.a, m.b].some(p => onLoose(p.x, p.y));
     for (const f of [m.a, m.b]){ f.x0 = f.x; f.y0 = f.y; }
     two = {part, d:m.d, ang:m.ang, x:m.x, y:m.y, going:false, zoom:false, roll:false, moved:false, turned:false, queued:false};
@@ -301,7 +308,7 @@ export function initOrgan({models, load}){
   canvas.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(e.deltaY*.0012); if (onLoose(e.clientX, e.clientY)){ grow(1/f); hold(); draw(); } else zoom(f); }, {passive:false});
 
   q('omodel').onchange = e => choose(e.target.value);
-  q('ohint').onclick = () => { const p = sel; if (!p) return; showShadow(p); setTimeout(() => { if (!drag && sel === p) showShadow(null); }, 1800); };
+  q('ohint').onclick = () => { const p = sel; if (!p) return; showShadow(p); setTimeout(() => { if (!drag && sel === p) guide(); }, 1800); };
   q('olater').onclick = () => { if (!sel) return; parts.push(...parts.splice(parts.indexOf(sel), 1)); next(); };
   q('oput').onclick = putIn;
   q('ohard').onclick = () => { hard = !hard; try { localStorage.setItem('cubeswap-parts-hard', hard ? '1' : '0'); } catch {} if (sel) take(sel); else paint(); };
