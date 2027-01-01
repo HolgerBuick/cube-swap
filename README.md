@@ -42,7 +42,9 @@ Run locally: `python3 -m http.server` and open http://localhost:8000 · Test: `n
 
 ## Puzzle from the real parts
 
-A body model or a named CT / MRI scan can also be taken apart into the parts it knows and put together again, one part at a time, as in HumanMed (menu ⋯, or "Take apart" beside the list of the parts; `js/organ.js`, a screen of its own). Every scanned surface with named parts is offered, and every CT and MRI scan with names: its surfaces are made from the grid of the names when it is chosen (`js/gridmesh.js`). Nothing of it is saved yet.
+A body model or a named CT / MRI scan can also be taken apart into the parts it knows and put together again, one part at a time, as in HumanMed (menu ⋯, or "Take apart" beside the list of the parts; `js/organ.js`, a screen of its own). Every scanned surface with named parts is offered, and every CT and MRI scan with names: its surfaces are made from the grid of the names when it is chosen (`js/gridmesh.js`). Nothing of it is saved yet. The puzzle button asks which of the two puzzles is meant, if the picture on the screen has real parts. While loading, a bar says how far it is, and the parts appear one after the other as they are worked out.
+
+A marked part is coloured so that it stands out from how the scan is coloured at the moment (turquoise, yellow, pink or green; where the rest is colourful, it steps back towards grey): `js/markcolour.js`.
 
 ## Names of the parts
 

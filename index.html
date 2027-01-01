@@ -211,6 +211,11 @@
 <div id="album" data-hb-zurueck="" role="dialog" aria-label="Album" hidden><header><h3>Album</h3><span id="albumcount"></span><button id="albumclose" class="hb-zu" aria-label="Close">✕</button></header><div id="albumbody"></div><div id="card" data-hb-zurueck="#cardbox button:last-child" hidden><div id="cardbox"></div></div></div>
 <div id="toast"></div>
 <div id="keys" data-hb-zurueck="#keysclose" role="dialog" aria-label="Mouse and keyboard" hidden><div class="hb-kopf"><h3>Mouse &amp; keyboard</h3><button id="keysclose" type="button" class="hb-zu" aria-label="Close">✕</button></div><table><tr><td>Turn the cube</td><td>drag · arrow keys</td></tr><tr><td>Roll</td><td>Q / E</td></tr><tr><td>Swap two cubes</td><td>click one, then the other</td></tr><tr><td><b>Pull out a layer</b></td><td>hold on the middle cube of a side or an edge, then drag · or right-drag · or Shift + drag</td></tr><tr><td>Only a row / one cube</td><td>hold 2 / 1 while dragging</td></tr><tr><td>Put it back</td><td>right-click on it</td></tr><tr><td>Move the layer of the selected cube</td><td>Shift + arrow keys</td></tr><tr><td>Move everything</td><td>right-drag beside the cube</td></tr><tr><td>Zoom</td><td>wheel · + / −</td></tr><tr><td>Pack together</td><td>space · double-click beside</td></tr><tr><td>Undo</td><td>Z · Ctrl + Z</td></tr><tr><td>Hint · glass · new puzzle</td><td>H · G · N</td></tr><tr><td>Next puzzle (when solved)</td><td>Enter</td></tr><tr><td>This list</td><td>?</td></tr></table></div>
+<dialog id="pick" aria-labelledby="picktitle"><div class="hb-kopf"><h3 id="picktitle">Which puzzle?</h3><button type="button" id="pickclose" class="hb-zu" aria-label="Close">✕</button></div>
+  <p id="pickname"></p>
+  <button type="button" id="pickparts"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 6l6 2-2 6-6-2zM6 14l5 2-2 5-5-2zM15 17h5v4h-5z"/></svg><span><b>Puzzle from the real parts</b><small>Take it apart and put every part in its place</small></span></button>
+  <button type="button" id="pickcube"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span><b>Cube puzzle</b><small>Mixed cubes: swap them back</small></span></button>
+</dialog>
 <div id="work" role="status" aria-hidden="true"><div class="card"><div id="workgrid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div><b id="workname"></b><span id="worktext"></span></div></div></div>
 <div id="pvbox" aria-label="Preview of the finished picture (tap to hide / show)"></div>
 <div id="gest"></div>
@@ -233,6 +238,7 @@ import { initBaukasten, embedded } from './js/baukasten.js';
 import { PARTS, partsMat, useGrid, uSel, partCentre, addPlaces, unpackGrid, partAt, partBehind, partGrid} from './js/parts.js';
 import { makeVolume } from './js/volume.js';
 import { initOrgan } from './js/organ.js';
+import { setMark, tinted } from './js/markcolour.js';
 import { gridMesh } from './js/gridmesh.js';
 import { SP, SIZE, CR, GRID, setGrid } from './js/consts.js';
 import { brainMat, makePattern, basePattern, unpackCells } from './js/motifs.js';
@@ -633,7 +639,12 @@ function setViewing(on, quiet){
   const cut = isMesh(shownMotif); nextUp = null; for (const k in scanGeoms) if (isMesh(k)){ if (k !== shownMotif) for (const g of scanGeoms[k]) if (g) g.dispose(); delete scanGeoms[k]; }      // to look at: true proportions; to play: stretched, for fuller cubes
   size === GRID && shownMotif && !cut ? newLevel(null, true) : newLevel(shownMotif ? {shown:shownMotif, seed:genSeed, size} : null);
 }
-$('gamebtn').onclick = $('playbtn').onclick = () => setViewing(!viewing);
+$('gamebtn').onclick = $('playbtn').onclick = () => viewing && !pending && apartable(shownMotif) ? askPuzzle() : setViewing(!viewing);
+function askPuzzle(){ $('pickname').textContent = MOTIF_NAME[shownMotif]; listOpen = false; paintParts(); $('pick').showModal(); }
+$('pickcube').onclick = () => { $('pick').close(); setViewing(false); };
+$('pickparts').onclick = () => { $('pick').close(); openOrgan(); };
+$('pickclose').onclick = () => $('pick').close();
+$('pick').onclick = e => { if (e.target === $('pick')) $('pick').close(); };          // a tap beside it
 showPlayButton();                                                    // also when it starts with the game on
 $('packbtn').onclick = () => packTogether();
 let puzzle = null, elapsed = 0, par = 0;                             // what is on the screen (js/puzzle.js), the time spent on it, swaps needed
@@ -1288,7 +1299,7 @@ function recentre(){
   const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov/2)) * Math.min(1, camera.aspect*(innerWidth - 40)/innerWidth));
   distTo = null; dist = ballOn ? ballR/Math.sin(half) : camera.userMin; V.packing = true; vel.x = vel.y = 0; touch(); }
 const SEE_TXT = ['solid slices', 'see-through (dark clear)', 'see-through (bright clear)', 'solid, rainbow colours', 'see-through, rainbow (dark clear)', 'see-through, rainbow (bright clear)', 'your own settings'];
-function applySee(){ touch(); full.pr = full.max; $('seethru').title = t('Scan view: {v}', {v:t(SEE_TXT[seeMode])}); for (const k in volMats){ volMats[k].uniforms.uMode.value = seeMode === OWN ? 3 : seeMode % 3; volMats[k].uniforms.uRainbow.value = seeMode >= 3 && seeMode < OWN ? 1 : 0; } try { localStorage.setItem('cubeswap-see', seeMode); } catch(e){} paintSticks(); }
+function applySee(){ touch(); full.pr = full.max; $('seethru').title = t('Scan view: {v}', {v:t(SEE_TXT[seeMode])}); for (const k in volMats){ volMats[k].uniforms.uMode.value = seeMode === OWN ? 3 : seeMode % 3; volMats[k].uniforms.uRainbow.value = seeMode >= 3 && seeMode < OWN ? 1 : 0; } try { localStorage.setItem('cubeswap-see', seeMode); } catch(e){} paintSticks(); paintMark(); }
 // The thumb circles are there only while the own look is being changed: they are too easy to touch by chance.
 let steering = false;
 const paintSticks = () => { const on = !$('seethru').hidden && steering, fresh = on && $('sticks').hidden; $('sticks').hidden = !on; if (fresh) wakeSticks(); document.body.classList.toggle('steering', on); };
@@ -1358,8 +1369,16 @@ function paintParts(){
   all.scrollTop = top; const cur = all.querySelector('.on'); if (cur && k) cur.scrollIntoView({block:'nearest'});
 }
 addEventListener('pointerdown', e => { if (listOpen && !$('parts').contains(e.target)){ listOpen = false; paintParts(); } });
+// the marked part gets a colour that stands out from how this scan is coloured now
+function paintMark(){
+  if (!uSel.value) return;
+  const m = scanGeoms[shownMotif] && volMats[shownMotif], list = partsHere() || [];
+  if (m){ const u = m.uniforms; setMark(m.userData.samples.map(c => tinted(c, u.uMode.value, u.uRainbow.value, look.value))); }
+  else setMark(list.filter((p, i) => p.color && i + 1 !== uSel.value).map(p => p.color.map((v, k) => v*.4 + [.6,.68,.8][k]*.6)));     // surfaces: the others as a veil (js/parts.js)
+  touch();
+}
 function pickPart(k, told){ wakeTop();                        // k: place in the list, 0 = none (all in colour); told: the Konsole asked for it, it need not be told back
-  const list = partsHere(); if (!list) return; uSel.value = k; touch(); full.pr = full.max;
+  const list = partsHere(); if (!list) return; uSel.value = k; paintMark(); touch(); full.pr = full.max;
   markTold = !!(k && told);
   readAt = k && !told ? bk.picked(list[k-1].bk) : null; paintParts();
   if (k && !told){ midAt = performance.now() + 420; ownTurn = true; lookSaid = ''; } else midAt = 0;
@@ -1370,10 +1389,16 @@ const apartable = m => !!SCANS[m] && (!SCANS[m].vol || !!SCANS[m].lab) && !SCANS
 let organ = null;
 function openOrgan(){
   organ ||= initOrgan({models:ALL_MOTIFS.filter(apartable).map(id => ({id, name:MOTIF_NAME[id]})).sort((a, b) => a.name.localeCompare(b.name, lang)),
-    load:async id => { const S = SCANS[id], got = buf => ({buf, rot:S.rot || [0,0,0], parts:PARTS[id], credit:S.credit});
-      // a CT or MRI scan has no surfaces: they are made from the grid of its names (js/gridmesh.js)
-      if (S.vol){ const grid = await unpackGrid(await download(S.lab, () => {})), count = PARTS[id].length; return got(await inBackground({parts:{grid, count}}, () => {}, () => gridMesh(grid, count))); }
-      const file = await download(S.file, () => {}); return got(S.packed ? await unpackBody(file) : file); }});
+    load:async (id, report) => { const S = SCANS[id], list = PARTS[id], got = buf => ({buf, rot:S.rot || [0,0,0], parts:list, credit:S.credit});
+      const fetched = share => (f, mb) => report(f === null ? null : f*share, f === null ? t('Loading scan – {mb} MB', {mb:mb.toFixed(1)}) : t('Loading scan'));
+      // a CT or MRI scan has no surfaces: they are made from the grid of its names (js/gridmesh.js), one part after the other
+      if (S.vol){
+        const grid = await unpackGrid(await download(S.lab, fetched(.15))), count = list.length, rot = S.rot || [0,0,0];
+        const part = ({k, P, F}) => report(.15 + .8*k/count, t('Working out: {name}', {name:t(list[k-1].name)}), {P, F, rot, color:list[k-1].color});
+        report(.15, t('Working out the surfaces'));
+        return got(await inBackground({parts:{grid, count}}, part, () => gridMesh(grid, count, (k, P, F) => part({k, P, F}))));
+      }
+      const file = await download(S.file, fetched(.7)); return got(S.packed ? await unpackBody(file) : file); }});
   listOpen = false; paintParts(); endTour(); organ.open(shownMotif);
 }
 $('organbtn').onclick = openOrgan;
@@ -1383,7 +1408,7 @@ function showCredit(m){ updateScanUI(m); const s = SCANS[m]; if (s && scanGeoms[
 if (window.ResizeObserver) new ResizeObserver(() => { const h = $('credit').offsetHeight; document.body.style.setProperty('--lift', Math.max(0, h + 9 - 22) + 'px'); }).observe($('credit'));
 const volMats = {}, stepsU = {value:14};            // samples per little cube: few while something moves, many for the still picture
 const OWN = 6;
-const sticks = initSticks(document.getElementById('sticks'), look.value, () => { touch(); full.pr = full.max; });
+const sticks = initSticks(document.getElementById('sticks'), look.value, () => { touch(); full.pr = full.max; paintMark(); });
 $('sticksok').onclick = () => { sticks.save(shownMotif); steering = false; paintSticks(); toast(t('Saved for this scan')); };
 let seeMode = 1; try { seeMode = +(localStorage.getItem('cubeswap-see') ?? 1); } catch {}   // 0 solid slices, 1 dark is clear, 2 bright is clear
 function volumePieces(key, buf){

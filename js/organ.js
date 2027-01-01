@@ -10,28 +10,32 @@ const shuffle = l => { for (let i=l.length-1;i>0;i--){ const j = rand(i+1); [l[i
 
 // buf: counts, points, triangles, number of the part of every point (as in models/*.bin and unpackBody). One mesh per part, the whole
 // body of size 1 about the middle.
-export function takeApart(buf, rot, parts){
+// (a generator: one part at a time, so that loading can show them one after the other)
+export function* takeApart(buf, rot, parts){
   const [nv, nf] = new Uint32Array(buf, 0, 2), P = new Float32Array(buf.slice(8, 8 + nv*12)), F = new Uint32Array(buf, 8 + nv*12, nf*3), ids = new Uint8Array(buf, 8 + nv*12 + nf*12, nv);
   const all = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(P, 3));
   all.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rot))); all.computeBoundingBox();
   const size = all.boundingBox.getSize(new THREE.Vector3()), k = 1/Math.max(size.x, size.y, size.z); all.center(); all.scale(k, k, k);
   const tris = parts.map(() => []);
   for (let i=0;i<nf*3;i+=3){ const l = tris[ids[F[i]] - 1]; if (l) l.push(F[i], F[i+1], F[i+2]); }
-  return parts.flatMap((p, n) => {
-    if (!tris[n].length) return [];
+  const total = tris.filter(l => l.length).length;
+  for (const [n, p] of parts.entries()){
+    if (!tris[n].length) continue;
     const now = new Map(), pos = [], index = tris[n].map(v => { let m = now.get(v); if (m === undefined){ now.set(v, m = now.size); pos.push(P[v*3], P[v*3+1], P[v*3+2]); } return m; });
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(index); g.computeVertexNormals(); g.computeBoundingBox();
     const home = g.boundingBox.getCenter(new THREE.Vector3()), ext = g.boundingBox.getSize(new THREE.Vector3()); g.translate(-home.x, -home.y, -home.z);
-    return [{key:p.key, name:p.name, color:new THREE.Color().setRGB(...p.color, THREE.SRGBColorSpace), geo:g, home, mass:Math.max(ext.x, ext.y, ext.z*.6, .02)}];
-  });
+    yield {key:p.key, name:p.name, color:new THREE.Color().setRGB(...p.color, THREE.SRGBColorSpace), geo:g, home, mass:Math.max(ext.x, ext.y, ext.z*.6, .02), total};
+  }
 }
 
-// models: [{id, name}] · load(id): {buf, rot, parts, credit} · first: the model to start with
+// models: [{id, name}] · load(id, report): {buf, rot, parts, credit} · first: the model to start with
+// report(how far 0..1, what is being done, piece): piece = {P, F, rot, color} of a part that has just been worked out
 export function initOrgan({models, load}){
   const el = document.createElement('div'); el.id = 'organ'; el.hidden = true; el.dataset.hbZurueck = '#oclose';
   el.innerHTML = `<canvas></canvas>
     <div id="ohead"><select id="omodel" aria-label="${t('Model')}"></select><button type="button" id="oclose" aria-label="${t('Close')}">✕</button>
-      <div id="oinfo"><b id="oname" aria-live="polite"></b><span id="ocount"></span></div></div>
+      <div id="oinfo"><b id="oname" aria-live="polite"></b><span id="ocount"></span></div>
+      <div id="oload" role="status" hidden><div id="oline" role="progressbar" aria-label="${t('Loading …')}" aria-valuemin="0" aria-valuemax="100"><i></i></div><span id="owhat"></span></div></div>
     <div id="ofoot"><div id="obar">
       <button type="button" id="ohint">${t('Hint')}</button><button type="button" id="olater">${t('Later')}</button><button type="button" id="oput">${t('Put in')}</button>
       <button type="button" id="oturn">${t('Turn')}</button><button type="button" id="otip">${t('Tip over')}</button>
@@ -41,7 +45,7 @@ export function initOrgan({models, load}){
   const q = id => el.querySelector('#' + id), canvas = el.querySelector('canvas');
   for (const m of models) q('omodel').append(new Option(m.name, m.id));
 
-  let renderer = null, camera, scene, body, ghost, shadow, hand, parts = [], sel = null, drag = null, model = null, wanted = 0, hard = false;
+  let renderer = null, camera, scene, body, ghost, shadow, hand, build, parts = [], sel = null, drag = null, model = null, wanted = 0, hard = false;
   const view = {yaw:START[0], pitch:START[1], dist:3, fit:3};
   try { hard = localStorage.getItem('cubeswap-parts-hard') === '1'; } catch {}
 
@@ -51,7 +55,7 @@ export function initOrgan({models, load}){
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(35, 1, .01, 50);
     scene.add(camera, new THREE.HemisphereLight(0xe2ecff, 0x8a7a6a, 1.4));
     const sun = new THREE.DirectionalLight(0xfff6ea, 1.8); sun.position.set(1, 1.5, 2); camera.add(sun);                // the light comes along with the eye
-    body = new THREE.Group(); ghost = new THREE.Group(); shadow = new THREE.Group(); hand = new THREE.Group(); scene.add(ghost, body, shadow); camera.add(hand);
+    body = new THREE.Group(); ghost = new THREE.Group(); shadow = new THREE.Group(); hand = new THREE.Group(); build = new THREE.Group(); scene.add(ghost, body, shadow, build); camera.add(hand);
   }
   let queued = false;
   function draw(){ if (queued || el.hidden || !renderer) return; queued = true; requestAnimationFrame(() => { queued = false; if (!el.hidden) renderer.render(scene, camera); }); }
@@ -100,6 +104,7 @@ export function initOrgan({models, load}){
     q('ocount').textContent = parts.length ? `${done} / ${parts.length}` : '';
     q('oname').textContent = said || (sel ? t(sel.name) : parts.length ? t('Done! Every part is in its place.') : '');
     for (const id of ['ohint', 'olater', 'oput']) q(id).hidden = !sel;
+    for (const id of ['ohard', 'onew']) q(id).hidden = !parts.length;
     for (const id of ['oturn', 'otip']) q(id).hidden = !sel || !hard;
     q('olater').disabled = parts.length - done < 2; q('ohard').setAttribute('aria-pressed', hard);
     draw();
@@ -116,14 +121,39 @@ export function initOrgan({models, load}){
     for (const p of parts){ p.done = false; p.loose = null; p.ghost = veil(p, 0x9fb6d8, .09, false); ghost.add(p.ghost); }
     if (parts.length) next(); else paint();
   }
-  const clear = () => { drop(body || {children:[]}); if (renderer){ drop(ghost); drop(hand); drop(shadow); } for (const p of parts) p.geo.dispose(); parts = []; sel = drag = null; };
+  const unbuild = () => { if (build) for (const m of [...build.children]){ m.geometry.dispose(); m.material.dispose(); build.remove(m); } };
+  const clear = () => { unbuild(); drop(body || {children:[]}); if (renderer){ drop(ghost); drop(hand); drop(shadow); } for (const p of parts) p.geo.dispose(); parts = []; sel = drag = null; };
+  /* ---------- loading: a bar, under it the name of the part being worked out, and the parts appear one by one ---------- */
+  let far = 0;
+  function progress(f, what){
+    if (f !== null) far = Math.max(far, f);
+    q('oload').hidden = false; q('oline').firstChild.style.width = far*100 + '%'; q('oline').setAttribute('aria-valuenow', Math.round(far*100));
+    if (what) q('owhat').textContent = what;
+  }
+  // a part that has just been worked out: shown at once, as it comes (the finished ones take its place)
+  function preview({P, F, rot, color}){
+    const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(F, 1));
+    g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rot))); g.computeVertexNormals();
+    build.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({color:new THREE.Color().setRGB(...color, THREE.SRGBColorSpace), roughness:.6, side:THREE.DoubleSide}))); draw();
+  }
+  const painted = () => new Promise(r => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 120); });     // (a hidden page paints nothing)
   async function choose(id){
-    const mine = ++wanted; model = id; q('omodel').value = id; clear(); q('ocredit').innerHTML = ''; paint(t('Loading …'));
+    const mine = ++wanted; model = id; q('omodel').value = id; clear(); q('ocredit').innerHTML = ''; paint(' ');
+    view.yaw = START[0]; view.pitch = START[1]; view.dist = view.fit; look();
+    far = 0; q('owhat').textContent = ''; progress(0, t('Loading scan'));
+    const stale = () => mine !== wanted || el.hidden;
     let got;
-    try { got = await load(id); } catch (err){ console.warn('Parts puzzle', err); if (mine === wanted) paint(t('Could not load. Is there a connection?')); return; }
-    if (mine !== wanted || el.hidden) return;
-    parts = takeApart(got.buf, got.rot, got.parts); q('ocredit').innerHTML = got.credit;
-    view.yaw = START[0]; view.pitch = START[1]; view.dist = view.fit; look(); restart(); say(t('Drag the part to its place.'));
+    try { got = await load(id, (f, what, piece) => { if (stale()) return; progress(f, what); if (piece) preview(piece); }); }
+    catch (err){ console.warn('Parts puzzle', err); if (!stale()){ q('oload').hidden = true; paint(t('Could not load. Is there a connection?')); } return; }
+    if (stale()) return;
+    const made = [], shown = build.children.length > 0, from = far;
+    for (const p of takeApart(got.buf, got.rot, got.parts)){
+      made.push(p);
+      progress(from + (1 - from)*made.length/p.total, shown ? t('Putting together') : t('Working out: {name}', {name:t(p.name)}));
+      if (!shown){ const m = solid(p); m.geometry = p.geo.clone(); m.position.copy(p.home); build.add(m); draw(); await painted(); if (stale()){ for (const o of made) o.geo.dispose(); return; } }
+    }
+    parts = made; unbuild(); q('oload').hidden = true; q('ocredit').innerHTML = got.credit;
+    restart(); say(t('Drag the part to its place.'));
   }
 
   /* ---------- fingers and mouse: drag the loose part, turn the body, pinch to zoom ---------- */
@@ -189,7 +219,7 @@ export function initOrgan({models, load}){
   q('oturn').onclick = () => turn(0, 1); q('otip').onclick = () => turn(1, 0);
   q('ohard').onclick = () => { hard = !hard; try { localStorage.setItem('cubeswap-parts-hard', hard ? '1' : '0'); } catch {} if (sel) take(sel); else paint(); };
   q('onew').onclick = restart;
-  const close = () => { wanted++; el.hidden = true; clear(); model = null; fingers.clear(); };
+  const close = () => { wanted++; el.hidden = true; clear(); q('oload').hidden = true; model = null; fingers.clear(); };
   q('oclose').onclick = close;
   // the keys of the cube are not meant for this screen
   addEventListener('keydown', e => { if (el.hidden) return; e.stopImmediatePropagation(); if (e.key === 'Escape') close(); }, true);

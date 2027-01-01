@@ -6,6 +6,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { SIZE, SP, GRID } from './consts.js';
 import { cutLook } from './motifs.js';
 import { BODIES } from './bodies.js';
+import { uMark } from './markcolour.js';
 
 const part = (key, name, bk, color) => ({key, name, bk, color});
 const N = 'nervous-system/', S = 'skin-and-senses/', R = 'respiratory-system/', U = 'urinary-system/';
@@ -142,7 +143,6 @@ export const PARTS = {
 // the models of tools/bodies.txt
 for (const m in BODIES) PARTS[m] = BODIES[m].parts.map(([key, name, , bk, color]) => part(key, name, bk, color));
 
-export const HIGHLIGHT = new THREE.Color(1, .82, .1);
 const texture = (n, data) => { const x = new THREE.Data3DTexture(data, n, n, n); x.wrapS = x.wrapT = x.wrapR = THREE.RepeatWrapping; x.format = THREE.RedFormat; x.type = THREE.UnsignedByteType; x.minFilter = x.magFilter = THREE.NearestFilter; x.unpackAlignment = 1; x.needsUpdate = true; return x; };
 export const uLab = {value:texture(1, new Uint8Array(1))}, uSel = {value:0};        // shared by the materials of surfaces and scans
 let grid = null;                                                                  // {n, data} of the picture on the screen
@@ -152,14 +152,14 @@ export function useGrid(g){ uSel.value = 0; if (grid === g) return; grid = g; uL
 function withParts(mat){
   const cut = mat.onBeforeCompile;
   mat.onBeforeCompile = sh => {
-    cut(sh); sh.uniforms.lab = uLab; sh.uniforms.uSel = uSel;
+    cut(sh); sh.uniforms.lab = uLab; sh.uniforms.uSel = uSel; sh.uniforms.uMark = uMark;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aUVW;\nvarying vec3 vUVW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvUVW = aUVW;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nprecision highp sampler3D;\nuniform sampler3D lab;\nuniform int uSel;\nvarying vec3 vUVW;')
+      .replace('#include <common>', '#include <common>\nprecision highp sampler3D;\nuniform sampler3D lab;\nuniform int uSel;\nuniform vec3 uMark;\nvarying vec3 vUVW;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         if (uSel > 0){
-          if (int(texture(lab, vUVW).r * 255.0 + 0.5) == uSel) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.85, 1.0), 0.85);
-          else { if (mod(floor(gl_FragCoord.x) + 2.0*floor(gl_FragCoord.y), 4.0) > 0.5) discard; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.68, 0.8), 0.6); }
+          if (int(texture(lab, vUVW).r * 255.0 + 0.5) == uSel) diffuseColor.rgb = mix(diffuseColor.rgb, uMark, 0.85);
+          else { if (mod(floor(gl_FragCoord.x) + 2.0*floor(gl_FragCoord.y), 4.0) > 0.5) discard; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.68, 0.8), 0.6); }   // the rest: a pale veil
         }`);
   };
   mat.customProgramCacheKey = () => 'parts'; return mat;

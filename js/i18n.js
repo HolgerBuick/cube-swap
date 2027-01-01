@@ -6,6 +6,8 @@ export function setLang(l){ try { localStorage.setItem('cubeswap-lang', l); } ca
 export const missing = new Set();                       // texts that were asked for but have no translation (for the test)
 
 const DE = {
+  'Which puzzle?':'Welches Puzzle?', 'Cube puzzle':'Würfel-Puzzle', 'Mixed cubes: swap them back':'Gemischte Würfel zurücktauschen', 'Take it apart and put every part in its place':'Zerlegen und jedes Teil an seinen Platz setzen',
+  'Working out: {name}':'Wird berechnet: {name}', 'Working out the surfaces':'Die Oberflächen werden berechnet', 'Putting together':'Wird zusammengesetzt',
   'Puzzle from the real parts':'Puzzle aus den echten Teilen', 'Take apart':'Zerlegen', 'Model':'Modell', 'Hint':'Tipp', 'Later':'Später', 'Put in':'Einsetzen', 'Turn':'Drehen', 'Tip over':'Kippen',
   'Turned pieces':'Auch verdreht', 'Start over':'Von vorn', 'Done! Every part is in its place.':'Geschafft! Alle Teile sind an ihrem Platz.', 'Loading …':'Lädt …', 'Could not load. Is there a connection?':'Konnte nicht laden. Besteht eine Verbindung?',
   'Drag the part to its place.':'Zieh das Teil an seinen Platz.', 'Right place, but still turned.':'Richtiger Ort, aber noch verdreht.',

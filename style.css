@@ -202,7 +202,7 @@ html[data-theme=light] #tour button,html[data-theme=light] #cardbox .go{backgrou
 #partsname::before,#partslist button::before{content:'';flex:none;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:8px;box-shadow:0 0 0 1px #0006}
 #parts .every::before{background:conic-gradient(#f66,#fc4,#6d6,#4bf,#b6f,#f66)}
 #parts .plain::before{display:none}
-#parts button.on{background:#1ad9ff;border-color:#1ad9ff;color:#001318;font-weight:600}
+#parts button.on{background:var(--mark,#1ad9ff);border-color:var(--mark,#1ad9ff);color:#001318;font-weight:600}
 #partslist{pointer-events:auto;box-sizing:border-box;width:min(100%,720px);max-height:min(56vh,560px);overflow-y:auto;overscroll-behavior:contain;margin:8px auto 0;padding:8px;border-radius:12px;background:#0d1420f7;border:1px solid #ffffff2b;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 #partslist button{border-radius:12px;text-align:left;background:#ffffff0d;overflow-wrap:anywhere}
 body.naming #msg > :not(#next), body.naming #pvbox{visibility:hidden}   /* while the names are shown the picture stays free */
@@ -253,3 +253,14 @@ html[data-theme=light] #tools{background:#161d2fe6;border-color:#ffffff1c}
 #obar button[hidden]{display:none} #obar button:disabled{opacity:.4} #obar button[aria-pressed=true]{color:#ffb866;border-color:#ffb866}
 #ocredit{margin-top:6px;font-size:10px;line-height:1.3;text-align:center;opacity:.45} #ocredit a{pointer-events:auto;color:inherit}
 #parts .apart{color:#ffb866;border-color:#ffb86688}
+/* loading the parts puzzle: a bar, under it what is being worked out */
+#oload{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px}
+#oload[hidden]{display:none}
+#oline{width:min(340px,80vw);height:8px;border-radius:4px;background:#ffffff24;overflow:hidden} #oline i{display:block;height:100%;width:0;background:#7fb2ff;transition:width .2s}
+#owhat{min-height:1.3em;opacity:.8}
+/* which puzzle: the cube, or the real parts */
+#pick{box-sizing:border-box;width:min(380px,92vw);padding:12px 14px 14px;border:1px solid #ffffff30;border-radius:16px;background:#10172bfa;color:#dfe8f2}
+#pick::backdrop{background:#0a0e1a9c}
+#pick .hb-kopf{display:flex;align-items:center;justify-content:space-between;gap:10px} #pick h3{margin:0;font-size:18px} #pick p{margin:2px 0 10px;font-size:13px;opacity:.7}
+#pick > button{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;margin-top:8px;padding:12px 14px;text-align:left;font:inherit;color:inherit;background:#0d1420;border:1px solid #ffffff2b;border-radius:12px;cursor:pointer}
+#pick > button:hover{border-color:#7fb2ff} #pick > button svg{flex:none;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round} #pick b{display:block;font-size:15px} #pick small{display:block;font-size:12px;opacity:.65}

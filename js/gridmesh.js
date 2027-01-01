@@ -2,15 +2,17 @@
 // that says which part lies where (models/*.lab). Every part is wrapped in a skin ("surface nets") and smoothed a little.
 // Returns the same block as a packed body model: counts, points, triangles, number of the part of every point.
 const THIN = 1.8;             // the little box, in steps of the grid
-export function gridMesh({n, data}, count){
+// onPart(k, points, triangles): part k is ready (the loading picture of the parts puzzle)
+export function gridMesh({n, data}, count, onPart){
   const box = Array.from({length:count + 1}, () => [n, n, n, -1, -1, -1]);
   for (let z=0, i=0;z<n;z++) for (let y=0;y<n;y++) for (let x=0;x<n;x++, i++){
     const b = box[data[i]]; if (!data[i] || !b) continue;
     if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (z < b[2]) b[2] = z; if (x > b[3]) b[3] = x; if (y > b[4]) b[4] = y; if (z > b[5]) b[5] = z;
   }
-  const P = [], F = [], ids = [];
+  const allP = [], allF = [], allIds = [];
   for (let k=1;k<=count;k++){
     const b = box[k]; if (b[3] < 0) continue;
+    const P = [], F = [], ids = [];
     const lo = [b[0]-1, b[1]-1, b[2]-1], size = [b[3]-b[0]+3, b[4]-b[1]+3, b[5]-b[2]+3], [sx, sy, sz] = size, step = [1, sx, sx*sy];
     const mask = new Uint8Array(sx*sy*sz);
     for (let z=1;z<sz-1;z++) for (let y=1;y<sy-1;y++) for (let x=1;x<sx-1;x++) mask[x + sx*(y + sy*z)] = data[lo[0]+x + n*(lo[1]+y + n*(lo[2]+z))] === k;
@@ -18,7 +20,7 @@ export function gridMesh({n, data}, count){
     let soft = Float32Array.from(mask);
     for (let a=0;a<3;a++){ const next = soft.slice(), d = step[a]; for (let i=d;i<soft.length-d;i++) next[i] = (soft[i-d] + soft[i] + soft[i+d])/3; soft = next; }
     for (let i=0;i<soft.length;i++) soft[i] = (soft[i] + mask[i])/2 - .5;
-    const first = ids.length, cell = new Int32Array(sx*sy*sz).fill(-1), near = [];
+    const cell = new Int32Array(sx*sy*sz).fill(-1), near = [];
     const corner = Array.from({length:8}, (_, c) => (c&1) + (c>>1&1)*sx + (c>>2)*sx*sy), edges = [];
     for (let c=0;c<8;c++) for (let a=0;a<3;a++) if (!(c >> a & 1)) edges.push([c, c | 1 << a]);
     for (let z=0;z<sz-1;z++) for (let y=0;y<sy-1;y++) for (let x=0;x<sx-1;x++){
@@ -37,17 +39,20 @@ export function gridMesh({n, data}, count){
         const i = x + sx*(y + sy*z), here = soft[i] > 0; if (here === soft[i + step[a]] > 0) continue;
         const q = [cell[i-u-v], cell[i-v], cell[i], cell[i-u]]; if (!here) q.reverse();
         F.push(q[0], q[1], q[2], q[0], q[2], q[3]);
-        for (let e=0;e<4;e++){ near[q[e] - first].push(q[(e+1)%4], q[(e+3)%4]); }
+        for (let e=0;e<4;e++){ near[q[e]].push(q[(e+1)%4], q[(e+3)%4]); }
       }
     }
     // smoothing that does not shrink the part (Taubin): a step towards the neighbours, a slightly larger one back
     for (let pass=0;pass<6;pass++){
-      const f = pass & 1 ? -.53 : .5, from = P.slice(first*3);
+      const f = pass & 1 ? -.53 : .5, from = P.slice();
       for (let j=0;j<near.length;j++){ const l = near[j]; if (!l.length) continue;
-        for (let c=0;c<3;c++){ let s = 0; for (const o of l) s += from[(o - first)*3 + c]; P[(first+j)*3 + c] += f*(s/l.length - from[j*3 + c]); } }
+        for (let c=0;c<3;c++){ let s = 0; for (const o of l) s += from[o*3 + c]; P[j*3 + c] += f*(s/l.length - from[j*3 + c]); } }
     }
+    const [Q, G, part] = thin(P, F, ids, n), first = allIds.length;
+    for (const v of Q) allP.push(v); for (const i of G) allF.push(first + i); for (const i of part) allIds.push(i);
+    onPart?.(k, new Float32Array(Q), new Uint32Array(G));
   }
-  return pack(...thin(P, F, ids, n));
+  return pack(allP, allF, allIds);
 }
 // The skins have far more triangles than a phone likes: the points of a part that lie in the same little box become one.
 function thin(P, F, ids, n){
