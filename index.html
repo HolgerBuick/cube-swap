@@ -2155,13 +2155,15 @@ if (linked && (!inSave || confirm(t('Open the shared puzzle? The one you were pl
 } else if (bk.wanted() && !inSave && !(savedGame && savedGame.shown === bk.wanted())){
   motifPref = bk.wanted(); newLevel();
 } else resume(savedGame);
+// Start (menue.js): Das Spiel von zuletzt liegt schon da. „Neu anfangen“ führt zur Auswahl der Bilder, der alte Stand bleibt bis dahin.
+window.hbStart?.mehr({ ...inSave ? { weiter: () => {} } : {}, neu: () => setTimeout(() => $('motifwrap').click()) });
 frame();
 let tourSeen = false; try { tourSeen = !!localStorage.getItem('cubeswap-tour'); } catch {}
 bk.start({look:followLook, part:key => { const list = partsHere(), k = list ? list.findIndex(p => p.key === key) + 1 : 0; if (k){ partsOn = true; listOpen = false; pickPart(k, true); } }, motif:() => shownMotif, inProgress:() => shownMotif ? gameInProgress() : inSave && !viewing,
   lang, t, name:m => MOTIF_NAME[m], motifs:ALL_MOTIFS.map(m => ({motif:m, names:[MOTIF_NAME[m], MOTIF_EN[m]]})),
   pick:(m, ask) => { if (!ask || !gameInProgress() || confirm(t('Start a new puzzle?'))) pickMotif(m); },
   tile:m => { const b = document.createElement('button'); b.innerHTML = '<i></i><span></span>'; b.firstChild.style.backgroundPosition = spriteAt(m); b.lastChild.textContent = MOTIF_NAME[m]; return b; }});
-if (!tourSeen && !embedded && !viewing) setTimeout(function go(){ let closed = false; try { closed = !!localStorage.getItem('cubeswap-tour'); } catch {} if (!closed && !tour.on) pending ? setTimeout(go, 300) : startTour(); }, 1200);
+if (!tourSeen && !embedded && !viewing) setTimeout(function go(){ let closed = false; try { closed = !!localStorage.getItem('cubeswap-tour'); } catch {} if (!closed && !tour.on) pending || window.hbStart?.offen ? setTimeout(go, 300) : startTour(); }, 1200);
 // debug / test hook
 window.__game = {openOrgan, get organ(){ return organ; }, setPlaneMode, setDepth, shell, ball, globe, ballPos, look, cutBall, cutZ, inCut, get ballOn(){return ballOn}, get ballR(){return ballR}, get ballMove(){return ballMove}, get planeOn(){return planeOn}, get sliceReady(){return !!(pictured && pictured.data)}, partGrid, uSel, get viewing(){return viewing}, setViewing, get living(){return living}, get pull(){return pull}, layerOf, layersAt, pickHit, screenAxis, get dist(){return dist}, get grabSet(){return grabSet}, mark, SOFF, V, root, get pending(){return pending}, get nextUp(){return nextUp}, get workerOK(){return workerOK}, full, get slowMs(){return slowMs}, renderer, touch, get rotDrag(){return rotDrag}, setSuper, setMode, get superMode(){return superMode}, get rubikMode(){return rubikMode}, get layerTurn(){return layerTurn}, startTurn, commitTurn, rubikScramble, ROT24, isId, wrongRot, updateRotDrag, finishRotDrag, tour, startTour, endTour, checkForUpdate, get updateReady(){return pwa.updateReady}, makePattern, basePattern, get previewOn(){return previewOn}, pRoot, tryMerge, pickCube, slotDisp, get history(){return history}, get twoMode(){return twoMode}, missing, get puzzle(){return puzzle}, playPuzzle, get moves(){return moves}, get solved(){return solved}, get state(){return state;}, get grid(){return GRID}, slots, layerKind, wholeTurn, settleWholeTurn, scanGeoms, solveNow(){state=ALL();place();refresh();}, swapSlots, slice, applySlice, select, isSolved, cubes, camera, root};
 </script>
