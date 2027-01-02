@@ -420,3 +420,8 @@ sternum | 🦴 | Breastbone and collarbones | Brustbein und Schlüsselbeine | bo
 brainstemfront | 🧠 | Front of the brainstem | Hirnstamm von vorn | organs
   whole N:brainstem
   parts N: midbrain crus_cerebri pons medulla medullary_pyramids
+
+thalamusnuclei | 🧠 | Nuclei of the thalamus | Kerne des Thalamus | organs
+  source hra 3d-allen-f-brain
+  whole N:thalamus
+  parts N: vpl=ventral_posterior_lateral vpm=ventral_posterior_medial ventral_lateral:Ventral_lateral_nucleus:Ventraler_lateraler_Kern:thalamus=ventral_lateral_nucleus_of_thalamus ventral_anterior:Ventral_anterior_nucleus:Ventraler_vorderer_Kern:thalamus=ventral_anterior_nucleus anterior_thalamic_nucleus=anterior_nuclear_complex mediodorsal_nucleus=mediodorsal_nucleus pulvinar=pulvinar intralaminar_nuclei=centromedian_nucleus,parafascicular lgn=lateral_geniculate mgn=medial_geniculate
