@@ -23,7 +23,7 @@ brainvessels | 🧠 | Vessels of the brain | Gefäße des Gehirns | vessels
 
 nerves | ⚡ | Nerves of the body | Nerven des Körpers | vessels
   whole N:pns N:spinal_nerves N:nervous_system
-  parts N: spinal_cord cauda_equina cn10 sympathetic_trunk intercostal_nerves suprascapular_nerve long_thoracic_nerve thoracodorsal_nerve axillary_nerve musculocutaneous_nerve median_nerve ulnar_nerve radial_nerve iliohypogastric_nerve ilioinguinal_nerve genitofemoral_nerve lateral_femoral_cutaneous_nerve femoral_nerve obturator_nerve saphenous_nerve superior_gluteal_nerve posterior_femoral_cutaneous_nerve pudendal_nerve sciatic_nerve tibial_nerve common_fibular_nerve deep_fibular_nerve superficial_fibular_nerve sural_nerve medial_plantar_nerve lateral_plantar_nerve
+  parts N: spinal_cord cauda_equina cn10 sympathetic_trunk intercostal_nerves suprascapular_nerve long_thoracic_nerve thoracodorsal_nerve brachial_plexus axillary_nerve musculocutaneous_nerve median_nerve ulnar_nerve radial_nerve iliohypogastric_nerve ilioinguinal_nerve genitofemoral_nerve lateral_femoral_cutaneous_nerve femoral_nerve obturator_nerve saphenous_nerve superior_gluteal_nerve posterior_femoral_cutaneous_nerve pudendal_nerve sciatic_nerve tibial_nerve common_fibular_nerve deep_fibular_nerve superficial_fibular_nerve sural_nerve medial_plantar_nerve lateral_plantar_nerve
 
 cranialnerves | 🧠 | Cranial nerves | Hirnnerven | vessels
   whole N:cranial_nerves
@@ -416,3 +416,7 @@ spineligaments | 🦴 | Ligaments of the spine | Bänder der Wirbelsäule | bone
 sternum | 🦴 | Breastbone and collarbones | Brustbein und Schlüsselbeine | bones
   whole K:sternum K:sternoclavicular_joint
   parts K: manubrium sternal_body xiphoid_process costal_cartilage clavicle sternoclavicular_joint
+
+brainstemfront | 🧠 | Front of the brainstem | Hirnstamm von vorn | organs
+  whole N:brainstem
+  parts N: midbrain crus_cerebri pons medulla medullary_pyramids
