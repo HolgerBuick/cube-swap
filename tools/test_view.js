@@ -82,14 +82,15 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     const dir = () => f.evaluate(() => new __game.ball.position.constructor(0,0,1).applyQuaternion(__game.root.quaternion.clone().invert()).toArray()), upright = () => f.evaluate(() => Math.abs(new __game.ball.position.constructor(0,1,0).applyQuaternion(__game.root.quaternion).x) < 1e-6);
     check('it says that it is a body', await page.evaluate(() => said.some(d => d.method === 'bereit' && d.params.koerper)));
     await page.mouse.move(400, 300); await page.mouse.down(); await page.mouse.move(470, 340, {steps:6}); await page.mouse.up(); await page.waitForTimeout(1500);
-    check('turned by hand: stays upright', await upright()); const b = await dir();
+    check('turned by hand: free in every direction', !await upright()); const b = await dir();
     // two fingers lean it over, and turning with one keeps that lean
     const lean = () => f.evaluate(() => { const u = new __game.ball.position.constructor(0,1,0).applyQuaternion(__game.root.quaternion); return Math.atan2(-u.x, u.y); });
     const cdp = await ctx.newCDPSession(page), at = w => [-1, 1].map(s => ({x:400 + s*90*Math.cos(w), y:300 + s*90*Math.sin(w), id:s + 2}));
     await cdp.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:at(0)}); for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:at(i*.1)}); await cdp.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]}); await page.waitForTimeout(1000);
     const l = await lean(); check('two fingers turn it round the line of sight', Math.abs(l) > .4, String(l));
-    await page.mouse.move(400, 300); await page.mouse.down(); await page.mouse.move(440, 320, {steps:6}); await page.mouse.up(); await page.waitForTimeout(1500);
-    check('and turning keeps that lean', Math.abs(await lean() - l) < .02, String(await lean()));
+    // dragging down goes round and round, with no stop at the top or bottom: the eye gets behind the thing and back
+    let z = (await dir()), far = 0; for (let n = 0; n < 5; n++){ await page.mouse.move(400, 250); await page.mouse.down(); await page.mouse.move(400, 450, {steps:10}); await page.mouse.up(); await page.waitForTimeout(700); const d = await dir(); far = Math.max(far, Math.acos(Math.max(-1, Math.min(1, z[0]*d[0] + z[1]*d[1] + z[2]*d[2])))); }
+    check('turning up and down has no stop', far > 2.5, String(far));
     await f.evaluate(() => { __game.root.position.set(0,0,0); }); await f.click('#slicebtn'); await page.keyboard.down('Control'); await page.mouse.move(400, 300); await page.mouse.down(); await page.mouse.move(330, 300, {steps:6}); await page.mouse.up(); await page.keyboard.up('Control'); await page.waitForTimeout(1500);
     const c = await dir(); check('Ctrl + drag turns even in slice mode', Math.hypot(c[0]-b[0], c[2]-b[2]) > .1 && !await f.isVisible('#slicereset'), c.join()); await f.click('#slicebtn');
     await f.click('#partsname'); await f.click('#partslist [data-key=right_middle_lobe]'); await page.waitForTimeout(2500); check('the marked part moves to the middle', await f.evaluate(() => __game.root.position.length() > .1)); await shot(page, 'marked');

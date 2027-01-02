@@ -16,6 +16,7 @@
 <script src="/baukasten/aussehen.js"></script>
 <script src="/baukasten/stand.js" data-app="cubeswap"></script>
 <script src="/baukasten/menue.js"></script>
+<script src="/baukasten/drehen.js"></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -1466,26 +1467,16 @@ const ray = new THREE.Raycaster();
 
 /* ---------- turning ---------- */
 const TURN_X = new THREE.Vector3(1,0,0), TURN_Y = new THREE.Vector3(0,1,0), turnQ = new THREE.Quaternion();
-// by angles to the right and downwards. Looking only: the thing stays upright, as in HumanMed (round its own axis, and tipped up to straight above or below).
-// Two fingers (or q, e) may lean it over; turning then keeps that lean. Playing: free in every direction.
-const TURN_Z = new THREE.Vector3(0,0,1); let lean = 0;
-// how far it leans: the angle of its own up on the screen; seen from straight above or below there is none, then the last one holds
-function leanNow(){ const up = TURN_Y.clone().applyQuaternion(root.quaternion); if (Math.hypot(up.x, up.y) > .05) lean = Math.atan2(-up.x, up.y); return lean; }
+// By angles to the right and downwards: free in every direction, with no stop, as in all apps (/baukasten/drehen.js). Two fingers (or q, e) lean it over.
+const TURN_Z = new THREE.Vector3(0,0,1);
 const tilt = a => root.quaternion.premultiply(turnQ.setFromAxisAngle(TURN_Z, a));
-function turnView(ax, ay){
-  if (!viewing){ root.quaternion.premultiply(turnQ.setFromAxisAngle(TURN_Y, ax)).premultiply(turnQ.setFromAxisAngle(TURN_X, ay)); return; }
-  const r = leanNow(); tilt(-r);
-  root.quaternion.multiply(turnQ.setFromAxisAngle(TURN_Y, ax));
-  const up = TURN_Y.clone().applyQuaternion(root.quaternion), tip = Math.atan2(up.z, up.y), h = Math.PI/2;
-  root.quaternion.premultiply(turnQ.setFromAxisAngle(TURN_X, Math.max(Math.min(tip, -h), Math.min(Math.max(tip, h), tip + ay)) - tip));
-  tilt(r);
-}
+function turnView(ax, ay){ root.quaternion.premultiply(turnQ.setFromAxisAngle(TURN_Y, ax)).premultiply(turnQ.setFromAxisAngle(TURN_X, ay)); }
 // the direction from the thing to the eye, in the coordinates of the thing
 const lookDir = () => new THREE.Vector3(0,0,1).applyQuaternion(root.quaternion.clone().invert());
 function setLook([x, y, z], r = 0){
   const v = new THREE.Vector3(x, y, z).normalize(), now = lookDir(), flat = Math.hypot(v.x, v.z), yaw = flat > .02 ? Math.atan2(v.x, v.z) : Math.atan2(now.x, now.z);
   root.quaternion.setFromAxisAngle(TURN_X, Math.asin(Math.max(-1, Math.min(1, v.y)))).multiply(turnQ.setFromAxisAngle(TURN_Y, -yaw));
-  tilt(r); lean = r;
+  tilt(r);
 }
 // A marked part moves to the middle, and everything turns about it. midAt: not before this time (a second tap on the same spot takes the mark away)
 const mid = new THREE.Vector3(), midWas = new THREE.Vector3(), midQ = new THREE.Quaternion(); let midAt = 0;
@@ -1767,7 +1758,7 @@ function endPointer(e){
     downInfo = {x:rest.x, y:rest.y, t:performance.now(), moved:true};
     vel.x = vel.y = 0;
   }
-  if (pointers.size === 0 && performance.now() - lastMoveT > 110) vel.x = vel.y = 0;   // finger rested before lifting: no flick
+  if (pointers.size === 0 && performance.now() - lastMoveT > 80) vel.x = vel.y = 0;   // finger rested before lifting: no flick
   if (pointers.size === 0 && downInfo){
     if (!downInfo.moved && !downInfo.stopOnly && e.timeStamp-downInfo.t < 500) tap(e.clientX, e.clientY, downInfo.t);
     downInfo = null;
@@ -1823,7 +1814,7 @@ function viewStep(curD, mx, my, ang, wrap){
   const at = (x, y, u) => new THREE.Vector3((x - innerWidth/2)*u, -(y - innerHeight/2 + viewUp + tourLift)*u, 0);                      // the place under a point of the screen
   const rel = root.position.clone().sub(at(v.mx, v.my, unit())), d = wrap(ang - v.ang);
   if (v.roll){ const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1), -d); root.quaternion.premultiply(q); if (!ballOn) rel.applyQuaternion(q); v.ang = ang; }
-  else if (Math.abs(d) > .14 && Math.abs(d)*curD/2 > 10){ v.roll = true; v.ang = ang; }
+  else if (hbDrehen.meint(d, curD)){ v.roll = true; v.ang = ang; }
   if (v.zoom) dist = clampDist(pinchStart * pinchDist0 / Math.max(10, curD));
   else if (Math.abs(curD - pinchDist0) > Math.max(14, pinchDist0*.1)){ v.zoom = true; pinchStart = dist; pinchDist0 = curD; }
   root.position.copy(rel.add(at(mx, my, unit()))).clampLength(0, 6); v.mx = mx; v.my = my;
@@ -2076,7 +2067,7 @@ function frame(){
     else if (spin){ root.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), spin*fk)); if (nowT - spinT0 > 60000 && (spin *= Math.pow(.98, fk)) < 1e-4) spin = 0; }     // the finished picture turns for a minute, then rests
     else if (Math.abs(vel.x)+Math.abs(vel.y) > 1e-4){      // inertia after a flick
       turnView(vel.x*fk, vel.y*fk);
-      const decay = Math.pow(0.94, fk); vel.x *= decay; vel.y *= decay;
+      const decay = Math.pow(hbDrehen.NACHLAUF, fk); vel.x *= decay; vel.y *= decay;
     }
   }
   root.quaternion.normalize();
