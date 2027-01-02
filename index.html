@@ -1390,6 +1390,8 @@ const apartable = m => !!SCANS[m] && (!SCANS[m].vol || !!SCANS[m].lab) && !SCANS
 let organ = null;
 function openOrgan(){
   organ ||= initOrgan({
+    // a part tapped there is shown by the other apps, like one named on the cube
+    tapped:(model, key) => { const p = PARTS[model]?.find(p => p.key === key); if (p && embedded) bk.picked(p.bk); },
     // the scan views of outside, for the parts of a CT or MRI scan
     views:{names:SEE_TXT, own:OWN, get mode(){ return seeMode; },
       choose:(k, change) => { if (k === null){ if (steering) sticks.load(lookName()); steering = false; paintSticks(); } else chooseSee(k, change); },
@@ -2160,7 +2162,8 @@ if (linked && (!inSave || confirm(t('Open the shared puzzle? The one you were pl
 window.hbStart?.mehr({ ...inSave ? { weiter: () => {} } : {}, neu: () => setTimeout(() => $('motifwrap').click()) });
 frame();
 let tourSeen = false; try { tourSeen = !!localStorage.getItem('cubeswap-tour'); } catch {}
-bk.start({part:key => { const list = partsHere(), k = list ? list.findIndex(p => p.key === key) + 1 : 0; if (k){ partsOn = true; listOpen = false; pickPart(k, true); } }, motif:() => shownMotif, inProgress:() => shownMotif ? gameInProgress() : inSave && !viewing,
+bk.start({organ:id => { if (!organ?.isOpen) return false; const p = PARTS[organ.model]?.find(p => p.bk === id); return !!p && organ.point(p.key); },
+  part:key => { const list = partsHere(), k = list ? list.findIndex(p => p.key === key) + 1 : 0; if (k){ partsOn = true; listOpen = false; pickPart(k, true); } }, motif:() => shownMotif, inProgress:() => shownMotif ? gameInProgress() : inSave && !viewing,
   lang, t, name:m => MOTIF_NAME[m], motifs:ALL_MOTIFS.map(m => ({motif:m, names:[MOTIF_NAME[m], MOTIF_EN[m]]})),
   pick:(m, ask) => { if (!ask || !gameInProgress() || confirm(t('Start a new puzzle?'))) pickMotif(m); },
   tile:m => { const b = document.createElement('button'); b.innerHTML = '<i></i><span></span>'; b.firstChild.style.backgroundPosition = spriteAt(m); b.lastChild.textContent = MOTIF_NAME[m]; return b; }});

@@ -43,7 +43,7 @@ export function* takeApart(buf, rot, parts){
 // report(how far 0..1, what is being done, piece): piece = {P, F, rot, color} of a part that has just been worked out
 // A CT or MRI scan also gives {win, grid:{n, data}, volume: () => promise of the scan as a texture}
 // views: the scan views of outside, {names, own, mode, choose(k, change), enter(id), leave()}
-export function initOrgan({models, load, views}){
+export function initOrgan({models, load, views, tapped = () => {}}){
   const el = document.createElement('div'); el.id = 'organ'; el.hidden = true; el.dataset.hbZurueck = '#oclose';
   const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const tool = (id, label, d, more = '') => `<button type="button" id="${id}" class="ibtn" aria-label="${t(label)}" title="${t(label)}"${more}>${icon(d)}</button>`;
@@ -180,6 +180,16 @@ export function initOrgan({models, load, views}){
       hold();
     }
     paint();
+  }
+  // Chosen somewhere else (the Konsole): the part is taken into the hand, or its place lights up; the game goes on
+  let pointer = 0;
+  function point(key){
+    const p = parts.find(p => p.key === key); if (!p || el.hidden) return false;
+    clearTimeout(pointer);
+    if (free) choosePart(p);
+    else if (!p.done){ if (p !== sel) take(p); }
+    else { showShadow(p); pointer = setTimeout(() => guide(), 2500); }
+    say(t(p.name)); return true;
   }
   const next = () => take(parts.find(p => !p.done && p !== sel) || (sel && !sel.done ? sel : null));
   function paint(said){
@@ -411,12 +421,13 @@ export function initOrgan({models, load, views}){
     if (!fingers.size) spent = false;
     if (drag && drag.part && e.pointerId === drag.id){
       const {moved, reach, fresh, was} = drag; drag = null;
-      if (!moved && e.type === 'pointerup'){ turning = !was; if (turning){ if (!fresh) q('oteach').hidden = true; say(t('Turn it with your thumb')); } else paint(); }
+      if (!moved && e.type === 'pointerup'){ tapped(model, sel.key); turning = !was; if (turning){ if (!fresh) q('oteach').hidden = true; say(t('Turn it with your thumb')); } else paint(); }
       else if (moved && turning) settleFree();
       else if (moved) drop1(sel, reach);
       draw();
     } else if (drag && e.pointerId === drag.id){
       const {moved, reach, fresh} = drag; drag = null; hold();
+      if (!moved && e.type === 'pointerup') tapped(model, sel.key);
       if (!moved && hard && e.type === 'pointerup'){ turning = !turning; if (!fresh) q('oteach').hidden = true; say(t(turning ? 'Turn it with your thumb' : 'Drag the part to its place.')); }
       else if (moved && turning) settle(reach);
       else if (moved && e.type === 'pointerup'){
@@ -426,7 +437,7 @@ export function initOrgan({models, load, views}){
       guide();
     } else if (tap && e.type === 'pointerup'){               // a tap on a part that is already in says its name
       const p = partUnder(tap.x, tap.y);
-      if (free){ if (!p) choosePart(null); } else if (p) say(t(p.name));
+      if (free){ if (!p) choosePart(null); } else if (p){ say(t(p.name)); tapped(model, p.key); }
     }
     tap = null;
   };
@@ -544,7 +555,7 @@ export function initOrgan({models, load, views}){
   return {
     redraw, get scanShown(){ return shown && !!scan; }, get free(){ return free; }, get flying(){ return flights.length; }, get scanReady(){ return !!tex; }, clusters,
     open(id){ el.hidden = false; setup(); resize(); choose(models.some(m => m.id === id) ? id : models.some(m => m.id === 'brainparts') ? 'brainparts' : models[0].id); },
-    close, get isOpen(){ return !el.hidden; }, get turning(){ return turning; }, get parts(){ return parts; }, get sel(){ return sel; }, get model(){ return model; }, view, looseAt, onScreen,
+    close, point, get isOpen(){ return !el.hidden; }, get turning(){ return turning; }, get parts(){ return parts; }, get sel(){ return sel; }, get model(){ return model; }, view, looseAt, onScreen,
     turnStraight(){ sel?.loose.quaternion.copy(straight()); draw(); },          // for the tests
   };
 }

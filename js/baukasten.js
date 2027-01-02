@@ -60,6 +60,7 @@ export async function initBaukasten(isScan){
   });
   function show(id, busy){
     thing = id;
+    if (g.organ(id)){ paint(); return; }        // the puzzle of real parts is open and knows it: it stays
     const here = entryOf(id, g.motif()), list = best(id), scanThere = embedded && isScan(motifOf(list[0]));
     if (here && (busy || here === list[0] || partOf(here) && (!scanThere || isScan(motifOf(here))))) mark();      // the picture on the screen shows it too
     else if (!busy) return g.pick(motifOf(list[0]), g.inProgress());
