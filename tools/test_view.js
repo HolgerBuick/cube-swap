@@ -76,18 +76,13 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     check('from the small turning cube: looking is whole and 3×3×3', await sorted(s.f)); await s.f.evaluate(() => __game.setViewing(false)); await s.f.waitForFunction(() => __game.grid === 2 && !__game.pending && __game.rubikMode, null, {timeout:60000}); check('and back to it', true); await s.ctx.close();
     const w = await open('frame#nervous-system/cerebellum', undefined, {width:800, height:360}); check('sideways: the part asked for is marked', await sel(w.f) > 0); await w.page.touchscreen.tap(12, 330); await w.page.waitForTimeout(200); check('a mark asked for from outside stays at a tap beside', await sel(w.f) > 0); await w.f.click('#partsname'); await shot(w.page, 'wide'); await w.ctx.close();
   };
-  // turning together with the other apps, Ctrl + drag, and the marked part in the middle
-  const together = async () => {
+  // turning by hand, Ctrl + drag, and the marked part in the middle
+  const turned = async () => {
     const {ctx, page, f} = await open('frame#respiratory-system/lungs_pleura', undefined, {width:800, height:600}); await f.selectOption('#motif', 'lungs'); await f.waitForFunction(() => __game.puzzle.m === 'lungs' && !__game.pending, null, {timeout:60000});
     const dir = () => f.evaluate(() => new __game.ball.position.constructor(0,0,1).applyQuaternion(__game.root.quaternion.clone().invert()).toArray()), upright = () => f.evaluate(() => Math.abs(new __game.ball.position.constructor(0,1,0).applyQuaternion(__game.root.quaternion).x) < 1e-6);
-    const turns = () => page.evaluate(() => said.filter(d => d.method === 'gedreht').map(d => d.params.blick)), drehe = b => page.evaluate(blick => frames_.contentWindow.postMessage({jsonrpc:'2.0', method:'drehe', params:{blick}}, '*'), b);
-    check('it says that it can turn together', await page.evaluate(() => said.some(d => d.method === 'bereit' && d.params.dreht)));
-    await drehe([1,0,0]); await page.waitForTimeout(600); const a = await dir(); check('it takes the view of another app', a[0] > .999, a.join()); check('and does not say it back', !(await turns()).length);
+    check('it says that it is a body', await page.evaluate(() => said.some(d => d.method === 'bereit' && d.params.koerper)));
     await page.mouse.move(400, 300); await page.mouse.down(); await page.mouse.move(470, 340, {steps:6}); await page.mouse.up(); await page.waitForTimeout(1500);
-    check('turned by hand: stays upright', await upright()); const b = await dir(), said_ = await turns(); check('and tells its view', said_.length > 0 && said_.at(-1).every((v, i) => Math.abs(v - b[i]) < .02), b.join());
-    // the other app may still be coasting while one turns here: the hand wins, and is told
-    const told = (await turns()).length; await page.mouse.move(400, 300); await page.mouse.down(); await page.mouse.move(430, 300, {steps:3}); await drehe([0,0,1]); await page.waitForTimeout(300); const held_ = await dir();
-    check('held by hand: the view of another app waits', held_[2] < .999, held_.join()); await page.mouse.move(470, 300, {steps:3}); await page.mouse.up(); await page.waitForTimeout(1500); check('and the hand is still heard', (await turns()).length > told);
+    check('turned by hand: stays upright', await upright()); const b = await dir();
     // two fingers lean it over, and turning with one keeps that lean
     const lean = () => f.evaluate(() => { const u = new __game.ball.position.constructor(0,1,0).applyQuaternion(__game.root.quaternion); return Math.atan2(-u.x, u.y); });
     const cdp = await ctx.newCDPSession(page), at = w => [-1, 1].map(s => ({x:400 + s*90*Math.cos(w), y:300 + s*90*Math.sin(w), id:s + 2}));
@@ -98,7 +93,6 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     await f.evaluate(() => { __game.root.position.set(0,0,0); }); await f.click('#slicebtn'); await page.keyboard.down('Control'); await page.mouse.move(400, 300); await page.mouse.down(); await page.mouse.move(330, 300, {steps:6}); await page.mouse.up(); await page.keyboard.up('Control'); await page.waitForTimeout(1500);
     const c = await dir(); check('Ctrl + drag turns even in slice mode', Math.hypot(c[0]-b[0], c[2]-b[2]) > .1 && !await f.isVisible('#slicereset'), c.join()); await f.click('#slicebtn');
     await f.click('#partsname'); await f.click('#partslist [data-key=right_middle_lobe]'); await page.waitForTimeout(2500); check('the marked part moves to the middle', await f.evaluate(() => __game.root.position.length() > .1)); await shot(page, 'marked');
-    await drehe([0,0,1]); await page.waitForTimeout(1500); await shot(page, 'marked_front');
     await f.click('.allback'); await f.waitForFunction(() => __game.root.position.length() < .01, null, {timeout:15000}).catch(() => {}); check('unmarked: back to the middle', await f.evaluate(() => __game.root.position.length() < .01), await f.evaluate(() => __game.root.position.toArray().join())); await ctx.close();
   };
   // a whole skeleton: to look at it stands upright and slim, as a puzzle it is stretched, so more cubes have something in them
@@ -131,6 +125,6 @@ let failed = 0; const check = (n, ok, x = '') => { console.log((ok ? 'ok   ' : '
     await pick('cthead'); await f.click('#seethru'); await f.click('#seelist div > button:first-child'); check('the saved values come back, without circles', await kept() === mine && !await f.isVisible('#sticks'), await kept());
     await f.click('#partsname'); await page.waitForTimeout(4500); check('an open list stays clear', await faint('#parts') === 1); await ctx.close();
   };
-  await Promise.all([inside(), outside(), proportions(), sticks(), together()]);
+  await Promise.all([inside(), outside(), proportions(), sticks(), turned()]);
   check('no errors on the page', !errors.length, [...new Set(errors)].join(' | ')); await browser.close(); server.close(); process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

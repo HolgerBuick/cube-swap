@@ -1382,7 +1382,7 @@ function pickPart(k, told){ wakeTop();                        // k: place in the
   const list = partsHere(); if (!list) return; uSel.value = k; paintMark(); touch(); full.pr = full.max;
   markTold = !!(k && told);
   readAt = k && !told ? bk.picked(list[k-1].bk) : null; paintParts();
-  if (k && !told){ midAt = performance.now() + 420; ownTurn = true; lookSaid = ''; } else midAt = 0;
+  if (k && !told){ midAt = performance.now() + 420; } else midAt = 0;
 }
 function setParts(on){ partsOn = on; if (!on) uSel.value = 0; touch(); paintParts(); }
 /* ---------- puzzle from the real parts (js/organ.js): every scanned surface and scan with named parts ---------- */
@@ -1484,16 +1484,6 @@ function setLook([x, y, z], r = 0){
   const v = new THREE.Vector3(x, y, z).normalize(), now = lookDir(), flat = Math.hypot(v.x, v.z), yaw = flat > .02 ? Math.atan2(v.x, v.z) : Math.atan2(now.x, now.z);
   root.quaternion.setFromAxisAngle(TURN_X, Math.asin(Math.max(-1, Math.min(1, v.y)))).multiply(turnQ.setFromAxisAngle(TURN_Y, -yaw));
   tilt(r); lean = r;
-}
-// Turned by hand: the Konsole hears of it, and the other apps follow. lookSaid: what was said or taken last
-let ownTurn = false, lookSaid = '';
-// Not while it is being turned here: the other app may still be coasting, and would hold the cube fast. The hand wins.
-const turning = () => pointers.size > 0 || !!pull || ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].some(k => held.has(k));
-function followLook(b){ if (!viewing || turning()) return; ownTurn = false; faceFront = false; spin = 0; vel.x = vel.y = 0; setLook(b, leanNow()); lookSaid = lookDir().toArray().map(v => v.toFixed(3)).join(); }
-function sayTurn(){
-  if (!embedded || !ownTurn || !viewing) return;
-  const b = lookDir().toArray(), key = b.map(v => v.toFixed(3)).join();
-  if (key !== lookSaid){ lookSaid = key; bk.turned(b.map(v => +v.toFixed(4))); }
 }
 // A marked part moves to the middle, and everything turns about it. midAt: not before this time (a second tap on the same spot takes the mark away)
 const mid = new THREE.Vector3(), midWas = new THREE.Vector3(), midQ = new THREE.Quaternion(); let midAt = 0;
@@ -1619,12 +1609,12 @@ addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCas
 addEventListener('blur', () => held.clear());
 function keyStep(fk){                                               // called for every frame: keys that are held down
   if (!held.size || pending) return; const on = k => held.has(k) ? 1 : 0, r = .03*fk, turn = (x, y, z, a) => { if (a) root.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x,y,z), a)); };
-  const ax = (on('ArrowRight')-on('ArrowLeft'))*r, ay = (on('ArrowDown')-on('ArrowUp'))*r; if (ax || ay){ ownTurn = true; turnView(ax, ay); } turn(0,0,1, (on('q')-on('e'))*r);
+  const ax = (on('ArrowRight')-on('ArrowLeft'))*r, ay = (on('ArrowDown')-on('ArrowUp'))*r; if (ax || ay) turnView(ax, ay); turn(0,0,1, (on('q')-on('e'))*r);
   const z = on('-') - Math.max(on('+'), on('=')); if (z){ distTo = null; dist = clampDist(dist*(1 + z*.018*fk)); }
 }
 
 canvas.addEventListener('pointerdown', e=>{
-  faceFront = false; ownTurn = true; midAt = 0;
+  faceFront = false; midAt = 0;
   if (pending) return;
   const onlyTurn = e.pointerType === 'mouse' && e.button === 0 && (e.ctrlKey || e.metaKey);      // Ctrl + drag, as in Google Maps: only turns, whatever else a drag would do here
   if (!onlyTurn && startPull(e)){ canvas.setPointerCapture(e.pointerId); return; }
@@ -2088,7 +2078,7 @@ function frame(){
     }
   }
   root.quaternion.normalize();
-  holdBall(); holdMiddle(fk); sayTurn();
+  holdBall(); holdMiddle(fk);
   const nearWanted = Math.max(0.3, dist*0.25);                    // a close near plane wastes depth precision (flickering faces on phones)
   if (Math.abs(camera.near - nearWanted) > 0.02){ camera.near = nearWanted; camera.far = dist + 40; camera.updateProjectionMatrix(); }
   camera.position.set(0,0,dist);
@@ -2170,7 +2160,7 @@ if (linked && (!inSave || confirm(t('Open the shared puzzle? The one you were pl
 window.hbStart?.mehr({ ...inSave ? { weiter: () => {} } : {}, neu: () => setTimeout(() => $('motifwrap').click()) });
 frame();
 let tourSeen = false; try { tourSeen = !!localStorage.getItem('cubeswap-tour'); } catch {}
-bk.start({look:followLook, part:key => { const list = partsHere(), k = list ? list.findIndex(p => p.key === key) + 1 : 0; if (k){ partsOn = true; listOpen = false; pickPart(k, true); } }, motif:() => shownMotif, inProgress:() => shownMotif ? gameInProgress() : inSave && !viewing,
+bk.start({part:key => { const list = partsHere(), k = list ? list.findIndex(p => p.key === key) + 1 : 0; if (k){ partsOn = true; listOpen = false; pickPart(k, true); } }, motif:() => shownMotif, inProgress:() => shownMotif ? gameInProgress() : inSave && !viewing,
   lang, t, name:m => MOTIF_NAME[m], motifs:ALL_MOTIFS.map(m => ({motif:m, names:[MOTIF_NAME[m], MOTIF_EN[m]]})),
   pick:(m, ask) => { if (!ask || !gameInProgress() || confirm(t('Start a new puzzle?'))) pickMotif(m); },
   tile:m => { const b = document.createElement('button'); b.innerHTML = '<i></i><span></span>'; b.firstChild.style.backgroundPosition = spriteAt(m); b.lastChild.textContent = MOTIF_NAME[m]; return b; }});
